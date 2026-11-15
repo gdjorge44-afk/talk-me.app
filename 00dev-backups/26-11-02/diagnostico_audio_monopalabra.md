@@ -251,3 +251,37 @@ Sin embargo, al cotejar **el código real en producción** (`server.js`, `module
 ### 7.2 Sincronización y Verificación Actualizada (15-11-2026)
 - Todos los cambios han sido replicados con paridad exacta SHA-256 en [`talk-me.app_electron/overrides/`](file:///f:/Talk-me/Octubre/Talk.me_v60_22-07-26%20%20-%20edit%20-%20copia%2009-09-2026-21-10-26/talk-me.app_electron/overrides) (`server.js`, `module-audio-capture.js`, `ui-controller-elite.js`, `module-socket-handlers.js`).
 - Verificación sintáctica superada en Node.js (`node -c server.js`, `node --input-type=module --check` sobre los tres módulos cliente y sus espejos en `overrides/`).
+
+
+15/11/2026
+
+1. Qué hizo la solución anterior (02-11-2026) y por qué seguía fallando en 1 sola palabra
+
+La Promise Barrier (currentAudioPromise + Promise.race en module-audio-state.js, module-audio-capture.js y module-socket-handlers.js) resolvió únicamente la espera del Blob WAV cuando transcription-result llegaba antes de concluir el post-roll de 180 ms.
+
+Sin embargo, el código real presentaba 7 fallos adicionales que rompían locuciones cortas de 1 palabra ("Sí", "No", "Perfecto", "Hola", "Una"):
+
+Buffer pendiente sin vaciar en Vosk (server.js): vosk-chunk retiene fragmentos en _voskPendingBuffers[targetId] hasta juntar VOSK_ACCEPT_THRESHOLD_BYTES = 8000 (250 ms @16 kHz Int16). Al llegar vosk-end, se invocaba recognizer.finalResult() y se limpiaba _voskPendingBuffers sin pasar ese remanente a recognizer.acceptWaveform(), dejando palabras < 250 ms con 0 bytes en Vosk y amputando colas de palabra. En Whisper (eu/gl), el filtro anti-ruido de 4000 bytes (125 ms) descartaba monosílabos breves.
+Post-roll desconectado físicamente de los buffers (module-audio-capture.js): Tanto en Automático (this.isVADActive = false) como en PTT (isPTTActive = false), this.isVADActive caía a false antes del POST_ROLL_DELAY_MS de 180 ms. En processAudioChunk(), al evaluarse if (this.isVADActive), ninguna muestra entraba a pcmChunks, voskSendBuffer ni sendAudioStreamChunk() durante esos 180 ms.
+Pre-roll real de 10.6 ms y silenciado por / 32768.0 (module-audio-capture.js): PRE_ROLL_MAX_CHUNKS = 4 con bloques AudioWorklet de 128 muestras (@48 kHz = 2.67 ms) retenía solo 10.6 ms (mutilando la sílaba inicial mientras abría el VAD). Además, startSpeechCapture() dividía this.streamingPreRoll por 32768.0 pese a estar ya en Float32 [-1.0, 1.0], volviendo cero los chunks iniciales de browserStreamBuffer.
+Falta de flush de streaming en tiempo real (module-audio-capture.js): endSpeechCapture() llamaba a flushVoskData() pero no volcaba browserStreamBuffer (chunks < 4000 muestras / < 250 ms) antes de audio-stream-end.
+Falso positivo en isFalseAlarm tras post-roll (module-audio-capture.js): Se comprobaba (this.smoothedRMS || 0) < 0.001 después de los 180 ms de post-roll (cuando el RMS ya había caído) en palabras cortas que no emitían parciales (!hasText), marcando { silent: true } y anulando palabras válidas.
+Ciclo iOS de track.enabled en PTT (ui-controller-elite.js): En pttDown(), track.enabled = true se activaba después de startSpeechCapture(), la guarda de suelta rápida en frío era de 50 ms, y pttUp() apagaba track.enabled = false en el ms 0 cortando el micro durante los 180 ms del post-roll.
+Subusuarios y margen de barrera (module-audio-capture.js y module-socket-handlers.js): En subusuarios se emitía un vosk-start ocioso inicial en startSubUserCapture y al cerrar el VAD por holdTime no se volcaba rawBuffer48k (< 250 ms) antes de vosk-end. En _onTranscriptionResult, el timeoutGuard era de solo 240 ms y la llamada final re-leía this.audio.get('pendingMimeType') / pendingAudioBlobUrl en lugar de las variables locales resueltas.
+2. Ajustes Implementados y Sincronizados
+server.js (+ espejo en overrides/server.js):
+En vosk-end, se vacía _voskPendingBuffers[endSubUserId] llamando a recognizer.acceptWaveform(remainingBuf) (e incorporando recognizer.result() si confirma un segmento) justo antes de recognizer.finalResult(). En el carril Whisper (eu/gl), el umbral mínimo se ajustó a 2400 bytes (~75 ms).
+module-audio-capture.js (+ espejo en overrides/public/js/core/module-audio-capture.js):
+PRE_ROLL_MAX_SAMPLES = 4800 (~300 ms reales @16 kHz) y eliminación de la división / 32768.0 en startSpeechCapture().
+Estado this.isInPostRoll (con guarda de sesión captureStreamId) para capturar realmente los 180 ms finales en processAudioChunk(), más nuevo método flushBrowserStreamData() invocado junto a flushVoskData() antes de audio-stream-end.
+Registro de this.peakCaptureRMS y hadAudioSamples para evitar falsos descartes isFalseAlarm en PTT y palabras cortas válidas.
+En subusuarios: eliminado el vosk-start prematuro en reposo y añadido vaciado del remanente rawBuffer48k (junto con preRoll) antes de audio-stream-end / vosk-end.
+ui-controller-elite.js (+ espejo en overrides/public/js/core/ui-controller-elite.js):
+pttDown() cancela _iosPttDisableTimeout, reactiva track.enabled = true antes de startSpeechCapture() y amplía la ventana de carrera en arranque frío a 250 ms; pttUp() difiere 200 ms el apagado del track en iOS para respetar el post-roll.
+module-socket-handlers.js (+ espejo en overrides/public/js/core/module-socket-handlers.js):
+Techo de seguridad timeoutGuard ampliado a 600 ms (siguiendo a 0 ms de espera extra cuando audioPromise ya resolvió) y paso directo de pendingMimeType / pendingBlobUrl a sendFinalMessageWithBlob.
+Documentación actualizada: Añadida la Sección 7 en diagnostico_audio_monopalabra.md y actualizados los comandos git add en plan_arquitectura_audio_profesional_waves_y_subusuarios.md e informe_forense_compilacion_mac_y_plan_maestro.md.
+3. Verificaciones Ejecutadas tras la Última Edición
+Paridad SHA-256 raíz <-> overrides/: 9/9 pares idénticos (SHA256_PARITY_TOTAL: 9/9).
+Sintaxis Node CommonJS (node -c): Exitoso (exit 0) en server.js y su espejo en overrides/.
+Sintaxis ES Modules (node --input-type=module --check): Exitoso (exit 0) en module-audio-capture.js, ui-controller-elite.js, module-socket-handlers.js y sus respectivos espejos en overrides/.

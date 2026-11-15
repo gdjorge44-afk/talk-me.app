@@ -192,6 +192,29 @@ const isHostMachineIp = (ip) => {
   return false;
 };
 
+/**
+ * [v60.Elite] Verificación Única y Soberana de Máquina Anfitriona
+ * El Master SOLO puede ser quien ejecuta o se conecta desde la propia máquina anfitriona
+ * del servidor (IP local de host o token interno ELECTRON_HOST_TOKEN).
+ */
+const isSocketHostMachine = (socket, data = null) => {
+  if (!socket) return false;
+  const cleanIp = getCleanIp(socket);
+  const isLocalIp = isHostMachineIp(cleanIp);
+  const hasElectronToken = !!(
+    process.env.ELECTRON_HOST_TOKEN &&
+    data &&
+    (data.hostToken === process.env.ELECTRON_HOST_TOKEN || data.sessionToken === process.env.ELECTRON_HOST_TOKEN)
+  );
+  const hasHandshakeToken = !!(
+    process.env.ELECTRON_HOST_TOKEN &&
+    socket.handshake &&
+    socket.handshake.auth &&
+    socket.handshake.auth.hostToken === process.env.ELECTRON_HOST_TOKEN
+  );
+  return isLocalIp || hasElectronToken || hasHandshakeToken;
+};
+
 // === sACN (E1.31) ENGINE ===
 const sacnSenders = new Map();
 const oscSenders = new Map(); // Mapa de instancias UDP: host:port -> UDPPort
@@ -1030,12 +1053,13 @@ function broadcastMasterStatus(targetSocket = null) {
     const masterId = categoriesData.masterId;
     const masterUsername = categoriesData.masterUsername;
 
-    // [v60.Elite] Robustez Multi-pestaña: El Master está presente si existe al menos un socket con su identidad
+    // [v60.Elite] Robustez Multi-pestaña: El Master está presente si existe al menos un socket con su identidad o su ID
     const hasCurrentMaster = Array.from(users.values()).some(u =>
-      u.username && masterUsername && u.username.toLowerCase() === masterUsername.toLowerCase()
+      (u.id && masterId && u.id === masterId) ||
+      (u.username && masterUsername && u.username.toLowerCase() === masterUsername.toLowerCase())
     );
 
-    const payload = {
+    const basePayload = {
       hasMaster: hasCurrentMaster,
       masterUsername: masterUsername,
       masterCategory: categoriesData.masterCategory,
@@ -1043,9 +1067,17 @@ function broadcastMasterStatus(targetSocket = null) {
     };
 
     if (targetSocket) {
-      targetSocket.emit('master-status', payload);
+      targetSocket.emit('master-status', {
+        ...basePayload,
+        isHostMachine: isSocketHostMachine(targetSocket)
+      });
     } else {
-      io.emit('master-status', payload);
+      for (const [, s] of io.sockets.sockets) {
+        s.emit('master-status', {
+          ...basePayload,
+          isHostMachine: isSocketHostMachine(s)
+        });
+      }
     }
   } catch (e) {
     console.error('❌ Error en broadcastMasterStatus:', e.message);
@@ -2826,15 +2858,14 @@ async function initServer() {
       // Solo el socket activo del Master o el candidato legítimo/Electron anfitrión tienen permisos de gestión
       const socketId = req.query.socketId || req.headers['x-socket-id'];
       const rawClientIp = (req.ip || req.connection.remoteAddress || '').replace('::ffff:', '');
+      const cleanReqIp = rawClientIp === '::1' ? '127.0.0.1' : rawClientIp;
       const isHostApp = req.headers['x-electron-app'] === 'true';
-      
+
       let isMaster = false;
       if (socketId && categoriesData.masterId === socketId) {
         isMaster = true;
-      } else if (isHostApp) {
-        isMaster = true;
-      } else if (isHostMachineIp(rawClientIp) && !categoriesData.masterId) {
-        // Asiento vacante en máquina anfitriona
+      } else if (isHostApp || isHostMachineIp(cleanReqIp)) {
+        // Solo el Host local o la app Electron anfitriona tienen autoridad de Master
         isMaster = true;
       }
 
@@ -2882,14 +2913,13 @@ async function initServer() {
     try {
       const socketId = req.body.socketId || req.headers['x-socket-id'];
       const rawClientIp = (req.ip || req.connection.remoteAddress || '').replace('::ffff:', '');
+      const cleanReqIp = rawClientIp === '::1' ? '127.0.0.1' : rawClientIp;
       const isHostApp = req.headers['x-electron-app'] === 'true';
 
       let isMaster = false;
       if (socketId && categoriesData.masterId === socketId) {
         isMaster = true;
-      } else if (isHostApp) {
-        isMaster = true;
-      } else if (isHostMachineIp(rawClientIp) && !categoriesData.masterId) {
+      } else if (isHostApp || isHostMachineIp(cleanReqIp)) {
         isMaster = true;
       }
 
@@ -3278,6 +3308,10 @@ async function initServer() {
               break;
             }
           }
+        } else if (categoriesData.masterId === socket.id) {
+          console.log(`👑 [ELITE] Socket Master (${categoriesData.masterUsername || username || socket.id}) desconectado. Liberando masterId para re-entrada del host.`);
+          categoriesData.masterId = null;
+          saveCategories();
         }
 
         if (!otherSocketsForUser && !isMasterIdentity) {
@@ -3418,6 +3452,7 @@ async function initServer() {
     socket.emit('categories-config', {
       categories: categoriesData.categories,
       isMaster: categoriesData.masterId === socket.id,
+      isHostMachine: isSocketHostMachine(socket),
       maxCategories: MAX_CATEGORIES,
       masterId: categoriesData.masterId,
       hasRoomPin: !!(categoriesData.roomPin || process.env.ROOM_PIN),
@@ -3440,18 +3475,53 @@ async function initServer() {
         return;
       }
 
+      const cleanUsername = username.trim();
+
       // [v60.ELITE] VALIDACIÓN Y CONFIGURACIÓN MASTER DE ROOM_PIN
       const receivedPin = typeof data === 'object' && (data.pin || data.roomPin) ? (data.pin || data.roomPin) : '';
       const EXPECTED_PIN = categoriesData.roomPin || process.env.ROOM_PIN;
 
-      // [v60.ELITE] Verificación de Identidad para Soberanía
+      // [v60.ELITE] Verificación Soberana Única: SOLO quien inicia el servidor (Host Local / Electron) puede ser Master
       const cleanIp = getCleanIp(socket);
-      const isLocalHostSocket = isHostMachineIp(cleanIp);
-      const isElectronHost = !!(process.env.ELECTRON_HOST_TOKEN && (data.hostToken === process.env.ELECTRON_HOST_TOKEN || data.sessionToken === process.env.ELECTRON_HOST_TOKEN)) || isLocalHostSocket;
+      const isElectronHost = isSocketHostMachine(socket, data);
+      const clientToken = typeof data === 'object' && data ? (data.sessionToken || data.token || null) : null;
+      const clientTabToken = typeof data === 'object' && data ? (data.tabToken || null) : null;
 
-      const isAttemptingMasterRecovery = categoriesData.masterUsername &&
-        categoriesData.masterUsername.toLowerCase() === username.trim().toLowerCase();
+      // [v60.ELITE] Limpieza proactiva de socket previo de la misma pestaña o host tras refresco F5
+      // Evita falsos DUPLICATE_USER y falsos "Master activo" cuando la pestaña recargó o cambió de nombre en #userModal.
+      for (const [existingId, existingUser] of Array.from(users.entries())) {
+        if (existingId === socket.id) continue;
+        const isDeadSocket = !io.sockets.sockets.has(existingId);
+        const sameTab = Boolean(clientTabToken && existingUser.tabToken && existingUser.tabToken === clientTabToken);
+        const sameHostBrowser = Boolean(isElectronHost && clientToken && existingUser.sessionToken && existingUser.sessionToken === clientToken);
+        if (isDeadSocket || sameTab || sameHostBrowser) {
+          console.log(`🧹 [F5-CLEANUP] Purgando sesión previa (${existingId}) de ${existingUser.username} antes de re-ingreso (${socket.id})`);
+          users.delete(existingId);
+          if (categoriesData.masterId === existingId) {
+            categoriesData.masterId = null;
+          }
+        }
+      }
+
+      const isAttemptingMasterRecovery = Boolean(
+        categoriesData.masterUsername &&
+        categoriesData.masterUsername.toLowerCase() === cleanUsername.toLowerCase()
+      );
+      const isReservedSuperMaster = Boolean(
+        SUPER_MASTER_NAME &&
+        String(SUPER_MASTER_NAME).toLowerCase() === cleanUsername.toLowerCase()
+      );
       const isSystemVacant = !categoriesData.masterId && !categoriesData.masterUsername;
+
+      // [v60.ELITE] Bloqueo estricto de identidad Master para clientes remotos:
+      // El Master SOLO puede ser quien inicia el servidor. Ningún cliente remoto puede usar el nombre Master o del soberano.
+      if (!isElectronHost && (isAttemptingMasterRecovery || isReservedSuperMaster)) {
+        socket.emit('join-error', {
+          code: 'MASTER_OCCUPIED',
+          message: 'El nombre del Master está reservado exclusivamente para quien inicia el servidor.'
+        });
+        return;
+      }
 
       // [v60.Elite] El Master está offline si no hay ningún socket activo con su identidad registrada
       const masterIsOffline = !Array.from(users.values()).some(u =>
@@ -3465,7 +3535,7 @@ async function initServer() {
           socket.emit('join-error', { code: 'MASTER_OCCUPIED', message: 'El Master ya está conectado en otra sesión activa.' });
           return;
         } else {
-          console.log(`👑 [ELECTRON-SOVEREIGNTY] El Host Local está reclamando su sesión Master (${username}). Desplazando socket previo.`);
+          console.log(`👑 [ELECTRON-SOVEREIGNTY] El Host Local está reclamando su sesión Master (${cleanUsername}). Desplazando socket previo.`);
         }
       }
 
@@ -3479,18 +3549,26 @@ async function initServer() {
         }
       }
 
-      const cleanUsername = username.trim();
-
       // === VALIDACIÓN DE DUPLICADO (Nombre + Categoría) ===
       for (const [existingId, existingUser] of users.entries()) {
-        if (existingUser.username === cleanUsername && existingId !== socket.id) {
+        if (existingUser.username.toLowerCase() === cleanUsername.toLowerCase() && existingId !== socket.id) {
+          // Si comparte el mismo sessionToken de navegador (recarga rápida / re-entrada), no bloquear como duplicado ajeno
+          if (clientToken && existingUser.sessionToken && existingUser.sessionToken === clientToken) {
+            continue;
+          }
           const incomingCats = Array.isArray(categories) ? categories : [];
-          const existingCats = Array.isArray(existingUser.categories) ? existingUser.categories : [];
-          const sameCategory = incomingCats.some(cat => existingCats.includes(cat));
+          const existingCats = [
+            ...(Array.isArray(existingUser.categories) ? existingUser.categories : []),
+            ...(Array.isArray(existingUser.categoryIds) ? existingUser.categoryIds : [])
+          ];
+          const sameCategory = incomingCats.some(cat => {
+            const catVal = (typeof cat === 'object' && cat !== null) ? (cat.id || cat.name) : cat;
+            return existingCats.some(ex => String(ex).toLowerCase() === String(catVal).toLowerCase());
+          });
 
           // Si es el mismo nombre Y misma categoría...
           if (sameCategory) {
-            // ...pero el socket ya no existe, es una reconexión legítima (dejar pasar al rejoing logic)
+            // ...pero el socket ya no existe, es una reconexión legítima (dejar pasar al rejoin logic)
             if (!io.sockets.sockets.has(existingId)) continue;
 
             // ...si el socket sigue activo, es un duplicado real. BLOQUEAR.
@@ -3504,7 +3582,6 @@ async function initServer() {
       }
       // ==============================================
       // [v46.4.63/66] Verificar si la IP o el Token están en la lista negra temporal de expulsión
-      const clientToken = data.sessionToken; // [v46.4.66.1] Token único del navegador
 
       if (kickedIps.has(cleanIp) || (clientToken && kickedTokens.has(clientToken))) {
         console.log(`🚫 Bloqueado acceso a IP/Token expulsado: ${cleanIp} | ${clientToken}`);
@@ -3548,7 +3625,7 @@ async function initServer() {
       // Eliminado `userSessionManifest` porque generaba un efecto candado.
       // Al usar IDs inmutables, ya no hay miedo a que se corrompan.
 
-      const sessionToken = data.token || data.sessionToken || null;
+      const sessionToken = clientToken;
 
       // El usuario se une con su selección final (autorizada o inicial)
       if (finalCategoryIds.length === 0) {
@@ -3570,6 +3647,7 @@ async function initServer() {
         photoCount: 0,
         triggerCount: 0,
         sessionToken: sessionToken,
+        tabToken: clientTabToken,
         ip: cleanIp,
         aiSettings: {
           autoTranslate: (data.aiSettings && data.aiSettings.autoTranslate === true),
@@ -3653,15 +3731,13 @@ async function initServer() {
       const isSuperMaster = typeof cleanUsername === 'string' && String(SUPER_MASTER_NAME) &&
         cleanUsername.toLowerCase() === String(SUPER_MASTER_NAME).toLowerCase();
 
-      // [v60.Elite] Un usuario toma posesión si el Master anterior está offline (Pivot)
-      // BLINDAJE ELECTRON: Si la aplicación corre en entorno de escritorio (process.env.ELECTRON_HOST_TOKEN o flag de host local),
-      // los dispositivos remotos que reconectan en vacante NO usurpan el mando; quedan como participantes normales
-      // para que cuando el PC abra, encuentre el mando disponible o sea investido inmediatamente.
-      const isMasterTakeover = isElectronHost ? masterIsOffline : (masterIsOffline && isAttemptingMasterRecovery);
+      // [v60.ELITE] SOBERANÍA EXCLUSIVA: El Master SOLO es quien inicia el servidor (isElectronHost)
+      // Ningún dispositivo remoto (!isElectronHost) puede convertirse jamás en Master aunque la sala esté vacante.
+      const isMasterTakeover = isElectronHost && (masterIsOffline || !categoriesData.masterId || categoriesData.masterId === socket.id);
 
-      const isVestingMaster = isElectronHost
-        ? (isSystemVacant || isAttemptingMasterRecovery || isSuperMaster || isMasterTakeover)
-        : (isAttemptingMasterRecovery || isSuperMaster || (isSystemVacant && !process.env.ELECTRON_HOST_TOKEN));
+      const isVestingMaster = Boolean(
+        isElectronHost && (isSystemVacant || isAttemptingMasterRecovery || isSuperMaster || isMasterTakeover)
+      );
 
       if (isVestingMaster) {
         const incomingCat = finalCategoryNames[0] || 'General';
@@ -5283,6 +5359,10 @@ async function initServer() {
 
     // === CATEGORY CRUD EVENTS (only master) ===
     socket.on('claim-master', () => {
+      if (!isSocketHostMachine(socket)) {
+        console.warn(`🛑 [SECURITY] Bloqueado intento remoto de claim-master desde ${socket.id}`);
+        return;
+      }
       const hasCurrentMaster = categoriesData.masterId && users.has(categoriesData.masterId);
       if (!hasCurrentMaster) {
         categoriesData.masterId = socket.id;
@@ -5290,23 +5370,13 @@ async function initServer() {
         if (user) categoriesData.masterUsername = user.username;
         socket.emit('master-granted', { masterId: socket.id });
         io.emit('master-changed', { masterId: socket.id });
-        console.log(`👑 Master reclamado por: ${socket.id}`);
+        console.log(`👑 Master reclamado por Host: ${socket.id}`);
       }
     });
 
     socket.on('add-category', (data, callback) => {
-      const user = users.get(socket.id);
-      const authUsername = (data && data.authUsername) || (user && user.username) || '';
-      const authPin = (data && data.authPin) || '';
-      const EXPECTED_PIN = categoriesData.roomPin || process.env.ROOM_PIN;
-
-      const isAttemptingMasterRecovery = categoriesData.masterUsername &&
-        categoriesData.masterUsername.toLowerCase() === authUsername.trim().toLowerCase();
-      const isPinValid = !EXPECTED_PIN || EXPECTED_PIN.trim() === '' || (authPin === EXPECTED_PIN);
-
-      const isAuthorized = (categoriesData.masterId === socket.id) ||
-        (user && user.username === categoriesData.masterUsername) ||
-        (isAttemptingMasterRecovery && isPinValid);
+      const isHostSocket = isSocketHostMachine(socket, data);
+      const isAuthorized = isHostSocket || (categoriesData.masterId === socket.id);
 
       if (!isAuthorized) {
         if (callback) callback({ success: false, error: 'No tienes permisos de Master' });
@@ -5345,18 +5415,8 @@ async function initServer() {
     });
 
     socket.on('edit-category', (data, callback) => {
-      const user = users.get(socket.id);
-      const authUsername = (data && data.authUsername) || (user && user.username) || '';
-      const authPin = (data && data.authPin) || '';
-      const EXPECTED_PIN = categoriesData.roomPin || process.env.ROOM_PIN;
-
-      const isAttemptingMasterRecovery = categoriesData.masterUsername &&
-        categoriesData.masterUsername.toLowerCase() === authUsername.trim().toLowerCase();
-      const isPinValid = !EXPECTED_PIN || EXPECTED_PIN.trim() === '' || (authPin === EXPECTED_PIN);
-
-      const isAuthorized = (categoriesData.masterId === socket.id) ||
-        (user && user.username === categoriesData.masterUsername) ||
-        (isAttemptingMasterRecovery && isPinValid);
+      const isHostSocket = isSocketHostMachine(socket, data);
+      const isAuthorized = isHostSocket || (categoriesData.masterId === socket.id);
 
       if (!isAuthorized) {
         if (callback) callback({ success: false, error: 'No tienes permisos de Master' });
@@ -5442,18 +5502,8 @@ async function initServer() {
       for (const [token, catId] of userSessionManifest.entries()) {
         if (catId === data.id) userSessionManifest.delete(token);
       }
-      const user = users.get(socket.id);
-      const authUsername = (data && data.authUsername) || (user && user.username) || '';
-      const authPin = (data && data.authPin) || '';
-      const EXPECTED_PIN = categoriesData.roomPin || process.env.ROOM_PIN;
-
-      const isAttemptingMasterRecovery = categoriesData.masterUsername &&
-        categoriesData.masterUsername.toLowerCase() === authUsername.trim().toLowerCase();
-      const isPinValid = !EXPECTED_PIN || EXPECTED_PIN.trim() === '' || (authPin === EXPECTED_PIN);
-
-      const isAuthorized = (categoriesData.masterId === socket.id) ||
-        (user && user.username === categoriesData.masterUsername) ||
-        (isAttemptingMasterRecovery && isPinValid);
+      const isHostSocket = isSocketHostMachine(socket, data);
+      const isAuthorized = isHostSocket || (categoriesData.masterId === socket.id);
 
       if (!isAuthorized) {
         if (callback) callback({ success: false, error: 'No tienes permisos de Master' });
@@ -5496,7 +5546,7 @@ async function initServer() {
     });
 
     socket.on('update-room-pin', (data, callback) => {
-      if (categoriesData.masterId !== socket.id) {
+      if (categoriesData.masterId !== socket.id && !isSocketHostMachine(socket, data)) {
         if (callback) callback({ success: false, error: 'No eres el master' });
         return;
       }
