@@ -52,6 +52,50 @@ class AudioCapture {
     }
 
     /**
+     * Registra de forma idempotente el AudioWorklet 'vosk-processor' en el AudioContext dado.
+     * Evita fallos cuando un Sub-usuario inicia antes de setupAudioAnalysis() del Master.
+     */
+    async ensureVoskWorkletLoaded(ctx) {
+        if (!ctx || !ctx.audioWorklet || typeof ctx.audioWorklet.addModule !== 'function') {
+            return false;
+        }
+        const workletKey = `_voskWorklet_promise_${ctx.sampleRate}`;
+        if (!window[workletKey]) {
+            const workletCode = `
+                class VoskProcessor extends AudioWorkletProcessor {
+                    process(inputs, outputs) {
+                        const input = inputs[0];
+                        if (input && input[0]) {
+                            this.port.postMessage(input[0]);
+                        }
+                        return true;
+                    }
+                }
+                try {
+                    registerProcessor('vosk-processor', VoskProcessor);
+                } catch (e) {}
+            `;
+            const blob = new Blob([workletCode], { type: 'application/javascript' });
+            const url = URL.createObjectURL(blob);
+
+            window[workletKey] = ctx.audioWorklet.addModule(url)
+                .then(() => {
+                    console.log('✅ [AudioCapture] VoskWorklet cargado correctamente');
+                    return true;
+                })
+                .catch(e => {
+                    console.warn('⚠️ [AudioCapture] Worklet addModule falló. Conmutando a fallback:', e);
+                    return false;
+                });
+        }
+        try {
+            return await window[workletKey];
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /**
      * Configura el pipeline de análisis de audio (Worklet + splitters).
      */
     async setupAudioAnalysis(stream) {
@@ -74,45 +118,8 @@ class AudioCapture {
         analyser.fftSize = 256;
 
         // Inyectar Worklet inline con protección de carrera y fallback a ScriptProcessor
-        const hasWorkletSupport = !!(audioContext.audioWorklet && typeof audioContext.audioWorklet.addModule === 'function');
-        let workletLoaded = false;
-
-        if (hasWorkletSupport) {
-            const workletKey = `_voskWorklet_promise_${audioContext.sampleRate}`;
-            if (!window[workletKey]) {
-                const workletCode = `
-                    class VoskProcessor extends AudioWorkletProcessor {
-                        process(inputs, outputs) {
-                            const input = inputs[0];
-                            if (input && input[0]) {
-                                this.port.postMessage(input[0]);
-                            }
-                            return true;
-                        }
-                    }
-                    try {
-                        registerProcessor('vosk-processor', VoskProcessor);
-                    } catch (e) {}
-                `;
-                const blob = new Blob([workletCode], { type: 'application/javascript' });
-                const url = URL.createObjectURL(blob);
-
-                window[workletKey] = audioContext.audioWorklet.addModule(url)
-                    .then(() => {
-                        console.log('✅ [AudioCapture] VoskWorklet cargado correctamente');
-                        return true;
-                    })
-                    .catch(e => {
-                        console.warn('⚠️ [AudioCapture] Worklet addModule falló. Conmutando a fallback:', e);
-                        return false;
-                    });
-            }
-            try {
-                workletLoaded = await window[workletKey];
-            } catch (e) {
-                workletLoaded = false;
-            }
-        } else {
+        const workletLoaded = await this.ensureVoskWorkletLoaded(audioContext);
+        if (!workletLoaded) {
             console.warn('⚠️ [AudioCapture] AudioWorklet no disponible en este dispositivo. Usando ScriptProcessorNode (Legacy Tablet Fallback).');
         }
 
@@ -134,7 +141,7 @@ class AudioCapture {
         const source = audioContext.createMediaStreamSource(stream);
         const track = stream.getAudioTracks()[0];
         const settings = track ? track.getSettings() : {};
-        const realHardwareChannels = settings.channelCount || 1;
+        const realHardwareChannels = settings.channelCount || source.channelCount || 1;
 
         // [v60.ELITE] Auto-Sanación Murphy (Self-Healing Runtime)
         // Si el localStorage almacenó una capacidad fantasma mayor a la realidad física de la tarjeta,
@@ -707,24 +714,30 @@ class AudioCapture {
             const wasStreamShared = !!(window.mediaStream && window.mediaStream.active) ||
                 !!(window._deviceStreamCache && window._deviceStreamCache[mic.deviceId] && window._deviceStreamCache[mic.deviceId].stream);
             
-            // [v60.PRO-AUDIO] Bypass estricto e incondicional de DSP para subusuarios en hardware pro / interfaces externas
-            const subConstraints = window.getEliteConstraints ? 
-                window.getEliteConstraints(mic.deviceId, mic.label || '') : 
-                { 
-                    audio: { 
-                        deviceId: { exact: mic.deviceId },
+            const reqChannel = parseInt(mic.channel, 10) || 0;
+
+            // [v60.PRO-AUDIO] Bypass estricto e incondicional de DSP para subusuarios con canal objetivo explícito
+            const subConstraints = window.getEliteConstraints ?
+                window.getEliteConstraints(mic.deviceId, mic.label || '', reqChannel) :
+                {
+                    audio: {
+                        deviceId: (mic.deviceId && mic.deviceId !== 'default') ? { exact: mic.deviceId } : undefined,
+                        channelCount: { ideal: Math.max(reqChannel + 1, 2) },
                         echoCancellation: false,
                         noiseSuppression: false,
                         autoGainControl: false
-                    } 
+                    }
                 };
 
             const stream = window.getDeviceStream ?
-                await window.getDeviceStream(mic.deviceId, { force: false }) :
+                await window.getDeviceStream(mic.deviceId, { force: false, requiredChannel: reqChannel, label: mic.label || '' }) :
                 await navigator.mediaDevices.getUserMedia(subConstraints);
 
             const ctx = window.initAudioCtx ? window.initAudioCtx() : null;
             if (!ctx) return { ok: false, error: 'no_context' };
+            if (ctx.state === 'suspended') {
+                try { await ctx.resume(); } catch (_) { }
+            }
             const src = ctx.createMediaStreamSource(stream);
 
             const track = stream.getAudioTracks()[0];
@@ -746,7 +759,7 @@ class AudioCapture {
                 }
             }
 
-            let requestedChannel = parseInt(mic.channel) || 0;
+            let requestedChannel = reqChannel;
             if (requestedChannel >= realHardwareChannels) {
                 console.warn(`⚠️ [SUB-USER] DESVIACIÓN DETECTADA: Canal ${requestedChannel + 1} excede capacidad (${realHardwareChannels} ch).`);
                 
@@ -776,7 +789,7 @@ class AudioCapture {
             src.connect(splitter);
 
             let processor;
-            const canUseWorklet = !!(ctx.audioWorklet && window.AudioWorkletNode);
+            const canUseWorklet = await this.ensureVoskWorkletLoaded(ctx);
 
             if (canUseWorklet) {
                 processor = new AudioWorkletNode(ctx, 'vosk-processor');
@@ -793,11 +806,16 @@ class AudioCapture {
                     this.processSubUserAudioChunk(subUserId, input, ctx.sampleRate);
                 };
                 splitter.connect(processor, requestedChannel, 0);
-                processor.connect(ctx.destination);
+                try {
+                    const silentGain = ctx.createGain();
+                    silentGain.gain.value = 0;
+                    processor.connect(silentGain);
+                    silentGain.connect(ctx.destination);
+                } catch (_) { }
             }
 
             const streamId = `sub-st-${subUserId}-${Date.now()}`;
-            window._subUserPipelines[subUserId] = {
+            const createdPipeline = {
                 stream, src, splitter, processor, analyser,
                 isWorklet: canUseWorklet, mic, lang, category,
                 wasStreamShared: wasStreamShared,
@@ -816,23 +834,30 @@ class AudioCapture {
                 rawSamples48k: 0,
                 streamStartEmitted: false // [v60.2] Flag de control de flujo
             };
-
-
+            window._subUserPipelines[subUserId] = createdPipeline;
 
             if (window.safeEmit) window.safeEmit('vosk-start', { subUserId: subUserId, lang: lang });
 
-            // [v60.ELITE FIX - Sol.3bis] Watchdog de pistas: autorecuperación si el Master apaga el stream compartido
+            // [v60.ELITE FIX - Sol.3bis] Watchdog de pistas: autorecuperación si el Master o el SO cierran el stream compartido (incluso en reposo)
             const trackForWatchdog = stream.getAudioTracks()[0];
             if (trackForWatchdog) {
                 trackForWatchdog.addEventListener('ended', async () => {
                     const pipeline = window._subUserPipelines ? window._subUserPipelines[subUserId] : null;
-                    if (pipeline && pipeline.voskSessionActive) {
-                        console.warn(`🚨 [SUB-USER] Stream finalizado externamente (Master switch). Autorecuperando ${subUserId}...`);
+                    if (pipeline && pipeline === createdPipeline) {
+                        console.warn(`🚨 [SUB-USER] Stream finalizado externamente (Master switch/HW reset). Autorecuperando ${subUserId}...`);
                         await new Promise(r => setTimeout(r, 400));
+                        // Verificar de nuevo tras el espera por si stopSubUserCapture lo cerró intencionadamente
+                        if (!window._subUserPipelines || window._subUserPipelines[subUserId] !== createdPipeline) return;
                         try {
                             const freshStream = await navigator.mediaDevices.getUserMedia(
-                                window.getEliteConstraints ? window.getEliteConstraints(mic.deviceId, mic.label || '') : { audio: { deviceId: { exact: mic.deviceId } } }
+                                window.getEliteConstraints
+                                    ? window.getEliteConstraints(mic.deviceId, mic.label || '', requestedChannel)
+                                    : { audio: { deviceId: { exact: mic.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }
                             );
+                            if (!window._subUserPipelines || window._subUserPipelines[subUserId] !== createdPipeline) {
+                                try { freshStream.getTracks().forEach(t => t.stop()); } catch (_) { }
+                                return;
+                            }
                             const newSrc = ctx.createMediaStreamSource(freshStream);
                             if (pipeline.src) try { pipeline.src.disconnect(); } catch (e) { }
                             pipeline.src = newSrc;

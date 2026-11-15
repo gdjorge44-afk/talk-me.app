@@ -48,23 +48,12 @@ export function initAudioCtx() {
             masterLimiter.attack.setValueAtTime(0.015, audioCtx.currentTime);   // Ataque de 15ms: respeta transitorios de la voz
             masterLimiter.release.setValueAtTime(0.25, audioCtx.currentTime);   // Retorno progresivo: erradica el efecto bombeo/ahogo
 
-            const maxChannels = Math.max(2, audioCtx.destination.maxChannelCount || 2);
-            // [v60.PRO-AUDIO] Forzar a destination a aceptar la capacidad multicanal física del DAC/Interfaz sin downmixing
-            try {
-                audioCtx.destination.channelCount = maxChannels;
-                audioCtx.destination.channelCountMode = 'explicit';
-                audioCtx.destination.channelInterpretation = 'discrete';
-            } catch (destErr) {
-                console.warn('⚠️ [AUDIO-CORE] destination multicanal discreto no soportado directamente:', destErr.message);
-            }
-
-            window._channelMerger = audioCtx.createChannelMerger(maxChannels);
-            
-            // Cadena de ruteo: masterGain -> masterLimiter -> channelMerger -> destination
             window._masterGain.connect(masterLimiter);
-            masterLimiter.connect(window._channelMerger, 0, 0);
-            window._channelMerger.connect(audioCtx.destination);
             window._masterLimiter = masterLimiter;
+
+            if (typeof window.rebuildAudioOutputBus === 'function') {
+                window.rebuildAudioOutputBus(audioCtx);
+            }
         }
 
         if (typeof window.applyAudioOutput === 'function') {
@@ -79,6 +68,48 @@ export function initAudioCtx() {
 
     return audioCtx;
 }
+
+/**
+ * [v60.15-MULTIOUTPUT] Reconstruye o redimensiona dinámicamente el ChannelMerger y la topología discreta
+ * de destination cuando cambia la tarjeta de salida (ej. tras setSinkId a Waves/Aggregate/Focusrite).
+ */
+window.rebuildAudioOutputBus = function (ctx = audioCtx) {
+    if (!ctx || !ctx.destination || ctx.state === 'closed') return;
+    const maxChannels = Math.max(2, ctx.destination.maxChannelCount || 2);
+
+    // [v60.PRO-AUDIO] Forzar a destination a aceptar la capacidad multicanal física del DAC/Interfaz sin downmixing
+    try {
+        ctx.destination.channelCount = maxChannels;
+        ctx.destination.channelCountMode = 'explicit';
+        ctx.destination.channelInterpretation = 'discrete';
+    } catch (destErr) {
+        console.warn('⚠️ [AUDIO-CORE] destination multicanal discreto no soportado directamente:', destErr.message);
+    }
+
+    if (!window._masterGain && !window._masterLimiter) return;
+    const sourceNode = window._masterLimiter || window._masterGain;
+
+    if (!window._channelMerger || window._channelMerger.numberOfInputs !== maxChannels || window._channelMerger.context !== ctx) {
+        if (window._channelMerger) {
+            try { sourceNode.disconnect(window._channelMerger); } catch (_) { }
+            try { window._channelMerger.disconnect(); } catch (_) { }
+        }
+        window._channelMerger = ctx.createChannelMerger(maxChannels);
+        window._channelMerger.connect(ctx.destination);
+
+        const outCh = (window.audioState && typeof window.audioState.get === 'function')
+            ? (parseInt(window.audioState.get('outputChannel'), 10) || 0)
+            : 0;
+        const safeCh = Math.max(0, Math.min(outCh, maxChannels - 1));
+        try {
+            sourceNode.connect(window._channelMerger, 0, safeCh);
+            console.log(`🎚️ [AUDIO-CORE] Bus de salida multicanal reconstruido (${maxChannels} ch) -> Ch ${safeCh + 1}`);
+        } catch (connErr) {
+            console.warn('⚠️ [AUDIO-CORE] Error conectando sourceNode a channelMerger:', connErr.message);
+            try { sourceNode.connect(window._channelMerger, 0, 0); } catch (_) { }
+        }
+    }
+};
 
 /**
  * Envía un pulso de ruido blanco casi inaudible para mantener activo el hardware.
@@ -317,10 +348,10 @@ export function setupEliteTransport(socket) {
         // 1. Si es nuestro propio stream de micro principal, bloquear para evitar feedback
         if (window.streamingId && payload.streamId === window.streamingId) return;
 
-        // 2. Si es un sub-usuario creado por nosotros (rootUserId === me), 
-        // EL USUARIO QUIERE ESCUCHARLO (v60), por lo que NO bloqueamos si es subUserId.
-        // Solo bloqueamos si es un stream de root que coincide con nuestro socket.id (redundante con streamingId pero seguro)
-        if (!payload.subUserId && payload.rootUserId === socket.id) return;
+        // 2. [v60.15-ANTI-FEEDBACK] Bloquear auto-monitoreo local por defecto también en subusuarios
+        // creados en esta misma máquina (rootUserId === socket.id) para evitar bucle acústico,
+        // comb-filtering y auto-ducking en tarjetas multicanal.
+        if (payload.rootUserId === socket.id && !window.allowSubUserSelfMonitor) return;
 
         // [v60.TTS-FIX] Silenciado en tiempo real de audios extranjeros si el tratamiento es 'mute'
         let streamLang = payload.lang;

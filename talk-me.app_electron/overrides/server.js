@@ -816,6 +816,14 @@ function getModelsPath() {
 }
 
 function initVosk() {
+  if (voskAvailable && Object.keys(voskModels).length > 0) {
+    return;
+  }
+  if (process.env.IS_ELECTRON_FALLBACK === '1') {
+    console.warn('⚠️ [VOSK] Ejecutando bajo fallback de Electron sin Node nativo. Omitiendo carga de ffi-napi para prevenir SIGABRT.');
+    voskAvailable = false;
+    return;
+  }
   try {
     vosk = require('vosk');
     vosk.setLogLevel(-1);
@@ -1384,15 +1392,18 @@ function loadBabelProtected(lang = 'es', forceReload = false) {
  */
 function saveBabelProtected(data, lang = 'es') {
   try {
-    const babelPath = path.join(__dirname, 'config', 'data', 'dictionaries', lang, 'babel_protected.json');
+    const rawPath = path.join(__dirname, 'config', 'data', 'dictionaries', lang, 'babel_protected.json');
+    const babelPath = (storage && typeof storage.resolveWritablePath === 'function')
+      ? storage.resolveWritablePath(rawPath)
+      : rawPath;
     const dir = path.dirname(babelPath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
     if (fs.existsSync(babelPath)) {
-      createTimestampedBackup(babelPath, `babel_protected_${lang}`);
+      createTimestampedBackup(rawPath, `babel_protected_${lang}`);
     }
 
-    storage.writeJSON(babelPath, data);
+    storage.writeJSON(rawPath, data);
     babelProtectedCaches[lang] = data;
     console.log(`💾 Escudo Babel (${lang}) guardado en disco:`, data.length, 'términos');
     return true;
@@ -1404,18 +1415,21 @@ function saveBabelProtected(data, lang = 'es') {
 
 function saveDictionary(data, lang = 'es') {
   try {
-    const dictPath = path.join(__dirname, 'config', 'data', 'dictionaries', lang, 'dictionary.json');
+    const rawPath = path.join(__dirname, 'config', 'data', 'dictionaries', lang, 'dictionary.json');
+    const dictPath = (storage && typeof storage.resolveWritablePath === 'function')
+      ? storage.resolveWritablePath(rawPath)
+      : rawPath;
 
     const dir = path.dirname(dictPath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
     // Crear backup con timestamp antes de escribir
     if (fs.existsSync(dictPath)) {
-      createTimestampedBackup(dictPath, `dictionary_${lang}`);
+      createTimestampedBackup(rawPath, `dictionary_${lang}`);
     }
 
     // Escritura modular
-    storage.writeJSON(dictPath, data);
+    storage.writeJSON(rawPath, data);
 
     dictionaryCaches[lang] = data;
     console.log(`💾 Diccionario (${lang}) guardado en disco:`, data.length, 'reglas');
@@ -1536,8 +1550,7 @@ function getInstalledLanguages() {
   return [...new Set(installed)];
 }
 
-// Inicializar al arrancar dinámicamente
-initVosk();
+// Idiomas instalados en disco (initVosk ya ejecutado al arranque)
 const installedLangs = getInstalledLanguages();
 installedLangs.forEach(lang => {
   loadDictionary(lang);
@@ -1797,6 +1810,14 @@ let MAX_SUBUSERS_PER_ROOT = (globalSettings && globalSettings.maxSubUsers) || pa
 const subUsers = new Map();
 const micAssignments = new Map();
 
+function getMicOwnerId(userObj, fallbackSid, fallbackUsername = null) {
+  return (userObj && userObj.username) ? userObj.username : (fallbackUsername || fallbackSid || 'local');
+}
+
+function getMicAssignmentKey(ownerId, mic) {
+  return `${ownerId || 'local'}::${mic.deviceId}:${mic.channel || 0}`;
+}
+
 function saveSubUsers() {
   try {
     const categories = categoryManager.loadCategories();
@@ -1847,7 +1868,8 @@ function loadSubUsers() {
 
           subUsers.set(su.subUserId, su);
           if (su.mic && su.mic.deviceId) {
-            const key = `${su.mic.deviceId}:${su.mic.channel || 0}`;
+            const ownerId = su.rootUsername || masterUsername || 'local';
+            const key = getMicAssignmentKey(ownerId, su.mic);
             micAssignments.set(key, su.subUserId);
           }
         }
@@ -3201,12 +3223,13 @@ async function initServer() {
           if (callback) callback({ success: false, error: 'invalid_mic' });
           return;
         }
+        const ownerId = getMicOwnerId(users.get(socket.id), socket.id);
         // Limpiar asignación master anterior (socket actual)
         const masterKey = `master-${socket.id}`;
         for (const [k, v] of micAssignments.entries()) {
           if (v === masterKey) micAssignments.delete(k);
         }
-        const newKey = `${mic.deviceId}:${mic.channel || 0}`;
+        const newKey = getMicAssignmentKey(ownerId, mic);
         micAssignments.set(newKey, masterKey);
         console.log(`🛡️ [MASTER-MIC] Canal Master registrado en servidor: ${newKey}`);
         if (callback) callback({ success: true });
@@ -3262,7 +3285,8 @@ async function initServer() {
           for (const [subId, su] of subUsers.entries()) {
             if (su.rootUserId === socket.id || (username && su.rootUsername === username)) {
               if (su.mic) {
-                const key = `${su.mic.deviceId}:${su.mic.channel || 0}`;
+                const ownerId = getMicOwnerId(null, socket.id, su.rootUsername || username);
+                const key = getMicAssignmentKey(ownerId, su.mic);
                 if (micAssignments.get(key) === subId) micAssignments.delete(key);
               }
               subUsers.delete(subId);
@@ -4202,7 +4226,8 @@ async function initServer() {
           if (callback) callback({ ok: false, error: 'invalid_payload' });
           return;
         }
-        const key = `${mic.deviceId}:${mic.channel || 0}`;
+        const ownerId = getMicOwnerId(users.get(socket.id), socket.id);
+        const key = getMicAssignmentKey(ownerId, mic);
         const assigned = micAssignments.get(key) || null;
         if (callback) callback({ ok: !assigned, assignedTo: assigned });
       } catch (e) {
@@ -4231,7 +4256,8 @@ async function initServer() {
         subUserInfo.rootUserId = socket.id;
         try { subUserInfo.rootUsername = user.username; } catch (e) { subUserInfo.rootUsername = null; }
 
-        const key = subUserInfo.mic ? `${subUserInfo.mic.deviceId}:${subUserInfo.mic.channel || 0}` : null;
+        const ownerId = getMicOwnerId(user, socket.id);
+        const key = subUserInfo.mic ? getMicAssignmentKey(ownerId, subUserInfo.mic) : null;
 
         // Enforce per-root limit
         const existingCount = Array.from(subUsers.values()).filter(s => s.rootUserId === socket.id).length;
@@ -4287,7 +4313,8 @@ async function initServer() {
           return;
         }
         if (su.mic) {
-          const key = `${su.mic.deviceId}:${su.mic.channel || 0}`;
+          const ownerId = getMicOwnerId(user, socket.id, su.rootUsername);
+          const key = getMicAssignmentKey(ownerId, su.mic);
           if (micAssignments.get(key) === subUserId) micAssignments.delete(key);
         }
         subUsers.delete(subUserId);
@@ -4309,13 +4336,20 @@ async function initServer() {
       }
     });
 
-    // Devuelve mics asignados (in-memory) para que el cliente pueda filtrar UI
+    // Devuelve mics asignados del usuario solicitante (evita colisión de 'default' entre clientes en LAN)
     socket.on('get-assigned-mics', (data, callback) => {
       try {
-        const list = Array.from(micAssignments.entries()).map(([key, subId]) => {
-          const parts = key.split(':');
-          return { deviceId: parts[0], channel: parseInt(parts[1] || '0'), subUserId: subId };
-        });
+        const ownerId = getMicOwnerId(users.get(socket.id), socket.id);
+        const prefix = `${ownerId}::`;
+        const list = [];
+        for (const [key, subId] of micAssignments.entries()) {
+          if (!key.startsWith(prefix)) continue;
+          const rest = key.slice(prefix.length);
+          const lastColon = rest.lastIndexOf(':');
+          const deviceId = lastColon >= 0 ? rest.slice(0, lastColon) : rest;
+          const channel = lastColon >= 0 ? parseInt(rest.slice(lastColon + 1) || '0', 10) : 0;
+          list.push({ deviceId, channel, subUserId: subId });
+        }
         if (callback) callback({ ok: true, assigned: list });
       } catch (e) {
         if (callback) callback({ ok: false, error: e.message });
@@ -4340,10 +4374,12 @@ async function initServer() {
           return;
         }
 
+        const ownerId = getMicOwnerId(user, socket.id, su.rootUsername);
+
         // [INGENIERÍA QUIRÚRGICA v60.ELITE FIX - Sol.3] Sincronización de MicAssignments con validación de colisiones
         if (updates.mic !== undefined) {
           if (updates.mic && updates.mic.deviceId) {
-            const newKey = `${updates.mic.deviceId}:${updates.mic.channel || 0}`;
+            const newKey = getMicAssignmentKey(ownerId, updates.mic);
             const currentOwner = micAssignments.get(newKey);
 
             // Comprobar colisiones excluyéndose a sí mismo
@@ -4354,14 +4390,14 @@ async function initServer() {
 
             // Liberar clave antigua
             if (su.mic) {
-              const oldKey = `${su.mic.deviceId}:${su.mic.channel || 0}`;
+              const oldKey = getMicAssignmentKey(ownerId, su.mic);
               if (micAssignments.get(oldKey) === subUserId) micAssignments.delete(oldKey);
             }
             // Registrar nueva
             micAssignments.set(newKey, subUserId);
           } else if (su.mic) {
             // Si la actualización desconecta el mic
-            const oldKey = `${su.mic.deviceId}:${su.mic.channel || 0}`;
+            const oldKey = getMicAssignmentKey(ownerId, su.mic);
             if (micAssignments.get(oldKey) === subUserId) micAssignments.delete(oldKey);
           }
         }

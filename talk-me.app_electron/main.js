@@ -105,6 +105,12 @@ function loadUrlWhenReady(url, attempts = 0) {
 }
 
 function getChildBinary() {
+    // 0. Prioridad absoluta: Binario Node.js standalone empaquetado dentro del bundle (ABI 100% compatible con ffi-napi/vosk)
+    const bundledNode = path.join(__dirname, 'bin', process.platform === 'win32' ? 'node.exe' : 'node');
+    try {
+        if (fs.existsSync(bundledNode)) return bundledNode;
+    } catch (_) {}
+
     // 1. Probar binario 'node' en el PATH del sistema
     try {
         const { execSync } = require('child_process');
@@ -136,6 +142,7 @@ function startLauncher() {
     logStream.write(`\n=== START LAUNCHER AT ${new Date().toISOString()} ===\n`);
 
     const childBinary = getChildBinary();
+    const isElectronFallback = (childBinary === process.execPath);
     const appNodeModules = path.join(__dirname, 'node_modules');
     const existingNodePath = process.env.NODE_PATH ? (appNodeModules + path.delimiter + process.env.NODE_PATH) : appNodeModules;
 
@@ -144,6 +151,7 @@ function startLauncher() {
             ...process.env,
             NODE_PATH: existingNodePath,
             ELECTRON_RUN_AS_NODE: '1',
+            IS_ELECTRON_FALLBACK: isElectronFallback ? '1' : '0',
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,
@@ -192,6 +200,7 @@ function startChatServer(targetLang = '') {
     if (!selectedLang) selectedLang = 'es';
 
     const childBinary = getChildBinary();
+    const isElectronFallback = (childBinary === process.execPath);
     let spawnBin = childBinary;
     let spawnArgs = [path.join(__dirname, 'server.js')];
     const appNodeModules = path.join(__dirname, 'node_modules');
@@ -202,6 +211,7 @@ function startChatServer(targetLang = '') {
             ...process.env,
             NODE_PATH: existingNodePath,
             ELECTRON_RUN_AS_NODE: '1',
+            IS_ELECTRON_FALLBACK: isElectronFallback ? '1' : '0',
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,

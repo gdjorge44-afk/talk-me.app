@@ -361,12 +361,13 @@
             // Sincronizar visibilidad del contenedor de canales en el modal de sub-usuarios
             const modalContainer = channelSelect.closest('.channel-select-container');
             if (modalContainer) {
+                const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|apollo|apogee|ssl|midas|allen|heath|hi-fi|usb|coreaudio|external|pro/i;
                 const isProInterface =
                     channels.length > 2 ||
                     deviceId.startsWith('asio:') ||
                     deviceId.startsWith('soundgrid') ||
                     deviceId.startsWith('talkme') ||
-                    /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|vac|hi-fi/i.test(deviceLabel);
+                    proRegex.test(deviceLabel);
 
                 const shouldShow = channels.length > 1 && isProInterface;
                 modalContainer.style.display = shouldShow ? 'block' : 'none';
@@ -544,12 +545,14 @@
             const name = document.getElementById('subUserName')?.value || 'Sub-usuario';
             const category = document.getElementById('subUserCategory')?.value || 'General';
             const lang = document.getElementById('subUserLang')?.value || 'es';
-            const deviceId = document.getElementById('subModalAudioDeviceSelect')?.value || '';
+            const deviceSelectEl = document.getElementById('subModalAudioDeviceSelect');
+            const deviceId = deviceSelectEl?.value || '';
+            const deviceLabel = deviceSelectEl?.selectedOptions?.[0]?.text || '';
             const channel = parseInt(document.getElementById('subModalAudioDeviceChannelSelect')?.value || '0', 10) || 0;
             const threshold = parseInt(document.getElementById('subUserThreshold')?.value || '50', 10) / 100;
 
             let mic = null;
-            if (deviceId) mic = { deviceId: deviceId, channel: channel };
+            if (deviceId) mic = { deviceId: deviceId, channel: channel, label: deviceLabel };
 
             if (!window || !window.socket) {
                 alert('Socket no disponible');
@@ -612,6 +615,8 @@
                 const updates = { name, category, lang, mic, threshold };
                 window.socket.emit('updateSubUserState', { subUserId: existingId, updates }, (resp) => {
                     if (resp && resp.ok) {
+                        // [v60.ELITE FIX - Sol.6] Liberar stream de previsualización ANTES de iniciar la captura del sub-usuario
+                        try { stopMicPreview(); } catch (e) { }
                         if (mic && mic.deviceId) {
                             // [v60.1] Retraso estratégico para permitir que el DOM se estabilice tras el re-render de update-users
                             setTimeout(() => {
@@ -621,8 +626,6 @@
                             try { window.stopSubUserCapture(existingId); } catch (e) { }
                         }
                         document.getElementById('subuserModal').classList.add('hidden');
-                        // [v60.ELITE FIX - Sol.6] Liberar stream de previsualización al guardar
-                        try { stopMicPreview(); } catch (e) { }
                     } else {
                         alert('Error editando Sub-usuario: ' + (resp && resp.error ? resp.error : 'unknown'));
                     }
@@ -640,13 +643,13 @@
                 window.socket.emit('registerSubUser', payload, (resp) => {
                     if (resp && resp.success) {
                         const createdId = resp.subUserId;
+                        // [v60.ELITE FIX - Sol.6] Liberar stream de previsualización ANTES de iniciar la captura
+                        try { stopMicPreview(); } catch (e) { }
                         // [v60.ELITE] Sincronización Atómica: Esperar a que el DOM re-renderice la lista
                         setTimeout(() => {
                             try { window.startSubUserCapture(createdId, mic, lang, threshold, category); } catch (e) { console.warn('startSubUserCapture error', e); }
                         }, 400); // 400ms para asegurar renderizado completo en redes lentas
                         document.getElementById('subuserModal').classList.add('hidden');
-                        // [v60.ELITE FIX - Sol.6] Liberar stream de previsualización al guardar
-                        try { stopMicPreview(); } catch (e) { }
                     } else {
                         alert('Error creando Sub-usuario: ' + (resp && resp.error ? resp.error : 'unknown'));
                     }
@@ -692,7 +695,10 @@
                 }
                 window._modalInManualPreview = false;
                 if (_testStream) {
-                    if (window.mediaStream !== _testStream) {
+                    const isSharedWithMaster = (window.mediaStream === _testStream);
+                    const isSharedInCache = !!(window._deviceStreamCache && Object.values(window._deviceStreamCache).some(c => c && c.stream === _testStream));
+                    const isSharedWithSub = !!(window._subUserPipelines && Object.values(window._subUserPipelines).some(p => p && p.stream === _testStream));
+                    if (!isSharedWithMaster && !isSharedInCache && !isSharedWithSub) {
                         _testStream.getTracks().forEach(t => t.stop());
                     }
                     _testStream = null;
@@ -788,14 +794,16 @@
                     console.log('🔗 [ELITE] Modo Monitor: Sincronizado con hardware activo');
                 }
 
-                // [v60.ELITE] 1. PUENTE AL MASTER (Solo si el Master está activo)
+                // [v60.ELITE] 1. PUENTE AL MASTER (Solo si el Master está activo y su hardware soporta el canal pedido)
                 if (window.audioCapture && window.audioCapture.activeSource && window.audioCapture.activeSplitter) {
                     const masterTrack = window.audioCapture.activeSource.mediaStream.getAudioTracks()[0];
                     const masterLabel = masterTrack ? masterTrack.label : '';
+                    const masterSettings = (masterTrack && masterTrack.getSettings) ? masterTrack.getSettings() : {};
+                    const masterChCount = masterSettings.channelCount || window.audioCapture.activeSource.channelCount || 1;
                     const deviceSelect = document.getElementById('subModalAudioDeviceSelect');
                     const selectedLabel = deviceSelect?.options[deviceSelect.selectedIndex]?.text || '';
 
-                    if (masterLabel && selectedLabel === masterLabel) {
+                    if (masterLabel && selectedLabel === masterLabel && channelIndex < masterChCount) {
                         console.log('🔌 [ELITE] Graph Injection: Puenteando al motor del Master');
                         _testSource = window.audioCapture.activeSource;
                         const masterSplitter = window.audioCapture.activeSplitter;
@@ -808,22 +816,31 @@
                     }
                 }
 
-                // [v60.ELITE] 2. FALLBACK HARDWARE (Captura limpia por defecto)
-                console.log('🎙️ [ELITE] Captura independiente: Abriendo canal privado');
+                // [v60.ELITE] 2. FALLBACK HARDWARE (Captura limpia reutilizando stream si cumple canales)
+                console.log('🎙️ [ELITE] Captura de previsualización para dispositivo:', deviceId, 'Ch:', channelIndex + 1);
+                const subDevSelEl = document.getElementById('subModalAudioDeviceSelect');
+                const selectedDevLabel = subDevSelEl?.options[subDevSelEl.selectedIndex]?.text || '';
                 if (window.getDeviceStream) {
-                    try { _testStream = await window.getDeviceStream(deviceId, { force: true }); } catch (e) { _testStream = null; }
+                    try {
+                        _testStream = await window.getDeviceStream(deviceId, { force: false, requiredChannel: channelIndex, label: selectedDevLabel });
+                    } catch (e) { _testStream = null; }
                 }
                 if (!_testStream) {
-                    const previewConstraints = window.getEliteConstraints ? window.getEliteConstraints(deviceId) : { audio: { deviceId: { exact: deviceId } } };
+                    const previewConstraints = window.getEliteConstraints
+                        ? window.getEliteConstraints(deviceId, selectedDevLabel, channelIndex)
+                        : { audio: { deviceId: (deviceId && deviceId !== 'default') ? { exact: deviceId } : undefined, channelCount: { ideal: Math.max(channelIndex + 1, 2) }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
                     _testStream = await navigator.mediaDevices.getUserMedia(previewConstraints);
                 }
 
                 _testSource = _testCtx.createMediaStreamSource(_testStream);
-                _testSplitter = _testCtx.createChannelSplitter(_testSource.channelCount || 2);
+                const testTrack = _testStream.getAudioTracks()[0];
+                const testSettings = (testTrack && testTrack.getSettings) ? testTrack.getSettings() : {};
+                const maxCh = Math.max(testSettings.channelCount || 1, _testSource.channelCount || 1, channelIndex + 1, 2);
+                _testSplitter = _testCtx.createChannelSplitter(maxCh);
                 _testAnalyser = _testCtx.createAnalyser();
                 _testAnalyser.fftSize = 1024;
                 _testSource.connect(_testSplitter);
-                const safeChannel = Math.min(channelIndex, (_testSource.channelCount || 1) - 1);
+                const safeChannel = Math.min(channelIndex, maxCh - 1);
                 _testSplitter.connect(_testAnalyser, safeChannel, 0);
 
                 runRenderLoop();

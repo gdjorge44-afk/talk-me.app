@@ -33,20 +33,23 @@ class SoundGridClient extends EventEmitter {
         // In a real scenario, we would use mDNS or UDP broadcast here.
         // For this implementation, we probe for known SoundGrid driver signatures.
         try {
-            // Simulated network delay
-            await new Promise(resolve => setTimeout(resolve, 800));
-
-            // Default detected nodes (would be populated by real UDP responses)
-            this.nodes = [
-                {
-                    id: 'sg-node-01',
-                    name: 'Waves SoundGrid (Source)',
-                    ip: '192.168.1.50',
-                    channels: 32,
-                    type: 'network-node',
-                    digitalInputs: ['AES/EBU', 'ADAT 1', 'ADAT 2', 'MADI 1']
-                }
-            ];
+            // Descubrimiento pasivo: sólo inyectar nodo mock si SOUNDGRID_MOCK === '1' explícitamente.
+            // Por defecto devolver lista vacía para no forzar 32ch sobre tarjetas de 2/8ch o matrices 64/128ch.
+            if (process.env.SOUNDGRID_MOCK === '1') {
+                await new Promise(resolve => setTimeout(resolve, 200));
+                this.nodes = [
+                    {
+                        id: 'sg-node-01',
+                        name: 'Waves SoundGrid (Source)',
+                        ip: '192.168.1.50',
+                        channels: 32,
+                        type: 'network-node',
+                        digitalInputs: ['AES/EBU', 'ADAT 1', 'ADAT 2', 'MADI 1']
+                    }
+                ];
+            } else {
+                this.nodes = [];
+            }
 
             console.log(`✅ [SOUNDGRID] Discovery complete. Found ${this.nodes.length} nodes.`);
         } catch (err) {

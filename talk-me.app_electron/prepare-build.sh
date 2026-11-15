@@ -139,6 +139,13 @@ echo "  [OK] Dependencias limpias de producción listas en staging."
 
 echo ""
 echo "========================================================"
+echo " [5.5/6] Empaquetando binario standalone Node.js (Zero-Dependency ABI)..."
+echo "========================================================"
+mkdir -p app_build/bin
+node -e "const fs=require('fs'),path=require('path');const dest=path.join('app_build','bin','node');fs.copyFileSync(process.execPath,dest);fs.chmodSync(dest,0o755);console.log('  [OK] Binario standalone Node empaquetado:',process.execPath,'->',dest);"
+
+echo ""
+echo "========================================================"
 echo " [6/6] Estructura app_build lista. Auditando integridad..."
 echo "========================================================"
 node check-build-integrity.js

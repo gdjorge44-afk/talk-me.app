@@ -28,7 +28,8 @@ router.get('/channels/:deviceId', async (req, res) => {
     try {
         const { deviceId } = req.params;
         const { label } = req.query;
-        const channels = await audioManager.getDeviceChannels(deviceId, label);
+        const clientKey = req.ip || (req.connection && req.connection.remoteAddress) || 'global';
+        const channels = await audioManager.getDeviceChannels(deviceId, label, clientKey);
         res.json({
             success: true,
             data: channels
@@ -51,8 +52,9 @@ router.post('/channels/:deviceId/capabilities', async (req, res) => {
             return res.status(400).json({ success: false, error: error.details[0].message });
         }
         const { channels, label } = value;
+        const clientKey = req.ip || (req.connection && req.connection.remoteAddress) || 'global';
         if (channels > 0) {
-            audioManager.setDeviceChannels(deviceId, channels, label);
+            audioManager.setDeviceChannels(deviceId, channels, label, clientKey);
         }
         res.json({ success: true });
     } catch (err) {

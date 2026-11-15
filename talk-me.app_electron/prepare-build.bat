@@ -58,6 +58,9 @@ echo [5/6] Instalando dependencias limpias de produccion en staging...
 cd app_build
 call npm install --omit=dev
 cd ..
+echo [5.5/6] Empaquetando binario standalone Node.js (Zero-Dependency ABI)...
+if not exist app_build\bin mkdir app_build\bin
+node -e "const fs=require('fs'),path=require('path');const dest=path.join('app_build','bin','node.exe');fs.copyFileSync(process.execPath,dest);console.log('  [OK] Binario standalone Node empaquetado:',process.execPath,'->',dest);"
 echo [6/6] Estructura app_build lista. Auditando integridad pre-empaquetado...
 node check-build-integrity.js
 if %errorlevel% neq 0 (

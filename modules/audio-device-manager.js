@@ -127,35 +127,67 @@ class AudioDeviceManager {
     }
 
     /**
-     * Permite al frontend reportar la capacidad real detectada tras un probe físico
+     * Permite al frontend reportar la capacidad real detectada tras un probe físico,
+     * aislando por clientKey para que el 'default' de Windows no contamine clientes Mac/Linux.
      */
-    setDeviceChannels(deviceId, channels, label = '') {
+    setDeviceChannels(deviceId, channels, label = '', clientKey = 'global') {
         if (!deviceId) return;
-        const count = parseInt(channels);
-        this.channelOverrides.set(deviceId, count);
+        const count = parseInt(channels, 10);
+        if (!count || count <= 0) return;
+
+        const safeClient = clientKey || 'global';
+        const isGenericId = (deviceId === 'default' || deviceId === 'communications');
+
+        this.channelOverrides.set(`${safeClient}:${deviceId}`, count);
         if (label) {
-            this.channelOverrides.set(label, count); // Cross-browser sharing
+            this.channelOverrides.set(`${safeClient}:${label}`, count);
         }
-        console.log(`📡 [AUDIO-HW] Capacidad actualizada dinámicamente: ${label || deviceId} -> ${count} canales`);
-        this._saveChannelOverrides();    
+
+        if (!isGenericId) {
+            this.channelOverrides.set(deviceId, count);
+            if (label && !/^(default|predeterminado|standard|comunicaciones|communications)/i.test(label)) {
+                this.channelOverrides.set(label, count); // Cross-browser sharing para GUID físico específico
+            }
+        }
+
+        console.log(`📡 [AUDIO-HW] Capacidad actualizada [${safeClient}]: ${label || deviceId} -> ${count} canales`);
+        this._saveChannelOverrides();
     }
 
     /**
-     * Get specifically the channel list for a device
+     * Get specifically the channel list for a device scoped by clientKey
      * @param {string} deviceId 
      * @param {string} deviceLabel - Optional label from frontend to help identification
+     * @param {string} clientKey - Client IP/session identifier to isolate overrides across machines
      */
-    async getDeviceChannels(deviceId, deviceLabel = '') {
-        // 0. Prioridad absoluta: Sobrescritura dinámica del frontend (reportada tras probe físico)
-        if (this.channelOverrides.has(deviceId)) {
-            const count = this.channelOverrides.get(deviceId);
-            console.log(`📡 [AUDIO-HW] Usando override medido físicamente para ID ${deviceId}: ${count} canales`);
+    async getDeviceChannels(deviceId, deviceLabel = '', clientKey = 'global') {
+        const safeClient = clientKey || 'global';
+        const isGenericId = (deviceId === 'default' || deviceId === 'communications');
+
+        // 0. Prioridad absoluta: Sobrescritura dinámica aislada por cliente (reportada tras probe físico)
+        if (deviceId && this.channelOverrides.has(`${safeClient}:${deviceId}`)) {
+            const count = this.channelOverrides.get(`${safeClient}:${deviceId}`);
+            console.log(`📡 [AUDIO-HW] Usando override [${safeClient}] para ID ${deviceId}: ${count} canales`);
             return this._buildChannelList(count);
         }
-        if (deviceLabel && this.channelOverrides.has(deviceLabel)) {
-            const count = this.channelOverrides.get(deviceLabel);
-            console.log(`📡 [AUDIO-HW] Usando override compartido para label '${deviceLabel}': ${count} canales`);
+        if (deviceLabel && this.channelOverrides.has(`${safeClient}:${deviceLabel}`)) {
+            const count = this.channelOverrides.get(`${safeClient}:${deviceLabel}`);
+            console.log(`📡 [AUDIO-HW] Usando override [${safeClient}] para label '${deviceLabel}': ${count} canales`);
             return this._buildChannelList(count);
+        }
+
+        // Fallback global sólo para dispositivos no genéricos (nunca propagar 'default'/'communications' entre clientes)
+        if (!isGenericId) {
+            if (this.channelOverrides.has(deviceId)) {
+                const count = this.channelOverrides.get(deviceId);
+                console.log(`📡 [AUDIO-HW] Usando override global para ID ${deviceId}: ${count} canales`);
+                return this._buildChannelList(count);
+            }
+            if (deviceLabel && this.channelOverrides.has(deviceLabel)) {
+                const count = this.channelOverrides.get(deviceLabel);
+                console.log(`📡 [AUDIO-HW] Usando override global para label '${deviceLabel}': ${count} canales`);
+                return this._buildChannelList(count);
+            }
         }
 
         const all = await this.getDevices();

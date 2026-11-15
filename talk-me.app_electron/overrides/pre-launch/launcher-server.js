@@ -1683,19 +1683,36 @@ async function runAsyncDownload(model, customPath) {
 
                 let unzipped = false;
 
-                // 1. Primer intento para archivos grandes (ZIP64 > 2 GB) vía tar.exe nativo de Windows
+                // 1. Primer intento multiplataforma para archivos grandes (ZIP64 > 1 GB) sin límite de buffer 2 GiB
                 if (fileStat.size > 1000000000) {
                     try {
                         const { execSync } = require('child_process');
-                        console.log(`📦 [UNZIP-TAR] Ejecutando tar.exe nativo de Windows para ZIP64 en ${extractTargetDir}...`);
+                        const isWin = process.platform === 'win32';
+                        const tarBin = isWin ? 'tar.exe' : 'tar';
+                        console.log(`📦 [UNZIP-TAR] Ejecutando ${tarBin} nativo para ZIP64 en ${extractTargetDir}...`);
                         if (activeDownloads[model]) {
-                            activeDownloads[model].speed = 'Extrayendo con tar.exe ZIP64...';
+                            activeDownloads[model].speed = `Extrayendo archivo grande con ${tarBin}...`;
                         }
-                        execSync(`tar.exe -xf "${tempFile}" -C "${extractTargetDir}"`, { stdio: 'ignore', windowsHide: true });
+                        execSync(`${tarBin} -xf "${tempFile}" -C "${extractTargetDir}"`, { stdio: 'ignore', windowsHide: true });
                         unzipped = true;
                         console.log(`✅ [UNZIP-TAR] Extracción ZIP64 completada con éxito.`);
                     } catch (tarErr) {
-                        console.warn(`⚠️ [UNZIP-TAR] Falló tar.exe (${tarErr.message}), intentando fallback con AdmZip...`);
+                        if (process.platform === 'darwin') {
+                            try {
+                                const { execSync } = require('child_process');
+                                console.log(`📦 [UNZIP-DITTO] Intentando extracción nativa macOS con ditto en ${extractTargetDir}...`);
+                                if (activeDownloads[model]) {
+                                    activeDownloads[model].speed = 'Extrayendo archivo grande con ditto...';
+                                }
+                                execSync(`/usr/bin/ditto -x -k "${tempFile}" "${extractTargetDir}"`, { stdio: 'ignore' });
+                                unzipped = true;
+                                console.log(`✅ [UNZIP-DITTO] Extracción con ditto completada con éxito.`);
+                            } catch (dittoErr) {
+                                console.warn(`⚠️ [UNZIP-DITTO] Falló ditto (${dittoErr.message}), intentando fallback...`);
+                            }
+                        } else {
+                            console.warn(`⚠️ [UNZIP-TAR] Falló extracción tar (${tarErr.message}), intentando fallback con AdmZip...`);
+                        }
                     }
                 }
 

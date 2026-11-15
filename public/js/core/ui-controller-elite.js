@@ -202,10 +202,16 @@ const audioState = AudioStateManager.getInstance();
 window.audioState = audioState;
 
 /**
- * [v60.ELITE] Generador de Restricciones para Hardware Profesional
- * Determina el conteo de canales y el bypass de DSP según el dispositivo.
+ * [v60.ELITE] Regex unificado para hardware de audio profesional, interfaces multicanal y buses virtuales
+ * (Windows ASIO/Waves SoundGrid/WDM + macOS CoreAudio/Aggregate/Multi-Output/Loopback/BlackHole + Linux ALSA/JACK)
  */
-window.getEliteConstraints = function (deviceId, label = '') {
+window.PRO_AUDIO_REGEX = /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|digico|ravenna|motu|rme|presonus|audiobox|steinberg|behringer|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|virtual|vb-audio|cable|vac|voicemeeter|blackhole|loopback|aggregate|multi-output|salida múltiple|dispositivo agregado|hi-fi|usb|coreaudio|external|pro/i;
+
+/**
+ * [v60.ELITE] Generador Síncrono de Restricciones para Hardware Profesional
+ * Determina el conteo de canales y el bypass de DSP según el dispositivo y el canal objetivo.
+ */
+window.getEliteConstraints = function (deviceId, label = '', requiredChannel = null) {
     // Buscar etiqueta si no se proporciona pero tenemos ID
     if (!label && deviceId) {
         if (window.lastAudioDevices) {
@@ -218,47 +224,58 @@ window.getEliteConstraints = function (deviceId, label = '') {
                 const opt = Array.from(select.options).find(o => o.value === deviceId);
                 if (opt && opt.text) label = opt.text;
             }
+            if (!label) {
+                const subSelect = document.getElementById('subModalAudioDeviceSelect');
+                if (subSelect) {
+                    const subOpt = Array.from(subSelect.options).find(o => o.value === deviceId);
+                    if (subOpt && subOpt.text) label = subOpt.text;
+                }
+            }
         }
     }
 
-    // Clasificar dispositivos profesionales y cables virtuales para habilitar captura multicanal pura sin downmixing de DSP
-    // [v60.ELITE FIX - Sol.10] Neutralizar detección isPro en Safari iOS: etiquetas vacías sin permisos
-    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-    // [v60.PRO-AUDIO] Si no es Safari iOS, considerar pro cualquier tarjeta externa o interfaz para bypass estricto de DSP
-    const isPro = !isSafari && (!label || /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|motu|rme|presonus|steinberg|behringer|roland|yamaha|uaudio|volt|virtual|vb-audio|cable|vac|voicemeeter|hi-fi|usb|coreaudio|aggregate|external|pro/i.test(label));
-    const selectedChannel = (window.audioState && typeof window.audioState.get === 'function') ? (parseInt(window.audioState.get('inputChannel')) || 0) : 0;
+    // [v60.ELITE-FIX] Diferenciar iOS (iPhone/iPad) de macOS Desktop Safari:
+    // Sólo iOS sufre colisión kernel AVAudioSession con speechSynthesis; macOS Desktop debe tener Bypass DSP total
+    // para no activar Apple VoiceProcessingIO (auto-ducking/filtering/fluctuación de volumen).
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    const selectedChannel = (requiredChannel !== null && requiredChannel !== undefined && !isNaN(parseInt(requiredChannel, 10)))
+        ? parseInt(requiredChannel, 10)
+        : ((window.audioState && typeof window.audioState.get === 'function') ? (parseInt(window.audioState.get('inputChannel'), 10) || 0) : 0);
+
+    const isPro = !isIOS && (!label || window.PRO_AUDIO_REGEX.test(label) || selectedChannel > 0 || requiredChannel !== null);
 
     const baseConstraints = {
-        deviceId: deviceId ? { exact: deviceId } : undefined
+        deviceId: (deviceId && deviceId !== 'default') ? { exact: deviceId } : (deviceId ? { exact: deviceId } : undefined)
     };
 
     if (isPro) {
-        // BYPASS DSP PRO: Desactivamos el procesado del navegador para preservar la integridad multicanal
+        // BYPASS DSP PRO: Desactivamos el procesado del navegador para preservar la integridad multicanal y ganancia unitaria
         Object.assign(baseConstraints, {
             echoCancellation: false,
             noiseSuppression: false,
             autoGainControl: false
         });
-        console.log(`🛡️ [ELITE] Activando BYPASS DSP PRO para: ${label || deviceId || 'Desconocido (Handshake)'}`);
+        console.log(`🛡️ [ELITE] Activando BYPASS DSP PRO para: ${label || deviceId || 'Desconocido'} (Ch ${selectedChannel + 1})`);
 
-        // [v60.ELITE] Si conocemos la capacidad real físicamente medida, obligamos a Chrome a respetarla.
-        // Esto impide el downmix silencioso a estéreo que hace que el ruteo devuelva silencio.
+        // [v60.ELITE] Si conocemos la capacidad real físicamente medida (y cubre el canal pedido), obligamos a respetarla.
         const knownCaps = deviceId ? localStorage.getItem(`talkme_caps_${deviceId}`) : null;
-        const isUltraHighDensity = /soundgrid|waves|dante|madi|digico|ravenna/i.test(label);
+        const parsedCaps = knownCaps ? parseInt(knownCaps, 10) : 0;
+        const minNeeded = Math.max(2, selectedChannel + 1);
+        const isUltraHighDensity = /soundgrid|waves|dante|madi|digico|ravenna/i.test(label || '');
 
-        if (knownCaps && parseInt(knownCaps) > 0) {
-            baseConstraints.channelCount = { exact: parseInt(knownCaps) };
-            console.log(`🎯 [ELITE] Forzando constraint exacto a ${knownCaps} canales para evitar downmix del OS.`);
+        if (parsedCaps > 0 && parsedCaps >= minNeeded) {
+            baseConstraints.channelCount = { exact: parsedCaps };
+            console.log(`🎯 [ELITE] Forzando constraint exacto a ${parsedCaps} canales para evitar downmix del OS.`);
         } else if (isUltraHighDensity) {
-            baseConstraints.channelCount = { ideal: 32 };
+            baseConstraints.channelCount = { ideal: Math.max(32, minNeeded) };
         } else {
-            // Para tarjetas analógicas de estudio sin probe previo, pedir ideal de los canales seleccionados o estéreo
-            baseConstraints.channelCount = { ideal: Math.max(2, selectedChannel + 1) };
+            baseConstraints.channelCount = { ideal: minNeeded };
         }
     } else {
-        // Modo estándar para hardware consumer
-        if (isSafari) {
-            // [v60.ELITE FIX - Sol.10] En Safari iOS dejamos que WebKit gestione el stream sin forzar canales
+        // Modo estándar para iOS / hardware consumer
+        if (isIOS) {
+            // En Safari iOS dejamos que WebKit gestione el stream sin forzar canales
             Object.assign(baseConstraints, {
                 echoCancellation: true,
                 noiseSuppression: true,
@@ -1675,33 +1692,58 @@ window._deviceStreamPromises = window._deviceStreamPromises || {};
 
 window.getDeviceStream = async function (deviceId, options = {}) {
     const force = options.force || false;
+    const reqCh = (options.requiredChannel !== undefined && options.requiredChannel !== null && !isNaN(parseInt(options.requiredChannel, 10)))
+        ? parseInt(options.requiredChannel, 10)
+        : null;
+    const optLabel = options.label || '';
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no_media');
     if (!deviceId) deviceId = 'default';
 
-    // 1. Si no forzamos, revisar si hay un stream live en caché
+    const hasSufficientChannels = (stream, minChannelIndex) => {
+        if (minChannelIndex === null || minChannelIndex <= 0) return true;
+        try {
+            const track = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+            const settings = (track && track.getSettings) ? track.getSettings() : {};
+            const chCount = settings.channelCount || 1;
+            return chCount > minChannelIndex;
+        } catch (_) {
+            return false;
+        }
+    };
+
+    // 1. Si no forzamos, revisar si hay un stream live en caché con suficientes canales
     const cached = window._deviceStreamCache[deviceId];
     if (!force && cached && cached.stream) {
         const tracks = cached.stream.getTracks ? cached.stream.getTracks() : [];
         const anyActive = tracks.some(t => t && t.readyState === 'live');
-        if (anyActive) {
+        if (anyActive && hasSufficientChannels(cached.stream, reqCh)) {
             console.debug('❁ getDeviceStream: cache hit for', deviceId);
             return cached.stream;
         }
-        try { tracks.forEach(t => t.stop()); } catch (e) { }
-        try { delete window._deviceStreamCache[deviceId]; } catch (e) { }
+        if (!anyActive) {
+            try { tracks.forEach(t => t.stop()); } catch (e) { }
+            try { delete window._deviceStreamCache[deviceId]; } catch (e) { }
+        } else {
+            console.log(`🎚️ [AUDIO-HW] Stream en caché para ${deviceId} tiene canales insuficientes para Ch ${reqCh + 1}. Renegociando...`);
+        }
     }
 
-    // 2. Si hay una promesa de getUserMedia activa para este deviceId y no forzamos, reutilizarla
+    // 2. Si hay una promesa de getUserMedia activa para este deviceId y no forzamos, reutilizarla si cumple canales
     if (!force && window._deviceStreamPromises[deviceId]) {
         console.log('❁ getDeviceStream: Reutilizando promesa getUserMedia en curso para', deviceId);
-        return window._deviceStreamPromises[deviceId];
+        const existingPromiseStream = await window._deviceStreamPromises[deviceId];
+        if (hasSufficientChannels(existingPromiseStream, reqCh)) {
+            return existingPromiseStream;
+        }
     }
 
-    // 3. Compartir el Stream del Master si coincide
+    // 3. Compartir el Stream del Master si coincide y tiene suficientes canales
     if (!force && window.mediaStream && window.mediaStream.active) {
         const masterTrack = window.mediaStream.getAudioTracks()[0];
         const masterDeviceId = masterTrack ? masterTrack.getSettings().deviceId : null;
-        if (masterDeviceId === deviceId || (deviceId === 'default' && !masterDeviceId)) {
+        const deviceMatches = (masterDeviceId === deviceId) || (deviceId === 'default' && !masterDeviceId) || (window.areDevicesIdentical && window.areDevicesIdentical(masterDeviceId, deviceId));
+        if (deviceMatches && hasSufficientChannels(window.mediaStream, reqCh)) {
             console.log('❁ getDeviceStream: Sharing active Master stream for', deviceId);
             return window.mediaStream;
         }
@@ -1709,25 +1751,25 @@ window.getDeviceStream = async function (deviceId, options = {}) {
 
     // 4. Crear nueva promesa para la negociación física
     const promise = (async () => {
-        let deviceLabel = '';
-        if (window.lastAudioDevices) {
+        let deviceLabel = optLabel;
+        if (!deviceLabel && window.lastAudioDevices) {
             const dev = window.lastAudioDevices.find(d => d.deviceId === deviceId);
             if (dev) deviceLabel = dev.label;
         }
-        const constraints = window.getEliteConstraints(deviceId, deviceLabel);
+        const constraints = window.getEliteConstraints(deviceId, deviceLabel, reqCh);
         console.debug('❁ getDeviceStream: requesting getUserMedia', constraints);
 
         let stream;
         try {
             stream = await navigator.mediaDevices.getUserMedia(constraints);
         } catch (err) {
-            const isPro = /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|motu|rme|presonus|steinberg|behringer|roland|yamaha|uaudio|volt|virtual|vb-audio|cable|vac|voicemeeter|hi-fi/i.test(deviceLabel || '');
+            const isPro = (window.PRO_AUDIO_REGEX && window.PRO_AUDIO_REGEX.test(deviceLabel || '')) || (reqCh !== null && reqCh > 0);
             if (isPro) {
-                console.warn('⚠️ [AUDIO-HW] getUserMedia falló con constraints Pro. Intentando recuperación automática con 2 canales estándar...', err);
+                console.warn('⚠️ [AUDIO-HW] getUserMedia falló con constraints Pro. Intentando recuperación automática...', err);
                 const fallbackConstraints = {
                     audio: {
-                        deviceId: deviceId ? { exact: deviceId } : undefined,
-                        channelCount: { ideal: 2 },
+                        deviceId: (deviceId && deviceId !== 'default') ? { exact: deviceId } : undefined,
+                        channelCount: { ideal: Math.max(2, (reqCh || 0) + 1) },
                         echoCancellation: false,
                         noiseSuppression: false,
                         autoGainControl: false
@@ -1748,7 +1790,11 @@ window.getDeviceStream = async function (deviceId, options = {}) {
             const tracks = stream.getTracks ? stream.getTracks() : [];
             tracks.forEach(t => {
                 t.addEventListener('ended', () => {
-                    try { delete window._deviceStreamCache[deviceId]; } catch (e) { }
+                    try {
+                        if (window._deviceStreamCache[deviceId] && window._deviceStreamCache[deviceId].stream === stream) {
+                            delete window._deviceStreamCache[deviceId];
+                        }
+                    } catch (e) { }
                     console.debug(' deviceStreamCache: stream ended for', deviceId);
                 });
             });
@@ -2017,6 +2063,13 @@ async function getAudioDevices() {
                     setMute(false);
                 }
 
+                // Aplicar setSinkId antes de leer maxChannelCount en updateChannelSelectors
+                if (audioOutputSelect.value && audioOutputSelect.value !== 'mute') {
+                    if (window._autoPlayPlayer) await applyAudioOutput(window._autoPlayPlayer);
+                    if (audioContext) await applyAudioOutput(audioContext);
+                    if (typeof audioCtx !== 'undefined' && audioCtx) await applyAudioOutput(audioCtx);
+                }
+
                 // [v59.18] Actualizar canales para la salida seleccionada
                 await updateChannelSelectors('output', audioOutputSelect.value);
             }
@@ -2067,12 +2120,23 @@ async function applyAudioOutput(target) {
         localStorage.removeItem('talkme_preferred_output');
     }
 
+    const isAudioCtx = (typeof AudioContext !== 'undefined' && target instanceof AudioContext) ||
+        (typeof webkitAudioContext !== 'undefined' && target instanceof webkitAudioContext);
+
     try {
         await target.setSinkId(deviceId);
-        console.log(`❠ Salida de audio aplicada a ${target instanceof AudioContext ? 'Contexto' : 'Elemento'}: ${deviceId || 'defecto'}`);
+        console.log(`❠ Salida de audio aplicada a ${isAudioCtx ? 'Contexto' : 'Elemento'}: ${deviceId || 'defecto'}`);
+        if (isAudioCtx && typeof window.rebuildAudioOutputBus === 'function') {
+            window.rebuildAudioOutputBus(target);
+        }
     } catch (e) {
         console.warn(` Fall setSinkId para ${deviceId}. Volviendo al sistema de serie:`, e);
-        try { await target.setSinkId(""); } catch (e2) { } // Fallback de emergencia
+        try {
+            await target.setSinkId("");
+            if (isAudioCtx && typeof window.rebuildAudioOutputBus === 'function') {
+                window.rebuildAudioOutputBus(target);
+            }
+        } catch (e2) { } // Fallback de emergencia
     }
 }
 
@@ -2102,10 +2166,11 @@ async function updateChannelSelectors(type, deviceId) {
         // 2. Fallback: Si no hay datos del backend, intentar detectar mediante Web Audio / MediaDevices
         if (channels.length === 0) {
             let count = 1;
-            const isProbablyPro = /soundgrid|audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|vac|hi-fi|voicemeeter|vb-audio|cable/i.test(deviceLabel);
+            const isProbablyPro = window.PRO_AUDIO_REGEX ? window.PRO_AUDIO_REGEX.test(deviceLabel) : /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|digico|ravenna|motu|rme|presonus|audiobox|steinberg|behringer|roland|yamaha|uaudio|apollo|apogee|ssl|midas|allen|heath|volt|virtual|vb-audio|cable|vac|voicemeeter|blackhole|loopback|aggregate|multi-output|hi-fi|usb|coreaudio|external|pro/i.test(deviceLabel);
 
             if (type === 'output') {
-                count = (audioCtx && audioCtx.destination) ? (audioCtx.destination.maxChannelCount || (isProbablyPro ? 2 : 1)) : (isProbablyPro ? 2 : 1);
+                const activeOutCtx = (typeof audioCtx !== 'undefined' && audioCtx) ? audioCtx : window.audioContext;
+                count = (activeOutCtx && activeOutCtx.destination) ? (activeOutCtx.destination.maxChannelCount || (isProbablyPro ? 2 : 1)) : (isProbablyPro ? 2 : 1);
             } else if (type === 'input' && deviceId) {
                 const cacheKey = `talkme_caps_${deviceId}`;
                 const localSavedCount = localStorage.getItem(cacheKey);
@@ -2222,7 +2287,7 @@ async function updateChannelSelectors(type, deviceId) {
                 deviceId.startsWith('asio:') ||
                 deviceId.startsWith('soundgrid') ||
                 deviceId.startsWith('talkme') ||
-                /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|vac|hi-fi/i.test(deviceLabel);
+                (window.PRO_AUDIO_REGEX ? window.PRO_AUDIO_REGEX.test(deviceLabel) : /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|vac|hi-fi|blackhole|loopback|aggregate|apollo|apogee|dante/i.test(deviceLabel));
 
             // IMPORTANTE: Para SoundGrid, siempre mostramos el selector si tenemos canales, 
             // ya que suele ser una fuente digital multicanal por RJ45.
@@ -2440,51 +2505,96 @@ window.detectChannelsForDevice = async function (deviceId, deviceLabel, forceRef
         const resp = await fetch(`/api/audio/channels/${encodeURIComponent(deviceId || 'default')}?label=${encodeURIComponent(deviceLabel || '')}`);
         if (resp.ok) {
             const json = await resp.json();
-            if (json.success) channels = json.data;
+            if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+                channels = json.data;
+                if (deviceId) {
+                    localStorage.setItem(`talkme_caps_${deviceId}`, channels.length);
+                }
+            }
         }
-        // If backend didn't return anything, fall back to WebAudio detection
+        // If backend didn't return anything, fall back to saved caps / WebAudio + descending probe
         if (!Array.isArray(channels) || channels.length === 0) {
             let count = 1;
-            try {
-                if (deviceId) {
-                    // Prefer using cached device stream to avoid additional permission prompts
-                    let stream = null;
-                    try {
-                        if (window.getDeviceStream) stream = await window.getDeviceStream(deviceId, { force: false });
-                    } catch (e) { stream = null; }
-                    // If no cached stream, try requesting briefly (user gesture recommended) with raw DSP bypass
-                    if (!stream) {
-                        try {
-                            const probeConstraints = window.getEliteConstraints ? window.getEliteConstraints(deviceId, deviceLabel) : { audio: { deviceId: { exact: deviceId } } };
-                            stream = await navigator.mediaDevices.getUserMedia(probeConstraints);
-                        } catch (e) { stream = null; }
-                    }
-                    if (stream) {
-                        const track = stream.getAudioTracks()[0];
-                        if (track) {
-                            const caps = track.getCapabilities ? track.getCapabilities() : {};
-                            const settings = track.getSettings ? track.getSettings() : {};
-                            console.debug('❍ detectChannelsForDevice: device caps/settings', { deviceId, deviceLabel, caps, settings });
-                            count = (caps && caps.channelCount) ? (caps.channelCount.max || caps.channelCount) : (settings.channelCount || 1);
-                        }
-                        // Only stop streams we created here (if not from cache)
-                        try {
-                            if (stream && (!window._deviceStreamCache || !Object.values(window._deviceStreamCache).some(s => s && s.stream === stream))) {
-                                stream.getTracks().forEach(t => t.stop());
-                            }
-                        } catch (e) { }
-                    }
-                }
-            } catch (e) {
-                count = 1;
-            }
-
-            // Heurstica: si el label NO parece una interfaz profesional y el conteo es > 2, cap al 1
-            const proRegex = /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|vac|voicemeeter|vb-audio|cable|asio/i;
+            const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|hi-fi|usb|coreaudio|external|pro/i;
             const looksPro = proRegex.test(deviceLabel || '');
-            if (!looksPro && count > 2) {
-                console.debug('❍ detectChannelsForDevice: capping channels for non-pro device', { deviceId, deviceLabel, detected: count });
-                count = 1;
+            const savedCaps = deviceId ? parseInt(localStorage.getItem(`talkme_caps_${deviceId}`), 10) : 0;
+
+            if (!forceRefresh && savedCaps > 2) {
+                count = savedCaps;
+            } else {
+                try {
+                    if (deviceId) {
+                        const wasCached = !!(window._deviceStreamCache && window._deviceStreamCache[deviceId] && window._deviceStreamCache[deviceId].stream) || (window.mediaStream && window.mediaStream.active);
+                        let stream = null;
+                        try {
+                            if (window.getDeviceStream) stream = await window.getDeviceStream(deviceId, { force: false, label: deviceLabel });
+                        } catch (e) { stream = null; }
+                        if (!stream) {
+                            try {
+                                const probeConstraints = window.getEliteConstraints ? window.getEliteConstraints(deviceId, deviceLabel, looksPro ? 1 : null) : { audio: { deviceId: (deviceId !== 'default' ? { exact: deviceId } : undefined), echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+                                stream = await navigator.mediaDevices.getUserMedia(probeConstraints);
+                            } catch (e) { stream = null; }
+                        }
+                        if (stream) {
+                            const track = stream.getAudioTracks()[0];
+                            if (track) {
+                                const caps = track.getCapabilities ? track.getCapabilities() : {};
+                                const settings = track.getSettings ? track.getSettings() : {};
+                                console.debug('❍ detectChannelsForDevice: device caps/settings', { deviceId, deviceLabel, caps, settings });
+                                const capMax = (caps && caps.channelCount) ? (caps.channelCount.max || caps.channelCount) : 1;
+                                count = Math.max(settings.channelCount || 1, capMax);
+                            }
+                            try {
+                                const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+                                const source = tempCtx.createMediaStreamSource(stream);
+                                if (source.channelCount > count) {
+                                    count = source.channelCount;
+                                }
+                                source.disconnect();
+                                tempCtx.close();
+                            } catch (e) { }
+
+                            // Sondeo físico descendente para tarjetas multicanal cuyo driver reporta <= 2 inicialmente
+                            if (count <= 2 && looksPro && deviceId !== 'default') {
+                                const candidates = [32, 24, 16, 8, 6, 4];
+                                for (const ch of candidates) {
+                                    try {
+                                        const testStream = await navigator.mediaDevices.getUserMedia({
+                                            audio: {
+                                                deviceId: { exact: deviceId },
+                                                channelCount: { exact: ch },
+                                                echoCancellation: false, noiseSuppression: false, autoGainControl: false
+                                            }
+                                        });
+                                        count = ch;
+                                        testStream.getTracks().forEach(t => t.stop());
+                                        break;
+                                    } catch (e) { }
+                                }
+                            }
+
+                            if (count > 2 && deviceId) {
+                                localStorage.setItem(`talkme_caps_${deviceId}`, count);
+                                fetch(`/api/audio/channels/${encodeURIComponent(deviceId)}/capabilities`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ channels: count, label: deviceLabel || '' })
+                                }).catch(() => { });
+                            }
+
+                            // Only stop streams we created here (not Master or cached streams)
+                            try {
+                                const isMaster = (window.mediaStream === stream);
+                                const isCached = !!(window._deviceStreamCache && Object.values(window._deviceStreamCache).some(s => s && s.stream === stream));
+                                if (stream && !isMaster && !isCached && !wasCached) {
+                                    stream.getTracks().forEach(t => t.stop());
+                                }
+                            } catch (e) { }
+                        }
+                    }
+                } catch (e) {
+                    count = 1;
+                }
             }
 
             channels = [];
@@ -2492,10 +2602,8 @@ window.detectChannelsForDevice = async function (deviceId, deviceLabel, forceRef
         }
 
         // Save to cache and return
-        // Heurstica alineada con updateChannelSelectors: mostrar mltiples canales
-        // SOLO si parece una interfaz pro o si hay ms de 2 canales detectados.
         try {
-            const proRegex = /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|vac|voicemeeter|vb-audio|cable|asio/i;
+            const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|hi-fi|usb|coreaudio|external|pro/i;
             const isProInterface = (channels.length > 2) || (deviceId && (String(deviceId).startsWith('asio:') || String(deviceId).startsWith('soundgrid') || String(deviceId).startsWith('talkme'))) || proRegex.test(deviceLabel || '');
             if (!isProInterface && channels.length <= 2) {
                 // Collapse to single channel for non-pro devices to match panel behavior
@@ -2521,6 +2629,11 @@ function applyAudioOutputChannel(channelIndex) {
         initAudioCtx();
     }
 
+    const activeCtx = (typeof audioCtx !== 'undefined' && audioCtx) ? audioCtx : window.audioContext;
+    if (activeCtx && typeof window.rebuildAudioOutputBus === 'function') {
+        window.rebuildAudioOutputBus(activeCtx);
+    }
+
     if (!window._masterGain || !window._channelMerger) {
         console.warn('  [AUDIO] Nodos de ruteo no inicializados para cambio de canal');
         return;
@@ -2528,15 +2641,16 @@ function applyAudioOutputChannel(channelIndex) {
 
     try {
         // [v60.PRO-ROUTING] Cadena Web Audio: _masterGain -> _masterLimiter -> _channelMerger
-        // Desconectar el nodo que alimenta al merger (_masterLimiter si existe, o _masterGain de fallback)
         const sourceNode = window._masterLimiter || window._masterGain;
+        const maxInputs = window._channelMerger.numberOfInputs || 2;
+        const safeChannel = Math.max(0, Math.min(parseInt(channelIndex, 10) || 0, maxInputs - 1));
         try {
             sourceNode.disconnect(window._channelMerger);
         } catch (discErr) {
             // Si no estaba conectado directamente a ese puerto específico, continuar limpiamente
         }
-        sourceNode.connect(window._channelMerger, 0, channelIndex);
-        console.log(`🎚️ [AUDIO] Salida física re-ruteada al canal index ${channelIndex} (Ch ${channelIndex + 1})`);
+        sourceNode.connect(window._channelMerger, 0, safeChannel);
+        console.log(`🎚️ [AUDIO] Salida física re-ruteada al canal index ${safeChannel} (Ch ${safeChannel + 1} / ${maxInputs} ch)`);
     } catch (e) {
         console.error('  [AUDIO] Error aplicando ruteo de canal:', e);
     }
@@ -4048,12 +4162,12 @@ if (audioOutputSelect) {
             setMute(false);
             localStorage.setItem('talkme_preferred_output', selected || '');
 
-            // [v59.18] Actualizar lista de canales para la salida seleccionada
-            await updateChannelSelectors('output', selected);
+            if (window._autoPlayPlayer) await applyAudioOutput(window._autoPlayPlayer);
+            if (audioContext) await applyAudioOutput(audioContext);
+            if (typeof audioCtx !== 'undefined' && audioCtx) await applyAudioOutput(audioCtx);
 
-            if (window._autoPlayPlayer) applyAudioOutput(window._autoPlayPlayer);
-            if (audioContext) applyAudioOutput(audioContext);
-            if (typeof audioCtx !== 'undefined' && audioCtx) applyAudioOutput(audioCtx);
+            // [v59.18] Actualizar lista de canales TRAS aplicar setSinkId para leer maxChannelCount real de la nueva salida
+            await updateChannelSelectors('output', selected);
         }
     });
 }

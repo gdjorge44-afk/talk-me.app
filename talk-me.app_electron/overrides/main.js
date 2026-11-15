@@ -89,6 +89,14 @@ function loadUrlWhenReady(url, attempts = 0) {
         console.log(`[ELECTRON] Server is ready (status: ${res.statusCode}). Loading page...`);
         if (mainWindow) {
             mainWindow.loadURL(url);
+            // Red de seguridad incondicional: forzar visualización si ready-to-show tarda
+            setTimeout(() => {
+                if (mainWindow && !mainWindow.isVisible()) {
+                    console.log('[ELECTRON] Forzando visibilidad de ventana principal (Fallback de seguridad)...');
+                    mainWindow.show();
+                    mainWindow.focus();
+                }
+            }, 800);
         }
     }).on('error', (err) => {
         // Reintentar si falla la conexión
@@ -97,6 +105,12 @@ function loadUrlWhenReady(url, attempts = 0) {
 }
 
 function getChildBinary() {
+    // 0. Prioridad absoluta: Binario Node.js standalone empaquetado dentro del bundle (ABI 100% compatible con ffi-napi/vosk)
+    const bundledNode = path.join(__dirname, 'bin', process.platform === 'win32' ? 'node.exe' : 'node');
+    try {
+        if (fs.existsSync(bundledNode)) return bundledNode;
+    } catch (_) {}
+
     // 1. Probar binario 'node' en el PATH del sistema
     try {
         const { execSync } = require('child_process');
@@ -128,10 +142,16 @@ function startLauncher() {
     logStream.write(`\n=== START LAUNCHER AT ${new Date().toISOString()} ===\n`);
 
     const childBinary = getChildBinary();
+    const isElectronFallback = (childBinary === process.execPath);
+    const appNodeModules = path.join(__dirname, 'node_modules');
+    const existingNodePath = process.env.NODE_PATH ? (appNodeModules + path.delimiter + process.env.NODE_PATH) : appNodeModules;
+
     launcherProcess = spawn(childBinary, [path.join(__dirname, 'pre-launch', 'launcher-server.js')], {
         env: {
             ...process.env,
+            NODE_PATH: existingNodePath,
             ELECTRON_RUN_AS_NODE: '1',
+            IS_ELECTRON_FALLBACK: isElectronFallback ? '1' : '0',
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,
@@ -180,17 +200,18 @@ function startChatServer(targetLang = '') {
     if (!selectedLang) selectedLang = 'es';
 
     const childBinary = getChildBinary();
+    const isElectronFallback = (childBinary === process.execPath);
     let spawnBin = childBinary;
     let spawnArgs = [path.join(__dirname, 'server.js')];
-    if (process.platform === 'darwin' && process.arch === 'arm64' && fs.existsSync('/usr/bin/arch')) {
-        // En Apple Silicon, invocar Node bajo emulación x86_64 para compatibilidad total N-API con Vosk y C++
-        spawnBin = '/usr/bin/arch';
-        spawnArgs = ['-x86_64', childBinary, path.join(__dirname, 'server.js')];
-    }
+    const appNodeModules = path.join(__dirname, 'node_modules');
+    const existingNodePath = process.env.NODE_PATH ? (appNodeModules + path.delimiter + process.env.NODE_PATH) : appNodeModules;
+
     serverProcess = spawn(spawnBin, spawnArgs, {
         env: {
             ...process.env,
+            NODE_PATH: existingNodePath,
             ELECTRON_RUN_AS_NODE: '1',
+            IS_ELECTRON_FALLBACK: isElectronFallback ? '1' : '0',
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,
