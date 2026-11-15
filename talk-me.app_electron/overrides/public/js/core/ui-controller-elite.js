@@ -778,22 +778,52 @@ Object.defineProperty(window, 'mainLogo', { get: () => dom.get('ui', 'logo'), co
 async function performJoinChat(reason = 'unknown') {
     if (!currentUsername) return;
 
-    // Esperar a que la ignición del hardware esté completa antes de proceder
+    // Esperar a que la ignición del hardware esté completa (con watchdog defensivo de 2.5s)
     if (window.hardwareIgnitionPromise) {
-        await window.hardwareIgnitionPromise;
+        try {
+            await Promise.race([
+                window.hardwareIgnitionPromise,
+                new Promise(resolve => setTimeout(resolve, 2500))
+            ]);
+        } catch (_) { }
+    }
+
+    // [v60.ELITE] Guardia de conexión ANTES de mutar joinState o lastJoinEmitAt:
+    // Evita bloquear reconexiones posteriores por Flood Control si el socket aún estaba en handshake.
+    if (!window.socket || !window.socket.connected) {
+        console.warn(`⚠️ [Network] Socket aún no conectado al intentar join-chat (${reason}). Posponiendo hasta connect...`);
+        if (window.socket && !window._deferredJoinReason) {
+            window._deferredJoinReason = reason;
+            window.socket.once('connect', () => {
+                const pendingReason = window._deferredJoinReason || 'deferred-connect';
+                window._deferredJoinReason = null;
+                if (window.audioState) {
+                    window.audioState.setState({ joinState: 'IDLE' });
+                }
+                performJoinChat(pendingReason.endsWith('-deferred') ? pendingReason : `${pendingReason}-deferred`);
+            });
+            try { window.socket.connect(); } catch (_) { }
+        }
+        return;
     }
 
     // Idempotencia Atómica v60: Evitar múltiples join-chat redundantes
     const joinState = audioState.get('joinState');
-    if (joinState === 'JOINING' || joinState === 'JOINED') {
+    const now = Date.now();
+    const lastJoin = audioState.get('lastJoinEmitAt') || 0;
+    const isManualForce = (reason === 'manual-login' && joinState === 'JOINING' && (now - lastJoin > 4000));
+    if (!isManualForce && (joinState === 'JOINING' || joinState === 'JOINED')) {
         console.debug(` [Network] Omitiendo join-chat (${reason}): Estado actual es ${joinState}`);
         return;
     }
 
-    // Flood Control de seguridad (Legacy fallback)
-    const now = Date.now();
-    const lastJoin = audioState.get('lastJoinEmitAt') || 0;
-    if (now - lastJoin < 1500) return;
+    // Flood Control de seguridad (sin bloquear login manual ni reconexión inmediata tras connect)
+    const bypassFlood = (
+        reason === 'manual-login' ||
+        reason === 'socket-reconnect' ||
+        String(reason).endsWith('-deferred')
+    );
+    if (!bypassFlood && (now - lastJoin < 1500)) return;
 
     audioState.setState({
         joinState: 'JOINING',
@@ -823,12 +853,29 @@ async function performJoinChat(reason = 'unknown') {
     const isShowOrig = localStorage.getItem('talkme_translate_show_orig') !== 'false';
     document.body.classList.toggle('hide-babel-original', !isShowOrig);
 
+    let tabToken = null;
+    try {
+        tabToken = sessionStorage.getItem('talkme_tab_token');
+        if (!tabToken) {
+            tabToken = 'tab-' + Math.random().toString(36).substring(2, 12) + '-' + Date.now().toString(36);
+            sessionStorage.setItem('talkme_tab_token', tabToken);
+        }
+    } catch (_) { }
+
+    let hostToken = null;
+    try {
+        hostToken = sessionStorage.getItem('talkme_host_token') || null;
+    } catch (_) { }
+
     const payload = {
         username: currentUsername,
         roomPin: currentRoomPin || pinInputValue,
         categories: categoryNames,
         lang: currentLang || document.documentElement.lang || 'es',
         sessionToken: localStorage.getItem('talkme_session_token') || null,
+        tabToken: tabToken,
+        hostToken: hostToken,
+        isMasterCandidate: Boolean(window.isMasterCandidate || window.isMaster),
         aiSettings: {
             autoTranslate: localStorage.getItem('talkme_translate_enabled') === 'true',
             showOriginal: isShowOrig,
@@ -1089,16 +1136,36 @@ Object.defineProperty(window, 'currentCategories', {
  */
 function saveLocalSession() {
     if (!currentUsername) return;
+    // Guardar únicamente selectedCategories (la categoría real elegida por el usuario), nunca el catálogo global currentCategories
+    const rawSelected = (Array.isArray(window.selectedCategories) && window.selectedCategories.length > 0)
+        ? window.selectedCategories
+        : (Array.isArray(selectedCategories) ? selectedCategories : []);
+    const cleanSelectedCategories = rawSelected
+        .filter(Boolean)
+        .map(c => (typeof c === 'object' && c !== null) ? (c.id || c.name || '') : String(c))
+        .filter(Boolean);
+
     const sessionData = {
         username: currentUsername,
         roomPin: currentRoomPin || '',
-        categories: currentCategories || [],
+        categories: cleanSelectedCategories,
         isMaster: Boolean(window.isMaster),
         timestamp: Date.now()
     };
     try {
         sessionStorage.setItem('talkme_active_session', JSON.stringify(sessionData));
-        localStorage.setItem('talkme_last_user_session', JSON.stringify(sessionData));
+        sessionStorage.setItem('talkme_last_username', currentUsername);
+        if (cleanSelectedCategories.length > 0) {
+            sessionStorage.setItem('talkme_last_category', cleanSelectedCategories[0]);
+        }
+        if (currentRoomPin) {
+            sessionStorage.setItem('talkme_last_pin', currentRoomPin);
+        } else {
+            sessionStorage.removeItem('talkme_last_pin');
+        }
+        if (window.isMaster) {
+            localStorage.setItem('talkme_last_user_session', JSON.stringify(sessionData));
+        }
     } catch (e) { console.warn('Error guardando sesión:', e); }
 }
 
@@ -2918,48 +2985,107 @@ document.addEventListener('DOMContentLoaded', function () {
             document.head.appendChild(style);
         }
 
-        // [v60.MEMORIA] Restaurar credenciales del Master (Lógica Diferida Elite)
+        const _applyPrefillCategory = (catSelectEl, targetCat) => {
+            if (!catSelectEl || !targetCat || catSelectEl.dataset.selectedId) return;
+            const rawTarget = String(targetCat).trim();
+            if (!rawTarget) return;
+            const list = Array.isArray(window.currentCategories) ? window.currentCategories : [];
+            const match = list.find(c =>
+                (c.id && String(c.id) === rawTarget) ||
+                (c.name && String(c.name).toLowerCase() === rawTarget.toLowerCase())
+            );
+            const resolvedVal = match ? match.id : rawTarget;
+            catSelectEl.dataset.selectedId = resolvedVal;
+            const hasOption = Array.from(catSelectEl.options || []).some(o => o.value === resolvedVal);
+            if (hasOption) {
+                catSelectEl.value = resolvedVal;
+            }
+        };
+
+        // [v60.MEMORIA] Restaurar credenciales de esta pestaña o del Master local en inputs del modal (Lógica Diferida Elite)
         window._restoreMasterIdentity = function (forceLocalStorage = false) {
             try {
                 const usernameInput = document.getElementById('usernameInput');
                 const catSelect = document.getElementById('categorySelect');
+                const pinInput = document.getElementById('pinInput');
 
                 if (!usernameInput) return;
 
-                // [v60.ELITE] ESCUDO DE SOBERANÍA: No restauramos si ya hay un valor (evitar machacar auto-fill)
-                // A MENOS que forceLocalStorage sea true (señalado por el servidor como candidato legítimo)
-                if (usernameInput.value && !forceLocalStorage) return;
+                // No machacar nunca si el usuario ya editó los campos manualmente
+                if (window._loginUserTouched) return;
 
-                const sessUsername = sessionStorage.getItem('talkme_last_username');
-                const sessCategory = sessionStorage.getItem('talkme_last_category');
+                const activeSession = restoreLocalSession();
+                const sessUsername = sessionStorage.getItem('talkme_last_username') || (activeSession && activeSession.username) || '';
+                const sessRawCat = sessionStorage.getItem('talkme_last_category') ||
+                    ((activeSession && Array.isArray(activeSession.categories) && activeSession.categories.length > 0) ? activeSession.categories[0] : '');
+                const sessCategory = (sessRawCat && typeof sessRawCat === 'object') ? (sessRawCat.id || sessRawCat.name || '') : (sessRawCat ? String(sessRawCat) : '');
+                const sessPin = sessionStorage.getItem('talkme_last_pin') || (activeSession && activeSession.roomPin) || '';
 
                 if (sessUsername) {
-                    // Refresco F5: Restaurar siempre desde memoria de sesión
-                    usernameInput.value = sessUsername;
-                    if (sessCategory && catSelect) {
-                        catSelect.value = sessCategory;
-                        catSelect.dataset.selectedId = sessCategory;
-                    }
+                    // Refresco F5 en esta misma pestaña: Pre-rellenar inputs desde sessionStorage sin auto-loguear
+                    if (!usernameInput.value) usernameInput.value = sessUsername;
+                    if (pinInput && sessPin && !pinInput.value) pinInput.value = sessPin;
+                    if (sessCategory) _applyPrefillCategory(catSelect, sessCategory);
                     window._restoredFromSession = true;
-                    console.log(`🧠 [MEMORIA] Identidad restaurada de sesión (Refresco F5).`);
-                } else if (forceLocalStorage && window.isMasterCandidate) {
-                    // Solo si el servidor nos da permiso y el dispositivo tiene el rastro
-                    const lastUsername = localStorage.getItem('talkme_last_username');
-                    const lastCategory = localStorage.getItem('talkme_last_category');
+                    console.log(`🧠 [MEMORIA] Identidad pre-rellenada de sesión (Refresco F5): ${sessUsername}`);
+                } else if (forceLocalStorage && window.isMasterCandidate && !usernameInput.value) {
+                    // Solo si el servidor confirma que somos el Host anfitrión cuando el asiento Master está disponible
+                    const savedPrefs = getSavedUserPreferences();
+                    const lastUsername = localStorage.getItem('talkme_last_username') || (savedPrefs && savedPrefs.isMaster && savedPrefs.username) || '';
+                    const lastRawCat = localStorage.getItem('talkme_last_category') ||
+                        ((savedPrefs && savedPrefs.isMaster && Array.isArray(savedPrefs.categories) && savedPrefs.categories.length > 0) ? savedPrefs.categories[0] : '');
+                    const lastCategory = (lastRawCat && typeof lastRawCat === 'object') ? (lastRawCat.id || lastRawCat.name || '') : (lastRawCat ? String(lastRawCat) : '');
+                    const lastPin = (savedPrefs && savedPrefs.isMaster && savedPrefs.roomPin) ? savedPrefs.roomPin : '';
                     if (lastUsername) {
                         usernameInput.value = lastUsername;
-                        if (lastCategory && catSelect) {
-                            catSelect.value = lastCategory;
-                            catSelect.dataset.selectedId = lastCategory;
-                        }
-                        console.log(`🔐 [MEMORIA] Identidad restaurada de rastro local (Recuperación).`);
+                        if (pinInput && lastPin && !pinInput.value) pinInput.value = lastPin;
+                        if (lastCategory) _applyPrefillCategory(catSelect, lastCategory);
+                        console.log(`🔐 [MEMORIA] Identidad pre-rellenada de rastro local (Host): ${lastUsername}`);
                     }
                 }
             } catch (e) { console.warn('⚠️ Error en restauración diferida:', e); }
         };
 
-        // En el arranque, solo permitimos sessionStorage (Refrescos seguros)
-        window._restoreMasterIdentity(false);
+        // Registrar interacción manual del usuario en userModal para jamás sobrescribir lo que edite
+        const uInputInit = document.getElementById('usernameInput');
+        if (uInputInit && !uInputInit._editTracked) {
+            uInputInit._editTracked = true;
+            uInputInit.addEventListener('input', () => { window._loginUserTouched = true; });
+        }
+        const cSelectInit = document.getElementById('categorySelect');
+        if (cSelectInit && !cSelectInit._editTracked) {
+            cSelectInit._editTracked = true;
+            cSelectInit.addEventListener('change', () => {
+                window._loginUserTouched = true;
+                cSelectInit.dataset.selectedId = cSelectInit.value;
+            });
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const isTransitioningFromLauncher = urlParams.get('transitioning') === 'true';
+        if (isTransitioningFromLauncher && window.history && typeof window.history.replaceState === 'function') {
+            urlParams.delete('transitioning');
+            const cleanQuery = urlParams.toString();
+            const cleanUrl = window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + window.location.hash;
+            window.history.replaceState({}, document.title, cleanUrl);
+        }
+
+        // [REGLA DE ORO v60.ELITE]: En carga inicial o recarga (F5), SIEMPRE detenerse en #userModal.
+        // NUNCA auto-ocultar userModal ni emitir auto-join en startup, y NUNCA pre-rellenar desde localStorage
+        // en una pestaña nueva sin confirmación de master-status (permite múltiples usuarios en el mismo equipo).
+        if (!isTransitioningFromLauncher || sessionStorage.getItem('talkme_last_username') || restoreLocalSession()) {
+            window._restoreMasterIdentity(false);
+        }
+
+        currentUsername = '';
+        window.currentUsername = '';
+        window.isMaster = false;
+        window.isMasterCandidate = false;
+        if (window.audioState) {
+            window.audioState.setState({ joinState: 'IDLE' });
+        }
+        if (userModal) userModal.classList.remove('hidden');
+        if (globalLangSwitcher) globalLangSwitcher.classList.remove('hidden');
 
         initTriggerWorker();
         initSocket();
@@ -2970,46 +3096,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (savedSmpteDev && savedSmpteDev !== 'default' && window.smpteCapture) {
             console.log('🕒 [v60.Elite] Activando Escucha SMPTE Global desde persistencia...');
             window.smpteCapture.start(savedSmpteDev, savedSmpteChan - 1);
-        }
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const isTransitioningFromLauncher = urlParams.get('transitioning') === 'true';
-
-        const activeSession = isTransitioningFromLauncher ? null : restoreLocalSession();
-        if (activeSession && activeSession.username) {
-            // [RECONEXIÓN ACTIVA / RECARGA F5 EN MISMA PESTAÑA]:
-            // Reconectar automáticamente sin pasar por userModal (usuario normal)
-            currentUsername = activeSession.username;
-            window.currentUsername = currentUsername;
-            currentRoomPin = activeSession.roomPin || '';
-            currentCategories = Array.isArray(activeSession.categories) ? activeSession.categories : [];
-            window.selectedCategories = currentCategories;
-            window.isMaster = false;
-            window.isMasterCandidate = false;
-
-            if (userModal) userModal.classList.add('hidden');
-            if (globalLangSwitcher) globalLangSwitcher.classList.add('hidden');
-            performJoinChat('auto-join-startup');
-            if (typeof window.activateIOSAudioSession === 'function') window.activateIOSAudioSession();
-        } else {
-            // [NUEVO INGRESO / ARRANQUE MASTER / INGRESO DESDE IP]:
-            // SIEMPRE DETENERSE EN userModal. No hay auto-join.
-            const savedPrefs = getSavedUserPreferences();
-            if (savedPrefs && savedPrefs.username) {
-                const uInput = document.getElementById('usernameInput');
-                if (uInput && !uInput.value) uInput.value = savedPrefs.username;
-                const pInput = document.getElementById('pinInput');
-                if (pInput && savedPrefs.roomPin && !pInput.value) pInput.value = savedPrefs.roomPin;
-                const cSelect = document.getElementById('categorySelect');
-                if (cSelect && savedPrefs.categories && savedPrefs.categories.length > 0) {
-                    cSelect.value = savedPrefs.categories[0];
-                    cSelect.dataset.selectedId = savedPrefs.categories[0];
-                }
-            }
-            currentUsername = '';
-            window.currentUsername = '';
-            if (userModal) userModal.classList.remove('hidden');
-            if (globalLangSwitcher) globalLangSwitcher.classList.remove('hidden');
         }
 
         if (window.initWakeLockSystem) window.initWakeLockSystem();
@@ -4419,26 +4505,35 @@ document.addEventListener('visibilitychange', () => {
             }, 600);
         }
 
-        // --- Recuperacin de Sesin (V46.4.6) ---
-        // Si el navegador limpi la memoria del mdulo en background, restauramos desde sessionStorage
-        if (!currentUsername) {
-            const saved = restoreLocalSession();
-            if (saved) {
-                console.log('  Sesin recuperada de sessionStorage tras despertar');
-                currentUsername = saved.username;
-                currentRoomPin = saved.roomPin;
-                currentCategories = saved.categories || [];
-                // window.isMaster = saved.isMaster || false; // ELIMINADO: Prioridad a la re-validación del servidor
-                if (typeof window.refreshMasterUI === 'function') window.refreshMasterUI();
-            }
-        }
+        // Solo re-sincronizar sesión si el usuario YA entró al chat (#userModal está oculto).
+        const uModalEl = document.getElementById('userModal');
+        const isLoginModalOpen = !uModalEl || !uModalEl.classList.contains('hidden');
 
-        // --- Pulso de Sincronizacin Agresivo ---
-        // Forzamos un re-join para que el servidor nos enve el historial perdido.
-        if (currentUsername) {
-            performJoinChat('visibility-wake-up');
-            // Forzamos un scroll tras un pequeo delay para asegurar renderizado
-            setTimeout(() => scrollToBottom(true), 100);
+        if (!isLoginModalOpen) {
+            // --- Recuperación de Sesión (V46.4.6) ---
+            // Si el navegador limpió la memoria del módulo en background tras despertar móvil, restauramos desde sessionStorage
+            if (!currentUsername) {
+                const saved = restoreLocalSession();
+                if (saved && saved.username) {
+                    console.log('  Sesión recuperada de sessionStorage tras despertar');
+                    currentUsername = saved.username;
+                    window.currentUsername = saved.username;
+                    currentRoomPin = saved.roomPin || '';
+                    if (Array.isArray(saved.categories) && saved.categories.length > 0) {
+                        window.selectedCategories = saved.categories
+                            .map(c => (typeof c === 'object' && c !== null) ? (c.id || c.name || '') : String(c))
+                            .filter(Boolean);
+                    }
+                    if (typeof window.refreshMasterUI === 'function') window.refreshMasterUI();
+                }
+            }
+
+            // --- Pulso de Sincronización tras despertar ---
+            if (currentUsername) {
+                performJoinChat('visibility-wake-up');
+                // Forzamos un scroll tras un pequeño delay para asegurar renderizado
+                setTimeout(() => scrollToBottom(true), 100);
+            }
         }
     }
 });
@@ -4964,7 +5059,9 @@ function initSocket() {
     //                                                                                 
     //  REFACTORIZADO: initSocket() ahora delega en SocketHandlers (v60)
     //                                                                                 
-    const socket = io();
+    let storedHostToken = null;
+    try { storedHostToken = sessionStorage.getItem('talkme_host_token') || null; } catch (_) { }
+    const socket = storedHostToken ? io({ auth: { hostToken: storedHostToken } }) : io();
     window.socket = socket;
 
     // Vincular módulos dependientes

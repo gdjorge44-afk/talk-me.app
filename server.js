@@ -3487,14 +3487,13 @@ async function initServer() {
       const clientToken = typeof data === 'object' && data ? (data.sessionToken || data.token || null) : null;
       const clientTabToken = typeof data === 'object' && data ? (data.tabToken || null) : null;
 
-      // [v60.ELITE] Limpieza proactiva de socket previo de la misma pestaña o host tras refresco F5
-      // Evita falsos DUPLICATE_USER y falsos "Master activo" cuando la pestaña recargó o cambió de nombre en #userModal.
+      // [v60.ELITE] Limpieza proactiva de socket previo de la MISMA pestaña tras refresco F5
+      // Evita falsos DUPLICATE_USER cuando una pestaña recargó, permitiendo múltiples pestañas/usuarios simultáneos en el mismo equipo.
       for (const [existingId, existingUser] of Array.from(users.entries())) {
         if (existingId === socket.id) continue;
         const isDeadSocket = !io.sockets.sockets.has(existingId);
         const sameTab = Boolean(clientTabToken && existingUser.tabToken && existingUser.tabToken === clientTabToken);
-        const sameHostBrowser = Boolean(isElectronHost && clientToken && existingUser.sessionToken && existingUser.sessionToken === clientToken);
-        if (isDeadSocket || sameTab || sameHostBrowser) {
+        if (isDeadSocket || sameTab) {
           console.log(`🧹 [F5-CLEANUP] Purgando sesión previa (${existingId}) de ${existingUser.username} antes de re-ingreso (${socket.id})`);
           users.delete(existingId);
           if (categoriesData.masterId === existingId) {
@@ -3552,8 +3551,8 @@ async function initServer() {
       // === VALIDACIÓN DE DUPLICADO (Nombre + Categoría) ===
       for (const [existingId, existingUser] of users.entries()) {
         if (existingUser.username.toLowerCase() === cleanUsername.toLowerCase() && existingId !== socket.id) {
-          // Si comparte el mismo sessionToken de navegador (recarga rápida / re-entrada), no bloquear como duplicado ajeno
-          if (clientToken && existingUser.sessionToken && existingUser.sessionToken === clientToken) {
+          // Si comparte el mismo tabToken de pestaña (recarga rápida F5 en la misma pestaña), no bloquear como duplicado ajeno
+          if (clientTabToken && existingUser.tabToken && existingUser.tabToken === clientTabToken) {
             continue;
           }
           const incomingCats = Array.isArray(categories) ? categories : [];
@@ -3732,8 +3731,13 @@ async function initServer() {
         cleanUsername.toLowerCase() === String(SUPER_MASTER_NAME).toLowerCase();
 
       // [v60.ELITE] SOBERANÍA EXCLUSIVA: El Master SOLO es quien inicia el servidor (isElectronHost)
-      // Ningún dispositivo remoto (!isElectronHost) puede convertirse jamás en Master aunque la sala esté vacante.
-      const isMasterTakeover = isElectronHost && (masterIsOffline || !categoriesData.masterId || categoriesData.masterId === socket.id);
+      // Si el Master ya está activo en una pestaña (!masterIsOffline), otras pestañas del mismo equipo entran como usuarios normales.
+      const clientClaimsMaster = Boolean(data && data.isMasterCandidate);
+      const isMasterTakeover = Boolean(
+        isElectronHost &&
+        masterIsOffline &&
+        (clientClaimsMaster || !categoriesData.masterUsername || categoriesData.masterId === socket.id)
+      );
 
       const isVestingMaster = Boolean(
         isElectronHost && (isSystemVacant || isAttemptingMasterRecovery || isSuperMaster || isMasterTakeover)

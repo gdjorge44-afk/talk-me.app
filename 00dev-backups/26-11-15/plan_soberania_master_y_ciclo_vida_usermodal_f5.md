@@ -4,6 +4,7 @@
 **Ubicación:** `00dev-backups/26-11-15/plan_soberania_master_y_ciclo_vida_usermodal_f5.md`  
 **Módulos Modificados (con paridad SHA-256 en `talk-me.app_electron/overrides/`):**
 - `server.js` -> `talk-me.app_electron/overrides/server.js`
+- `public/css/styles.css` -> `talk-me.app_electron/overrides/public/css/styles.css`
 - `public/js/core/ui-controller-elite.js` -> `talk-me.app_electron/overrides/public/js/core/ui-controller-elite.js`
 - `public/js/core/module-socket-handlers.js` -> `talk-me.app_electron/overrides/public/js/core/module-socket-handlers.js`
 
@@ -73,4 +74,48 @@
    - `node -c server.js` y `node -c talk-me.app_electron\overrides\server.js`: **exit 0**.
    - `node --input-type=module --check` sobre `ui-controller-elite.js`, `module-socket-handlers.js` y sus espejos en `overrides/`: **exit 0**.
    - Marcadores requeridos por `talk-me.app_electron/check-build-integrity.js` (`isElectronHost` y `ELECTRON-SOVEREIGNTY`): **`integrity_tokens: true`**.
+
+---
+
+## 4. Iteración de Refinamiento: Alineación Estética en `#userModal` y Coexistencia Multi-Usuario en el Mismo Equipo (Host Local)
+
+**Fecha de Ejecución y Verificación:** 16 de Noviembre de 2026  
+
+### 4.1 Ajuste Estético (`public/css/styles.css` L2332–L2417)
+- **Problema:** `#userModal .btn-manage-cat-login` tenía `position: absolute; right: 36px; top: 50%; transform: translateY(-50%);`, quedando solapado dentro de `#categorySelect` a la izquierda del chevron en lugar de situarse fuera y después del selector, además de romper la alineación vertical con `#btnToggleLoginPin`.
+- **Solución:**
+  - `#userModal .cat-select-row` mantiene `display: flex; align-items: center; gap: 8px;`.
+  - `#userModal .talkme-select-container` pasa a `flex: 1 1 auto; width: auto; min-width: 0;`.
+  - `#userModal .btn-manage-cat-login` vuelve al flujo flex **después** de `#categorySelect` (`position: relative; right: auto; top: auto; transform: none; z-index: 20; width: 36px; height: 40px; margin-right: 6px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;`).
+  - Con `#userModal .login-toggle-pin-btn` posicionado en `right: 8px; width: 32px; height: 32px;`, el centro horizontal de ambos iconos queda alineado exactamente a `24px` del borde derecho del formulario en el eje vertical.
+
+### 4.2 Ajuste Funcional: Coexistencia Multi-Usuario en el Mismo Equipo + Master Único + Refresco F5 por Pestaña
+- **Causas Raíz Identificadas:**
+  1. **`server.js` (`[F5-CLEANUP]`):** `const sameHostBrowser = isElectronHost && clientToken && existingUser.sessionToken === clientToken;` expulsaba (`io.sockets.sockets.get(uid).disconnect(true)`) a cualquier otra pestaña abierta en el mismo navegador del Host porque `localStorage.getItem('talkme_session_token')` se comparte entre todas las pestañas del mismo origen.
+  2. **`server.js` (`isMasterTakeover` y `DUPLICATE_USER`):** `isMasterTakeover` permitía que una pestaña secundaria en la máquina Host arrebatara el rol Master o adoptara el usuario Master solo por tener `isElectronHost === true`; además, la exención de `DUPLICATE_USER` usaba `clientToken` (`localStorage` compartido) en lugar de `clientTabToken` (`sessionStorage` aislado por pestaña).
+  3. **`public/js/core/ui-controller-elite.js` y `public/js/core/module-socket-handlers.js`:** Al abrir una segunda pestaña en el mismo equipo, `localStorage` pre-rellenaba el nombre del Master y activaba `isMasterCandidate = true` aunque el Master ya estuviera activo en la pestaña 1; adicionalmente, para usuarios no-Master, `_onJoinSuccess` borraba `sessionStorage.removeItem('talkme_last_username')` y `talkme_last_category`, impidiendo recuperar sus propias credenciales al refrescar con F5.
+
+- **Soluciones Aplicadas:**
+  - **`server.js` (~L3490–L3560, L3733–L3745):**
+    - Eliminado `sameHostBrowser` de `[F5-CLEANUP]`: solo purga sockets muertos o sesiones previas de la **misma pestaña** (`isDeadSocket || sameTab` vía `clientTabToken`).
+    - Exención de `VALIDACIÓN DE DUPLICADO (Nombre + Categoría)` atada estrictamente a `clientTabToken` (`existingUser.tabToken === clientTabToken`), permitiendo múltiples usuarios distintos simultáneos desde pestañas/navegadores del mismo equipo Host e impidiendo suplantaciones entre pestañas.
+    - `isMasterTakeover` restringido a `isElectronHost && masterIsOffline && (clientClaimsMaster || !categoriesData.masterUsername || categoriesData.masterId === socket.id)`.
+  - **`public/js/core/ui-controller-elite.js` (~L878, L1155, L2988, L3066):**
+    - `performJoinChat` envía `isMasterCandidate: Boolean(window.isMasterCandidate || window.isMaster)` en `join-chat`.
+    - `saveLocalSession()` persiste en `sessionStorage` (`talkme_active_session`, `talkme_last_username`, `talkme_last_category`, `talkme_last_pin`) para **todos** los usuarios de cada pestaña, y reserva la escritura en `localStorage` (`talkme_last_user_session`) exclusivamente para el Master (`window.isMaster === true`).
+    - `window._restoreMasterIdentity()` incorpora `_applyPrefillCategory()` (resolviendo categorías por ID o nombre), restaura la identidad propia de la pestaña desde `sessionStorage` tras F5 para cualquier usuario, y solo usa `localStorage` cuando `forceLocalStorage && window.isMasterCandidate` es verdadero.
+    - `DOMContentLoaded` limpia `?transitioning=true` de la URL mediante `window.history.replaceState` tras la transición desde el Launcher y elimina el pre-relleno incondicional desde `localStorage` (`savedPrefs`).
+  - **`public/js/core/module-socket-handlers.js` (~L230, L503, L1668):**
+    - `_onMasterStatus(status)` y `_onCategoriesConfig(data)` detectan `isThisTabMasterSession` e `isDifferentTabUser`: si el Master ya está conectado (`status.hasMaster === true`) en otra pestaña, fijan `window.isMasterCandidate = false` en las pestañas secundarias del Host y limpian cualquier pre-relleno previo del nombre Master no tocado por el usuario.
+    - `_onJoinSuccess(data)` conserva `talkme_last_username` y `talkme_last_category` en `sessionStorage` para todos los usuarios (habilitando reconexión limpia tras F5 en `#userModal`), restringiendo `localStorage` únicamente al Master (`data.isMaster`).
+
+### 4.3 Verificación Automática y Paridad Espejo (`15/15 INVARIANTS PASSED` + 4/4 SHA-256 Match)
+- **Validación de Sintaxis JavaScript (`vm.Script` / `vm.SourceTextModule`):** **`PASS`** en los 6 archivos JS modificados (raíz y espejos).
+- **Paridad Espejo Obligatoria (`Root <-> talk-me.app_electron/overrides/`):** **`MATCH`** (`4/4` hashes SHA-256 idénticos) en:
+  - `server.js`
+  - `public/css/styles.css`
+  - `public/js/core/ui-controller-elite.js`
+  - `public/js/core/module-socket-handlers.js`
+- **Auditoría de Invariantes de Arquitectura:** **`15/15 INVARIANTS PASSED`** confirmando alineación flex/eje vertical en `#userModal`, ausencia de `sameHostBrowser`, aislamiento por `tabToken`, exclusividad del Master único y persistencia por pestaña en `sessionStorage` para refrescos F5.
+
 

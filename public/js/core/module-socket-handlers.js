@@ -85,16 +85,17 @@ class SocketHandlers {
         window.dispatchEvent(new CustomEvent('socket-ready'));
 
         // [v60.ELITE] RECONEXIÓN AUTOMÁTICA DE USUARIOS ACTIVOS
-        // Si el usuario ya tenía una sesión activa (ventana abierta durante reinicio del servidor o caída de red),
-        // re-emitimos join-chat proactivamente para reintegrarlo al chat SIN pasar por userModal.
-        const activeSession = (typeof window.restoreLocalSession === 'function') ? window.restoreLocalSession() : null;
-        const activeUsername = window.currentUsername || (activeSession && activeSession.username);
+        // Solo si el usuario YA entró al chat en esta pestaña (#userModal oculto y window.currentUsername activo en RAM).
+        // En cargas nuevas o refrescos (F5), #userModal permanece visible y jamás auto-loguea antes de pulsar Talk.
+        const userModal = document.getElementById('userModal');
+        const isLoginModalOpen = !userModal || !userModal.classList.contains('hidden');
+        const activeUsername = (!isLoginModalOpen && window.currentUsername) ? window.currentUsername : '';
 
         if (activeUsername && typeof window.performJoinChat === 'function') {
             console.log(`🔄 [SocketHandlers] Reconexión de sesión activa detectada para: ${activeUsername}`);
             
-            // Garantizar que reconecte como participante y jamás usurpe credenciales/soberanía de Master
-            if (!window.isElectronHost && !window.isElectronApp) {
+            // Garantizar que reconecte como participante si no es la máquina anfitriona
+            if (!window.isHostMachine && !window.isElectronHost && !window.isElectronApp && typeof window.electronAPI === 'undefined') {
                 window.isMaster = false;
                 window.isMasterCandidate = false;
             }
@@ -209,6 +210,7 @@ class SocketHandlers {
     _onJoinError(err) {
         console.error('❌ [Auth] Error al unirse:', err);
         this.audio.setState({ joinState: 'IDLE' }); // Liberar estado para permitir reintento
+        window.currentUsername = '';
 
         const fallbackMsg = err.code === 'INVALID_PIN' ?
             (window.localesData?.login?.error_invalid_pin || 'PIN de sala incorrecto. Acceso denegado.') :
@@ -220,54 +222,116 @@ class SocketHandlers {
             alert(msg);
         }
 
-        // [v60.ELITE] Si es error de PIN, forzamos que el modal de login se mantenga visible
+        // [v60.ELITE] Si falla la entrada, forzamos que el modal de login se mantenga visible
         const userModal = document.getElementById('userModal');
         if (userModal) userModal.classList.remove('hidden');
     }
 
     _onMasterStatus(status) {
         const lastSaved = localStorage.getItem('talkme_last_username');
+        const sessUsername = sessionStorage.getItem('talkme_last_username');
         const usernameInput = document.getElementById('usernameInput');
         const catSelect = document.getElementById('categorySelect');
 
-        // [v60.ELITE] Evaluación de Candidatura a Soberanía
-        // Un candidato es aquel que legítimamente puede reclamar el mando.
-        const isLegitimateOwner = status.masterUsername && lastSaved && (status.masterUsername.toLowerCase() === lastSaved.toLowerCase());
-        const isVacant = !status.masterUsername;
+        if (status && typeof status.isHostMachine === 'boolean') {
+            window.isHostMachine = status.isHostMachine;
+        }
+        const isLocalHostAuthority = Boolean(
+            window.isHostMachine ||
+            window.isElectronHost ||
+            window.isElectronApp ||
+            (typeof window.electronAPI !== 'undefined')
+        );
+
+        // [v60.ELITE] Evaluación de Candidatura a Soberanía EXCLUSIVA DEL HOST
+        // El Master SOLO puede ser quien inicia el servidor (máquina anfitriona local / Electron).
+        const masterName = (status && status.masterUsername) ? String(status.masterUsername) : '';
+        window._lastKnownMasterUsername = masterName;
+
+        const isLegitimateOwner = Boolean(
+            isLocalHostAuthority &&
+            masterName &&
+            lastSaved &&
+            (masterName.toLowerCase() === lastSaved.toLowerCase())
+        );
+        const isThisTabMasterSession = Boolean(
+            isLocalHostAuthority && (
+                window.isMaster ||
+                (sessUsername && masterName && sessUsername.toLowerCase() === masterName.toLowerCase())
+            )
+        );
+        const isDifferentTabUser = Boolean(
+            sessUsername &&
+            masterName &&
+            sessUsername.toLowerCase() !== masterName.toLowerCase()
+        );
+        const isVacant = !masterName;
+        window._masterStatusOccupiedByOther = Boolean(status && status.hasMaster && !isThisTabMasterSession);
 
         // [v60.ELITE] Protección de Soberanía en Caliente
-        // Solo reseteamos el estado si NO somos el Master validado actual.
-        if (window.isMaster && status.masterUsername && window.currentUsername && status.masterUsername.toLowerCase() === window.currentUsername.toLowerCase()) {
+        if (window.isMaster && isLocalHostAuthority && masterName && window.currentUsername && masterName.toLowerCase() === window.currentUsername.toLowerCase()) {
             console.log('🛡️ [ELITE] Sincronización de Master Status: Manteniendo soberanía reconocida.');
         } else {
             window.isMaster = false;
         }
 
-        if (status.hasMaster) {
-            // [v60.ELITE] ESCUDO DE PRIVACIDAD ACTIVO (Master presente y activo)
-            console.log(`🛡️ [ELITE] Privacidad: Asiento ocupado por ${status.masterUsername}. Protegiendo sesión soberana.`);
+        if (!isLocalHostAuthority) {
+            // [v60.ELITE] SOBERANÍA EXCLUSIVA: Los clientes remotos NUNCA son Master ni candidatos a Master
+            window.isMaster = false;
             window.isMasterCandidate = false;
 
-            if (!isLegitimateOwner) {
-                // Si además somos un usuario distinto, limpiamos el modal por completo para evitar "leaks"
-                if (usernameInput && usernameInput.value.toLowerCase() === status.masterUsername.toLowerCase()) {
+            if (usernameInput) {
+                const typedLower = usernameInput.value.trim().toLowerCase();
+                const reservedMaster = masterName ? masterName.toLowerCase() : '';
+                const superMaster = (window.MASTER_USERNAME || 'Master').toLowerCase();
+                if ((reservedMaster && typedLower === reservedMaster) || typedLower === superMaster) {
                     usernameInput.value = '';
                 }
-                if (typeof window._restoreMasterIdentity === 'function') window._restoreMasterIdentity(false);
             }
-        } else {
-            // [v60.ELITE] ASIENTO DISPONIBLE O RESERVADO (Master offline)
-            // Habilitamos controles de Master solo para el candidato legítimo o si está vacante.
-            if (isVacant || isLegitimateOwner) {
-                console.log(`👑 [ELITE] Puesto ${isVacant ? 'vacante' : 'reservado para ti'}. Habilitando controles de recuperación.`);
+            if (sessUsername && typeof window._restoreMasterIdentity === 'function') {
+                window._restoreMasterIdentity(false);
+            }
+        } else if (status && status.hasMaster) {
+            // Host local con sesión Master ya activa en alguna pestaña
+            console.log(`👑 [ELITE] Máquina anfitriona detectada. Master activo: ${masterName}.`);
+            if (isThisTabMasterSession) {
                 window.isMasterCandidate = true;
-                if (isLegitimateOwner && typeof window._restoreMasterIdentity === 'function') {
-                    window._restoreMasterIdentity(true);
+                if (!window.isMaster && typeof window._restoreMasterIdentity === 'function') {
+                    window._restoreMasterIdentity(false);
                 }
             } else {
-                console.log(`🛡️ [ELITE] Puesto reservado para ${status.masterUsername}. Entrando como invitado.`);
+                // Segunda/tercera pestaña o navegador en el mismo equipo: entra como usuario participante normal
                 window.isMasterCandidate = false;
-                if (typeof window._restoreMasterIdentity === 'function') window._restoreMasterIdentity(false);
+                if (!sessUsername && !window._loginUserTouched && usernameInput && masterName &&
+                    usernameInput.value.trim().toLowerCase() === masterName.toLowerCase()) {
+                    usernameInput.value = '';
+                    if (catSelect) {
+                        catSelect.value = '';
+                        delete catSelect.dataset.selectedId;
+                    }
+                }
+                if (sessUsername && typeof window._restoreMasterIdentity === 'function') {
+                    window._restoreMasterIdentity(false);
+                }
+            }
+        } else {
+            // [v60.ELITE] Puesto disponible o esperando recuperación del Master tras F5
+            const isJoinedOtherUser = Boolean(
+                window.currentUsername &&
+                (!masterName || window.currentUsername.toLowerCase() !== masterName.toLowerCase())
+            );
+            if (isDifferentTabUser || isJoinedOtherUser) {
+                // Esta pestaña pertenece a otro usuario del mismo equipo (F5 o ya conectado)
+                window.isMasterCandidate = false;
+                if (sessUsername && typeof window._restoreMasterIdentity === 'function') {
+                    window._restoreMasterIdentity(false);
+                }
+            } else {
+                console.log(`👑 [ELITE] Puesto ${isVacant ? 'vacante' : 'reservado para ti'} en servidor local. Habilitando controles Master.`);
+                window.isMasterCandidate = true;
+                if ((isLegitimateOwner || !sessUsername) && typeof window._restoreMasterIdentity === 'function') {
+                    window._restoreMasterIdentity(true);
+                }
             }
         }
 
@@ -276,7 +340,7 @@ class SocketHandlers {
             const pinContainer = document.getElementById('pinInputContainer');
             const pinInput = document.getElementById('pinInput');
 
-            // Mostrar PIN si es candidato a Master O si la sala tiene PIN general
+            // Mostrar PIN si es Host anfitrión candidato a Master O si la sala tiene PIN general
             const shouldShowPin = window.isMasterCandidate || window.hasRoomPin;
 
             if (pinContainer) {
@@ -310,11 +374,6 @@ class SocketHandlers {
         const pinInput = this.dom.get('controls', 'pinInput') || document.getElementById('pinInput');
         if (pinInput) {
             window.currentRoomPin = pinInput.value.trim();
-        }
-
-        // [v60.MEMORIA] Persistir la sesión en SessionStorage para reconexiones y refrescos
-        if (typeof window.saveLocalSession === 'function') {
-            window.saveLocalSession();
         }
 
         // Migrar estados ON/OFF de triggers
@@ -396,6 +455,11 @@ class SocketHandlers {
         window.isMaster = data.isMaster || false;
         window.isMasterCandidate = window.isMaster; // Sincronizar estado de candidato tras validación
 
+        // [v60.MEMORIA] Guardar sesión tras fijar selectedCategories e isMaster confirmados por el servidor
+        if (typeof window.saveLocalSession === 'function') {
+            window.saveLocalSession();
+        }
+
         if (typeof window.refreshMasterUI === 'function') {
             window.refreshMasterUI();
         } else {
@@ -436,21 +500,21 @@ class SocketHandlers {
 
         // Sincronización post-unión finalizada
 
-        // [v60.ELITE] MEMORIA EXCLUSIVA DEL MASTER
+        const resolvedJoinedCategory = (data.categoryIds && data.categoryIds[0]) ||
+            (data.categories && data.categories[0]) ||
+            data.masterCategory || '';
+
+        // [v60.ELITE] MEMORIA POR PESTAÑA (Sobrevive a F5 para Master y usuarios normales sin cruzar pestañas)
+        sessionStorage.setItem('talkme_last_username', data.username);
+        if (resolvedJoinedCategory) {
+            sessionStorage.setItem('talkme_last_category', resolvedJoinedCategory);
+        }
+
+        // [v60.ELITE] Rastro persistente en localStorage exclusivo del Master
         if (data.isMaster) {
             console.log('👑 [ELITE] Sesión de Master reconocida. Guardando identidad en memoria local y de sesión.');
             localStorage.setItem('talkme_last_username', data.username);
-            localStorage.setItem('talkme_last_category', data.masterCategory || (data.categories && data.categories[0]));
-
-            // SessionStorage sobrevive al refresco pero no a nuevas pestañas (Ideal para privacidad)
-            sessionStorage.setItem('talkme_last_username', data.username);
-            sessionStorage.setItem('talkme_last_category', data.masterCategory || (data.categories && data.categories[0]));
-        } else {
-            // [v60.ELITE] PRIVACIDAD SIN DESTRUCCIÓN
-            // Si entramos como usuario normal, respetamos el rastro del Master por si quiere volver.
-            // Solo limpiamos SessionStorage para la sesión actual.
-            sessionStorage.removeItem('talkme_last_username');
-            sessionStorage.removeItem('talkme_last_category');
+            localStorage.setItem('talkme_last_category', resolvedJoinedCategory);
         }
     }
 
@@ -1583,16 +1647,37 @@ class SocketHandlers {
 
     _onCategoriesConfig(data) {
         window.currentCategories = data.categories || [];
+        if (data && typeof data.isHostMachine === 'boolean') {
+            window.isHostMachine = data.isHostMachine;
+        }
+        const isLocalHostAuthority = Boolean(
+            window.isHostMachine ||
+            window.isElectronHost ||
+            window.isElectronApp ||
+            (typeof window.electronAPI !== 'undefined')
+        );
 
-        // [v60.ELITE] PROTECCIÓN DE SOBERANÍA
-        // Solo aceptamos el 'false' del servidor si el asiento Master está realmente ocupado por OTRO usuario.
-        if (data.isMaster) {
+        // [v60.ELITE] PROTECCIÓN DE SOBERANÍA EXCLUSIVA DEL HOST
+        if (data.isMaster && isLocalHostAuthority) {
             window.isMaster = true;
-        } else if (window.isMaster) {
+        } else if (window.isMaster && isLocalHostAuthority) {
             console.log('🛡️ [ELITE] Sincronización de categorías: Manteniendo soberanía reconocida.');
         } else {
             window.isMaster = false;
         }
+        const sessUsername = sessionStorage.getItem('talkme_last_username');
+        const occupiedByOtherTab = Boolean(
+            !data.isMaster &&
+            !window.isMaster &&
+            (window._masterStatusOccupiedByOther || (data.masterId && data.masterId !== this.socket.id))
+        );
+        const masterUsernameKnown = window._lastKnownMasterUsername || '';
+        const isDifferentTabUser = Boolean(
+            sessUsername &&
+            masterUsernameKnown &&
+            sessUsername.toLowerCase() !== masterUsernameKnown.toLowerCase()
+        );
+        window.isMasterCandidate = Boolean(isLocalHostAuthority && !occupiedByOtherTab && !isDifferentTabUser);
 
         window.maxCategories = data.maxCategories || 25;
         window.hasRoomPin = !!data.hasRoomPin; // Guardar estado global
