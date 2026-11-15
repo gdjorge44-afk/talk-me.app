@@ -1464,7 +1464,9 @@ class SocketHandlers {
         const audioPromise = this.audio.get('currentAudioPromise');
         if (sendAudio && !pendingAudioBlob && audioPromise) {
             try {
-                const timeoutGuard = new Promise(r => setTimeout(() => r(null), 240));
+                // [v60.MONOPALABRA] Holgura de 600ms sobre el post-roll de 180ms ante picos de CPU móvil
+                // (si la promesa resuelve a 0ms / 180ms, Promise.race despierta en ese microsegundo sin esperar)
+                const timeoutGuard = new Promise(r => setTimeout(() => r(null), 600));
                 const audioResult = await Promise.race([audioPromise, timeoutGuard]);
                 if (audioResult && audioResult.blob) {
                     pendingAudioBlob = audioResult.blob;
@@ -1524,10 +1526,10 @@ class SocketHandlers {
             this.audio.setState({ messageSentForCurrentCapture: true });
             await window.sendFinalMessageWithBlob(
                 pendingAudioBlob,
-                this.audio.get('pendingMimeType'),
+                pendingMimeType,
                 finalText,
                 this.audio.get('activeStreamingIdForVosk'),
-                this.audio.get('pendingAudioBlobUrl')
+                pendingBlobUrl || this.audio.get('pendingAudioBlobUrl')
             );
         } else if (finalText) {
             console.log('🚀 [SocketHandlers] DISPARANDO: Solo Texto');

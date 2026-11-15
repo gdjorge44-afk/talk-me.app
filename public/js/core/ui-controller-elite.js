@@ -3363,6 +3363,12 @@ async function pttDown() {
     if (typeof unlockAudio === 'function') unlockAudio();
     if (typeof activateIOSAudioSession === 'function') activateIOSAudioSession();
 
+    // [v60.MONOPALABRA] Cancelar suspensión diferida de micro en iOS si el usuario pulsa rápido otra vez
+    if (window._iosPttDisableTimeout) {
+        clearTimeout(window._iosPttDisableTimeout);
+        window._iosPttDisableTimeout = null;
+    }
+
     // 1. Asegurar contexto sncrono
     if (!window.audioContext) window.audioContext = initAudioCtx();
     if (window.audioContext.state === 'suspended') {
@@ -3374,24 +3380,8 @@ async function pttDown() {
     isPTTActive = true;
     updateMicButtonsUI(); // Feedback visual instantneo (Armed)
 
-    if (!isRecording) {
-        await startRecording(); // Calentamiento: NECESARIO para que mediaStream exista
-        if (!isCapturingSpeech) startSpeechCapture();
-    } else {
-        if (!isCapturingSpeech) startSpeechCapture();
-    }
-
-    // Verificacin de carrera: si el usuario solt muy rpido
-    if (micMode === 'ptt' && !isPTTActive) {
-        if (isRecording) {
-            setTimeout(() => { if (!isPTTActive) pttUp(); }, 50);
-        }
-        return;
-    }
-
-    if (isRecording && isPTTActive) {
-        // [v60.IOS-MIC-LIFECYCLE] En iOS, reactivar el track de microfono al pulsar
-        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const reenableIOSTrack = () => {
         if (isIOS && mediaStream) {
             const track = mediaStream.getAudioTracks()[0];
             if (track && !track.enabled) {
@@ -3399,6 +3389,27 @@ async function pttDown() {
                 console.log("🎙️ [iOS-PTT] Track de microfono rehabilitado para captura.");
             }
         }
+    };
+
+    if (!isRecording) {
+        await startRecording(); // Calentamiento: NECESARIO para que mediaStream exista
+        reenableIOSTrack();
+        if (!isCapturingSpeech) startSpeechCapture();
+    } else {
+        reenableIOSTrack();
+        if (!isCapturingSpeech) startSpeechCapture();
+    }
+
+    // Verificacin de carrera: si el usuario solt muy rpido (dar margen 250ms para capturar monopalabra en frío)
+    if (micMode === 'ptt' && !isPTTActive) {
+        if (isRecording) {
+            setTimeout(() => { if (!isPTTActive) pttUp(); }, 250);
+        }
+        return;
+    }
+
+    if (isRecording && isPTTActive) {
+        reenableIOSTrack();
         updateMicButtonsUI();
         if (window.navigator?.vibrate) window.navigator.vibrate(60);
     }
@@ -3409,20 +3420,28 @@ function pttUp() {
     endSpeechCapture(true);
 
     // [v60.ELITE] MANTENER MICRO CALIENTE (Desktop/Android) VS LIBERAR HARDWARE (iOS):
+    // [v60.MONOPALABRA] Diferir suspensión 200ms (> 180ms de post-roll) para no cortar palabras de 1 vocablo en iOS
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (isIOS) {
-        if (mediaStream) {
-            const track = mediaStream.getAudioTracks()[0];
-            if (track && track.enabled) {
-                track.enabled = false;
-                console.log("🔇 [iOS-PTT] Track de microfono suspendido para permitir SpeechSynthesis.");
-            }
+        if (window._iosPttDisableTimeout) {
+            clearTimeout(window._iosPttDisableTimeout);
         }
-        try {
-            if (window.speechSynthesis) {
-                window.speechSynthesis.resume();
+        window._iosPttDisableTimeout = setTimeout(() => {
+            window._iosPttDisableTimeout = null;
+            if (isPTTActive) return;
+            if (mediaStream) {
+                const track = mediaStream.getAudioTracks()[0];
+                if (track && track.enabled) {
+                    track.enabled = false;
+                    console.log("🔇 [iOS-PTT] Track de microfono suspendido tras post-roll para permitir SpeechSynthesis.");
+                }
             }
-        } catch (_) { }
+            try {
+                if (window.speechSynthesis) {
+                    window.speechSynthesis.resume();
+                }
+            } catch (_) { }
+        }, 200);
     }
 
     updateMicButtonsUI();

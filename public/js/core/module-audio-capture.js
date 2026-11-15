@@ -17,7 +17,8 @@ class AudioCapture {
         this.dom = domManager;
         this.VOSK_CHUNK_SIZE = 4000; // ~0.25s a 16kHz
         this.BROWSER_STREAM_CHUNK_SIZE = 4000; // ~0.25s a 16kHz
-        this.PRE_ROLL_MAX_CHUNKS = 4; // ~1s
+        this.PRE_ROLL_MAX_CHUNKS = 4; // Fallback legado
+        this.PRE_ROLL_MAX_SAMPLES = 4800; // ~300ms a 16kHz (independiente de bloques Worklet 128-samples)
 
         // Estado local de streaming
 
@@ -26,6 +27,7 @@ class AudioCapture {
         this.browserStreamSamples = 0;
         this.browserStreamChunksSent = 0;
         this.streamingPreRoll = [];
+        this.streamingPreRollSamples = 0;
         this.currentStreamSeq = 0n; // Usar BigInt
 
         // Nodos activos para limpieza
@@ -43,6 +45,8 @@ class AudioCapture {
         this.noiseFloor = 0.0005;
         this.vadAlpha = 0.01;
         this.isVADActive = false;
+        this.isInPostRoll = false;
+        this.peakCaptureRMS = 0;
         this.silenceStart = 0;
         this.VAD_HOLD_TIME = 750;
         this.streamStartEmitted = false; // Flag local robusto
@@ -302,8 +306,11 @@ class AudioCapture {
             this.isVADActive = this.audio.get('isPTTActive');
         }
 
-        // --- 📤 PIPELINE DE ENVÍO (FILTRADO POR VAD) ---
-        if (this.isVADActive) {
+        // --- 📤 PIPELINE DE ENVÍO (FILTRADO POR VAD O POST-ROLL ACTIVO) ---
+        if (this.isVADActive || this.isInPostRoll) {
+            if (rms > (this.peakCaptureRMS || 0)) {
+                this.peakCaptureRMS = rms;
+            }
             // Almacenar para el Blob final (v60.14: Usamos 16kHz para consistencia total)
             this.pcmChunks.push(new Float32Array(processedData));
 
@@ -321,10 +328,13 @@ class AudioCapture {
                 }
             }
         } else {
-            // Si no hay voz, alimentamos el Pre-Roll (historial de ~1s)
-            this.streamingPreRoll.push(new Float32Array(processedData));
-            if (this.streamingPreRoll.length > this.PRE_ROLL_MAX_CHUNKS) {
-                this.streamingPreRoll.shift();
+            // Si no hay voz, alimentamos el Pre-Roll (~300ms a 16kHz = 4800 muestras Float32 [-1.0, 1.0])
+            const preChunk = new Float32Array(processedData);
+            this.streamingPreRoll.push(preChunk);
+            this.streamingPreRollSamples = (this.streamingPreRollSamples || 0) + preChunk.length;
+            while (this.streamingPreRoll.length > 0 && this.streamingPreRollSamples > (this.PRE_ROLL_MAX_SAMPLES || 4800)) {
+                const shifted = this.streamingPreRoll.shift();
+                this.streamingPreRollSamples -= shifted ? shifted.length : 0;
             }
         }
     }
@@ -379,6 +389,44 @@ class AudioCapture {
     }
 
     /**
+     * Vuelca el remanente (<250ms) del buffer de streaming en tiempo real antes de cerrar la frase.
+     */
+    flushBrowserStreamData() {
+        if (!this.browserStreamBuffer || this.browserStreamBuffer.length === 0 || !this.browserStreamSamples) return;
+        try {
+            const merged = concatenateFloat32Arrays(this.browserStreamBuffer);
+            this.browserStreamBuffer = [];
+            this.browserStreamSamples = 0;
+
+            const streamingId = this.audio.get('streamingId');
+            if (window.socket?.connected && streamingId && merged && merged.length > 0) {
+                const cat = (window.selectedCategories || [])[0] || 'General';
+                if (!this.streamStartEmitted) {
+                    if (window.safeEmit('audio-stream-start', { streamId: streamingId, category: cat })) {
+                        this.streamStartEmitted = true;
+                    }
+                }
+                const int16 = float32ToInt16(merged);
+                const payload = {
+                    streamId: streamingId,
+                    seq: (this.currentStreamSeq++).toString(),
+                    chunk: int16.buffer,
+                    mimeType: 'audio/pcm;rate=16000',
+                    timestamp: Date.now() + (window.serverTimeOffset || 0),
+                    category: cat
+                };
+                window.safeEmit('audio-stream-chunk', payload);
+                this.browserStreamChunksSent++;
+            }
+        } catch (e) {
+            console.warn('⚠️ [AudioCapture] Error en flushBrowserStreamData:', e.message);
+        } finally {
+            this.browserStreamBuffer = [];
+            this.browserStreamSamples = 0;
+        }
+    }
+
+    /**
      * Vuelca el buffer de Vosk al servidor.
      */
     flushVoskData() {
@@ -413,8 +461,10 @@ class AudioCapture {
             audioChunks: []
         });
 
-        // [v60.2] Registro de tiempo para filtro de falsa alarma
+        // [v60.2] Registro de tiempo y pico RMS para filtro preciso de falsa alarma
         this.lastCaptureStartTime = Date.now();
+        this.isInPostRoll = false;
+        this.peakCaptureRMS = this.smoothedRMS || 0;
 
         const micMode = this.audio.get('micMode');
         const cat = (window.selectedCategories || [])[0] || 'General';
@@ -494,25 +544,21 @@ class AudioCapture {
                 this.voskSendSamples = this.voskSendBuffer.reduce((acc, curr) => acc + curr.length, 0);
             }
 
-            // [v60.2] Inyección garantizada en el buffer de streaming antes de limpiar
-            // Convertimos de Int16 a Float32 para mantener la coherencia matemática del motor Root
-            this.browserStreamBuffer = this.streamingPreRoll.map(chunk => {
-                const f32 = new Float32Array(chunk.length);
-                for (let i = 0; i < chunk.length; i++) f32[i] = chunk[i] / 32768.0;
-                return f32;
-            });
-
+            // [v60.2 / v60.MONOPALABRA] streamingPreRoll ya almacena Float32Array normalizados [-1.0, 1.0].
+            // Copiar directamente sin dividir por 32768.0 para preservar la sílaba inicial en tiempo real.
+            this.browserStreamBuffer = this.streamingPreRoll.map(chunk => new Float32Array(chunk));
 
             this.browserStreamSamples = this.browserStreamBuffer.reduce((acc, curr) => acc + curr.length, 0);
 
-
             this.streamingPreRoll = [];
+            this.streamingPreRollSamples = 0;
         } else {
             this.pcmChunks = [];
             this.voskSendBuffer = [];
             this.voskSendSamples = 0;
             this.browserStreamBuffer = [];
             this.browserStreamSamples = 0;
+            this.streamingPreRollSamples = 0;
         }
     }
 
@@ -574,13 +620,30 @@ class AudioCapture {
             messageSentForCurrentCapture: false
         });
 
-        // Retención fonética para cola de palabras (180 ms)
+        // Retención fonética para cola de palabras (180 ms) con captura física realmente activa
+        const captureStreamId = this.audio.get('streamingId');
+        const speechDuration = Date.now() - (this.lastCaptureStartTime || Date.now());
+        this.isInPostRoll = Boolean(send);
+
         const POST_ROLL_DELAY_MS = 180;
         await new Promise(resolve => setTimeout(resolve, POST_ROLL_DELAY_MS));
 
-        // Empaquetar últimos fragmentos que entraron durante el post-roll
-        this.flushVoskData();
+        this.isInPostRoll = false;
 
+        // Murphy Shield: Si durante el post-roll el usuario inició una nueva palabra/captura,
+        // liberar la promesa anterior sin limpiar ni cerrar la sesión recién abierta.
+        if (this.audio.get('streamingId') !== captureStreamId || this.audio.get('isCapturingSpeech')) {
+            resolveAudioReady(null);
+            return;
+        }
+
+        this.isVADActive = false;
+
+        // Empaquetar últimos fragmentos que entraron durante el post-roll (Vosk + Streaming en tiempo real)
+        this.flushVoskData();
+        this.flushBrowserStreamData();
+
+        const hadAudioSamples = !!(this.pcmChunks && this.pcmChunks.length > 0);
         let blob = null;
         let blobUrl = null;
 
@@ -626,12 +689,13 @@ class AudioCapture {
         if (this.audio.get('transcriptionMode') === 'vosk' || this.audio.get('transcriptionMode') === 'whisper') {
             const confirmed = this.audio.get('voskConfirmedSegments') || [];
             const hasText = confirmed.length > 0;
-            const duration = Date.now() - (this.lastCaptureStartTime || Date.now());
+            const micMode = this.audio.get('micMode');
 
-            // [v60.ANTI-MURPHY] Filtro de Falsa Alarma ultra-preciso:
-            // Solo considerar falsa alarma si duró menos de 200ms Y prácticamente no hubo energía RMS
-            // Una palabra corta de 250-400ms con voz ("Sí", "No", "Bai", "Ez") es 100% legítima.
-            const isFalseAlarm = !hasText && duration < 200 && (this.smoothedRMS || 0) < 0.001;
+            // [v60.ANTI-MURPHY / v60.MONOPALABRA] Usar pico RMS real de toda la locución (no el smoothedRMS decaído tras el post-roll)
+            // y en PTT respetar cualquier pulsación intencionada que contenga muestras de audio.
+            const isFalseAlarm = (micMode === 'ptt')
+                ? (!send || !hadAudioSamples)
+                : (!send || (!hasText && speechDuration < 120 && (this.peakCaptureRMS || 0) < 0.0015));
 
             if (isFalseAlarm) {
                 window.queueOrEmit('vosk-end', { subUserId: 'root', silent: true });
@@ -836,7 +900,8 @@ class AudioCapture {
             };
             window._subUserPipelines[subUserId] = createdPipeline;
 
-            if (window.safeEmit) window.safeEmit('vosk-start', { subUserId: subUserId, lang: lang });
+            // [v60.MONOPALABRA] No emitir vosk-start en reposo (voskSessionActive es false hasta que el VAD abre)
+            // para evitar doble vosk-start y pérdida del pre-roll al empezar una palabra corta.
 
             // [v60.ELITE FIX - Sol.3bis] Watchdog de pistas: autorecuperación si el Master o el SO cierran el stream compartido (incluso en reposo)
             const trackForWatchdog = stream.getAudioTracks()[0];
@@ -927,7 +992,64 @@ class AudioCapture {
                 } else if (pipeline.isRecording && (now - pipeline.lastVADTrigger > holdTime)) {
                     // Cierre de sesión con filtro de integridad
                     const duration = now - (pipeline.captureStartTime || now);
-                    const isFalseAlarm = !pipeline.hasText && duration < 500;
+                    const isFalseAlarm = !pipeline.hasText && duration < 180;
+
+                    // [v60.MONOPALABRA] Volcar remanente (<250ms) en rawBuffer48k antes de cerrar audio-stream-end / vosk-end
+                    const tailRate = sampleRate || (window.audioContext && window.audioContext.sampleRate) || 48000;
+                    if (!isFalseAlarm && pipeline.rawBuffer48k && pipeline.rawBuffer48k.length > 0 && pipeline.rawSamples48k > 0) {
+                        try {
+                            const bigChunk = concatenateFloat32Arrays(pipeline.rawBuffer48k);
+                            pipeline.rawBuffer48k = [];
+                            pipeline.rawSamples48k = 0;
+
+                            const downsampled = downsampleBuffer(bigChunk, tailRate, 16000);
+                            const tailInt16 = float32ToInt16(downsampled);
+
+                            if (!pipeline.streamStartEmitted) {
+                                pipeline.streamId = `sub-st-${subUserId}-${Date.now()}`;
+                                pipeline.seq = 0n;
+                                if (window.safeEmit && window.safeEmit('audio-stream-start', {
+                                    streamId: pipeline.streamId,
+                                    category: pipeline.category || 'General',
+                                    subUserId: subUserId
+                                })) {
+                                    pipeline.streamStartEmitted = true;
+                                }
+                            }
+
+                            if (pipeline.preRoll && pipeline.preRoll.length > 0 && window.safeEmit) {
+                                const pr = [...pipeline.preRoll];
+                                pipeline.preRoll = [];
+                                pr.forEach(chunk => {
+                                    window.safeEmit('vosk-chunk', { audioData: chunk, subUserId: subUserId });
+                                    window.safeEmit('audio-stream-chunk', {
+                                        streamId: pipeline.streamId,
+                                        seq: (pipeline.seq++).toString(),
+                                        chunk: chunk,
+                                        timestamp: Date.now() + (window.serverTimeOffset || 0),
+                                        subUserId: subUserId,
+                                        category: pipeline.category || 'General'
+                                    });
+                                });
+                            }
+
+                            if (window.safeEmit && tailInt16 && tailInt16.buffer && tailInt16.buffer.byteLength > 0) {
+                                window.safeEmit('vosk-chunk', { audioData: tailInt16.buffer, subUserId: subUserId });
+                                window.safeEmit('audio-stream-chunk', {
+                                    streamId: pipeline.streamId,
+                                    seq: (pipeline.seq++).toString(),
+                                    chunk: tailInt16.buffer,
+                                    timestamp: Date.now() + (window.serverTimeOffset || 0),
+                                    subUserId: subUserId,
+                                    category: pipeline.category || 'General'
+                                });
+                            }
+                        } catch (tailErr) {
+                            console.warn(`⚠️ [SUB-USER] Error vaciando cola de audio (${subUserId}):`, tailErr.message);
+                            pipeline.rawBuffer48k = [];
+                            pipeline.rawSamples48k = 0;
+                        }
+                    }
 
                     pipeline.isRecording = false;
                     pipeline.voskSessionActive = false;

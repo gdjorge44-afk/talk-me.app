@@ -98,12 +98,12 @@ flowchart TD
 
 ```cmd
 cd /d "f:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26"
-git add public/js/core/audio-core.js public/js/core/ui-controller-elite.js public/js/core/module-audio-capture.js views/partials/main-container/control-panel.ejs modules/soundgrid-client.js modules/audio-device-manager.js modules/audio-routes.js server.js pre-launch/launcher-server.js talk-me.app_electron/main.js talk-me.app_electron/prepare-build.bat talk-me.app_electron/prepare-build.sh talk-me.app_electron/overrides/public/js/core/audio-core.js talk-me.app_electron/overrides/public/js/core/ui-controller-elite.js talk-me.app_electron/overrides/public/js/core/module-audio-capture.js talk-me.app_electron/overrides/views/partials/main-container/control-panel.ejs talk-me.app_electron/overrides/modules/audio-device-manager.js talk-me.app_electron/overrides/server.js talk-me.app_electron/overrides/pre-launch/launcher-server.js talk-me.app_electron/overrides/main.js 00dev-backups/26-11-15/plan_arquitectura_audio_profesional_waves_y_subusuarios.md
-git add -f 00dev-backups/26-11-15/informe_forense_compilacion_mac_y_plan_maestro.md
-git commit -m "fix(audio,build): blindaje DSP macOS Safari, ruteo multicanal Waves, aislamiento LAN y runtime cross-platform"
+git add public/js/core/audio-core.js public/js/core/ui-controller-elite.js public/js/core/module-audio-capture.js public/js/core/module-socket-handlers.js views/partials/main-container/control-panel.ejs modules/soundgrid-client.js modules/audio-device-manager.js modules/audio-routes.js server.js pre-launch/launcher-server.js talk-me.app_electron/main.js talk-me.app_electron/prepare-build.bat talk-me.app_electron/prepare-build.sh talk-me.app_electron/overrides/public/js/core/audio-core.js talk-me.app_electron/overrides/public/js/core/ui-controller-elite.js talk-me.app_electron/overrides/public/js/core/module-audio-capture.js talk-me.app_electron/overrides/public/js/core/module-socket-handlers.js talk-me.app_electron/overrides/views/partials/main-container/control-panel.ejs talk-me.app_electron/overrides/modules/audio-device-manager.js talk-me.app_electron/overrides/server.js talk-me.app_electron/overrides/pre-launch/launcher-server.js talk-me.app_electron/overrides/main.js 00dev-backups/26-11-15/plan_arquitectura_audio_profesional_waves_y_subusuarios.md
+git add -f 00dev-backups/26-11-15/informe_forense_compilacion_mac_y_plan_maestro.md 00dev-backups/26-11-02/diagnostico_audio_monopalabra.md
+git commit -m "fix(audio,build): blindaje DSP macOS Safari, monopalabra Vosk/post-roll, ruteo multicanal Waves, aislamiento LAN y runtime cross-platform"
 git push origin main
 ```
-*(Nota: `informe_forense_compilacion_mac_y_plan_maestro.md` requiere `-f` porque `.gitignore:15` ignora `00dev-backups/`; omitir esa línea si solo deseas mantenerlo como documentación local).*
+*(Nota: `informe_forense_compilacion_mac_y_plan_maestro.md` y `diagnostico_audio_monopalabra.md` requieren `-f` porque `.gitignore:15` ignora `00dev-backups/`; omitir esa línea si solo deseas mantenerlos como documentación local).*
 
 ### Checklist Post-Push en GitHub Actions y Pruebas Físicas Mac/Windows
 1. Abrir `https://github.com/gdjorge41-svg/talk-me.app/actions` y lanzar manualmente (`Run workflow` en rama `main`):

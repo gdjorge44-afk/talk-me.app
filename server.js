@@ -4780,9 +4780,9 @@ async function initServer() {
           const whisperTaskId = `whisper-${Date.now()}-${endSubUserId}`;
           const audioBuffer = Buffer.concat(_voskChunkBuffers[endSubUserId] || []);
 
-          // [v60.ANTI-MURPHY] Filtro Anti-Ruido Ajustado: Reducido a 0.125s (4000 bytes)
+          // [v60.ANTI-MURPHY / v60.MONOPALABRA] Filtro Anti-Ruido Ajustado: Reducido a 2400 bytes (~75ms a 16kHz Int16)
           // para capturar monosílabos y respuestas breves ("Bai", "Ez", "Zer", "Sí", "Non")
-          if (audioBuffer.length < 4000) {
+          if (audioBuffer.length < 2400) {
             console.log(`ℹ️ [BABEL] Audio de ${lang === 'eu' ? 'Euskera' : 'Gallego'} extremadamente corto (${audioBuffer.length} bytes). Ignorando.`);
             // Limpieza y aborto silencioso
             _voskChunkBuffers[endSubUserId] = [];
@@ -4834,6 +4834,27 @@ async function initServer() {
         const recognizer = recognizerToClose;
 
         try {
+          // [v60.MONOPALABRA] Vaciar fragmentos pendientes (< VOSK_ACCEPT_THRESHOLD_BYTES = 8000 bytes / 250ms)
+          // antes de invocar finalResult(). Sin esto, palabras cortas <250ms y colas post-roll no entraban a Vosk.
+          const remainingBuf = _voskPendingBuffers[endSubUserId];
+          if (remainingBuf && remainingBuf.length > 0) {
+            _voskPendingBuffers[endSubUserId] = Buffer.alloc(0);
+            try {
+              const hadPendingResult = recognizer.acceptWaveform(remainingBuf);
+              if (hadPendingResult) {
+                const pendingRaw = recognizer.result();
+                const pendingParsed = typeof pendingRaw === 'string' ? JSON.parse(pendingRaw) : pendingRaw;
+                if (pendingParsed && pendingParsed.text && pendingParsed.text.trim()) {
+                  const correctedPending = applyDictionaryCorrection(pendingParsed.text.trim(), lang);
+                  if (!_voskTextSegments[endSubUserId]) _voskTextSegments[endSubUserId] = [];
+                  _voskTextSegments[endSubUserId].push(correctedPending);
+                }
+              }
+            } catch (flushErr) {
+              console.warn('⚠️ [VOSK] Error vaciando _voskPendingBuffers:', flushErr.message);
+            }
+          }
+
           const raw = recognizer.finalResult();
           const result = typeof raw === 'string' ? JSON.parse(raw) : raw;
           let text = (result && result.text) || fallbackText;
