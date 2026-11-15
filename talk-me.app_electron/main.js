@@ -218,6 +218,16 @@ function startChatServer(targetLang = '') {
     serverProcess.stderr.on('data', (data) => {
         logStream.write(`[SERVER ERR] ${data}`);
     });
+    serverProcess.on('exit', (code, signal) => {
+        logStream.write(`[SERVER EXITED] code: ${code}, signal: ${signal}\n`);
+        console.error(`⚠️ [ELECTRON] El proceso server.js finalizó (code: ${code}, signal: ${signal})`);
+        if (code !== 0 && !app.isQuitting) {
+            dialog.showErrorBox(
+                "Error en el Servidor de Chat",
+                `El servidor principal de Talk.me se ha cerrado inesperadamente (código: ${code}).\nConsulte el archivo process_logs.txt en su carpeta de datos para más detalles.`
+            );
+        }
+    });
 
     // Esperar de forma dinámica y robusta a que el puerto responda conservando el idioma y hostToken
     loadUrlWhenReady(`https://localhost:${allocatedPort}/?lang=${encodeURIComponent(selectedLang)}&transitioning=true&hostToken=${encodeURIComponent(electronHostToken)}`);

@@ -17,7 +17,9 @@ const os = require('os');
 
 class PiperEngine {
   constructor() {
-    this.binPath = path.resolve(__dirname, '../../bin/tts/Release/piper.exe');
+    const isWin = process.platform === 'win32';
+    const piperBinName = isWin ? 'piper.exe' : 'piper';
+    this.binPath = path.resolve(__dirname, '../../bin/tts/Release', piperBinName);
     this.modelsDir = path.resolve(__dirname, '../../storage/models/tts');
 
     // Mapeo de idiomas soportados localmente
@@ -128,7 +130,7 @@ class PiperEngine {
           console.warn('⚠️ [PiperEngine] Watchdog disparado (>3.5s). Abortando síntesis para proteger recursos.');
           try {
             child.kill('SIGKILL');
-          } catch (e) {}
+          } catch (e) { }
           resolve(null);
         }
       }, 3500);

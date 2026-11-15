@@ -83,12 +83,14 @@ function resolveModelDir() {
 
 
 function resolveBinaryPath() {
-    const defaultBin = path.resolve(__dirname, '..', '..', 'bin', 'translate', 'Release', 'madlad-translator.exe');
+    const isWin = process.platform === 'win32';
+    const binName = isWin ? 'madlad-translator.exe' : 'madlad-translator';
+    const defaultBin = path.resolve(__dirname, '..', '..', 'bin', 'translate', 'Release', binName);
     if (fs.existsSync(defaultBin)) return defaultBin;
 
     let checkDir = path.resolve(__dirname, '..', '..');
     for (let i = 0; i < 6; i++) {
-        const candidate = path.join(checkDir, 'bin', 'translate', 'Release', 'madlad-translator.exe');
+        const candidate = path.join(checkDir, 'bin', 'translate', 'Release', binName);
         if (fs.existsSync(candidate)) {
             return candidate;
         }
@@ -139,11 +141,15 @@ class MadladDaemon {
 
         if (!fs.existsSync(this.binaryPath)) {
             console.warn(`⚠️ [MADLAD-DAEMON] Binario C++ no encontrado en: ${this.binaryPath}`);
-            throw new Error(`BINARY_NOT_FOUND: ${this.binaryPath}`);
+            // En macOS / Linux, si no hay binario nativo compilado, el motor de traducción conmuta de inmediato
+            // a Fast-Path canónico de 24 idiomas y Flash Cache para garantizar cero caídas del servidor.
+            this.isReady = false;
+            return;
         }
         if (!fs.existsSync(this.modelDir)) {
             console.warn(`⚠️ [MADLAD-DAEMON] Carpeta de modelo no encontrada en: ${this.modelDir}`);
-            throw new Error(`MODEL_DIR_NOT_FOUND: ${this.modelDir}`);
+            this.isReady = false;
+            return;
         }
 
         this.isInitializing = true;

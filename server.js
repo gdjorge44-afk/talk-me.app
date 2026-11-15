@@ -2147,9 +2147,9 @@ function syncEuskeraAlerts(socket) {
 }
 
 const currentIps = getLocalIps();
-const ipCachePath = path.join(__dirname, 'config', 'data', 'cert_ips.json');
-const keyPath = path.join(__dirname, 'server.key');
-const certPath = path.join(__dirname, 'server.cert');
+const ipCachePath = storage.resolveWritablePath(path.join(__dirname, 'config', 'data', 'cert_ips.json'));
+const keyPath = storage.resolveWritablePath(path.join(__dirname, 'server.key'));
+const certPath = storage.resolveWritablePath(path.join(__dirname, 'server.cert'));
 
 let generateNewCert = false;
 

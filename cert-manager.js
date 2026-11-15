@@ -1,14 +1,19 @@
 const fs = require('fs');
 const path = require('path');
 const selfsigned = require('selfsigned');
+const storage = require('./storage/storage.js');
 
-const CA_DIR = path.join(__dirname, 'config', 'data', 'ca');
+const CA_DIR = storage.resolveWritablePath(path.join(__dirname, 'config', 'data', 'ca'));
 const CA_KEY_PATH = path.join(CA_DIR, 'talkme-root-ca.key');
 const CA_PUB_PATH = path.join(CA_DIR, 'talkme-root-ca.pub');
 const CA_CERT_PATH = path.join(CA_DIR, 'talkme-root-ca.crt');
 
 if (!fs.existsSync(CA_DIR)) {
-  fs.mkdirSync(CA_DIR, { recursive: true });
+  try {
+    fs.mkdirSync(CA_DIR, { recursive: true });
+  } catch (e) {
+    console.warn('⚠️ [CA] No se pudo crear CA_DIR directamente:', e.message);
+  }
 }
 
 async function ensureRootCA() {
