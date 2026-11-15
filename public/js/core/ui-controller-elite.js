@@ -224,7 +224,8 @@ window.getEliteConstraints = function (deviceId, label = '') {
     // Clasificar dispositivos profesionales y cables virtuales para habilitar captura multicanal pura sin downmixing de DSP
     // [v60.ELITE FIX - Sol.10] Neutralizar detección isPro en Safari iOS: etiquetas vacías sin permisos
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-    const isPro = !isSafari && (!label || /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|motu|rme|presonus|steinberg|behringer|roland|yamaha|uaudio|volt|virtual|vb-audio|cable|vac|voicemeeter|hi-fi/i.test(label));
+    // [v60.PRO-AUDIO] Si no es Safari iOS, considerar pro cualquier tarjeta externa o interfaz para bypass estricto de DSP
+    const isPro = !isSafari && (!label || /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|motu|rme|presonus|steinberg|behringer|roland|yamaha|uaudio|volt|virtual|vb-audio|cable|vac|voicemeeter|hi-fi|usb|coreaudio|aggregate|external|pro/i.test(label));
     const selectedChannel = (window.audioState && typeof window.audioState.get === 'function') ? (parseInt(window.audioState.get('inputChannel')) || 0) : 0;
 
     const baseConstraints = {
@@ -2511,11 +2512,11 @@ window.detectChannelsForDevice = async function (deviceId, deviceLabel, forceRef
 }
 
 /**
- * [v59.18] Aplica el ruteo de salida al canal seleccionado
+ * [v59.18 / v60.PRO] Aplica el ruteo de salida al canal seleccionado
  * @param {number} channelIndex 
  */
 function applyAudioOutputChannel(channelIndex) {
-    // [v59.32] Inicializacin diferida: Asegurar que los nodos existan
+    // [v59.32] Inicialización diferida: Asegurar que los nodos existan
     if (!window._masterGain || !window._channelMerger) {
         initAudioCtx();
     }
@@ -2526,8 +2527,16 @@ function applyAudioOutputChannel(channelIndex) {
     }
 
     try {
-        window._masterGain.disconnect(window._channelMerger);
-        window._masterGain.connect(window._channelMerger, 0, channelIndex);
+        // [v60.PRO-ROUTING] Cadena Web Audio: _masterGain -> _masterLimiter -> _channelMerger
+        // Desconectar el nodo que alimenta al merger (_masterLimiter si existe, o _masterGain de fallback)
+        const sourceNode = window._masterLimiter || window._masterGain;
+        try {
+            sourceNode.disconnect(window._channelMerger);
+        } catch (discErr) {
+            // Si no estaba conectado directamente a ese puerto específico, continuar limpiamente
+        }
+        sourceNode.connect(window._channelMerger, 0, channelIndex);
+        console.log(`🎚️ [AUDIO] Salida física re-ruteada al canal index ${channelIndex} (Ch ${channelIndex + 1})`);
     } catch (e) {
         console.error('  [AUDIO] Error aplicando ruteo de canal:', e);
     }

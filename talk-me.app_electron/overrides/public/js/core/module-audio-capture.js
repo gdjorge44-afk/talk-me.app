@@ -706,9 +706,22 @@ class AudioCapture {
             // [v60.ELITE] Adquisición compartida de stream para evitar bloqueos exclusivos de hardware en Windows
             const wasStreamShared = !!(window.mediaStream && window.mediaStream.active) ||
                 !!(window._deviceStreamCache && window._deviceStreamCache[mic.deviceId] && window._deviceStreamCache[mic.deviceId].stream);
+            
+            // [v60.PRO-AUDIO] Bypass estricto e incondicional de DSP para subusuarios en hardware pro / interfaces externas
+            const subConstraints = window.getEliteConstraints ? 
+                window.getEliteConstraints(mic.deviceId, mic.label || '') : 
+                { 
+                    audio: { 
+                        deviceId: { exact: mic.deviceId },
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    } 
+                };
+
             const stream = window.getDeviceStream ?
                 await window.getDeviceStream(mic.deviceId, { force: false }) :
-                await navigator.mediaDevices.getUserMedia(window.getEliteConstraints ? window.getEliteConstraints(mic.deviceId, mic.label || '') : { audio: { deviceId: { exact: mic.deviceId } } });
+                await navigator.mediaDevices.getUserMedia(subConstraints);
 
             const ctx = window.initAudioCtx ? window.initAudioCtx() : null;
             if (!ctx) return { ok: false, error: 'no_context' };

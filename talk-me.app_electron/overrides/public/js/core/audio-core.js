@@ -40,15 +40,24 @@ export function initAudioCtx() {
         if (!window._masterGain) {
             window._masterGain = audioCtx.createGain();
 
-            // 🎛️ [v60.SOFT-LIMITER] Compresor/Limitador suave de protección contra Ducking/Clipping de iOS/Apple
+            // 🎛️ [v60.TRANSPARENT-LIMITER] Protección transparente de bus master sin pumping/ducking
             const masterLimiter = audioCtx.createDynamicsCompressor();
-            masterLimiter.threshold.setValueAtTime(-3, audioCtx.currentTime); // Límite suave en -3 dBFS
-            masterLimiter.knee.setValueAtTime(6, audioCtx.currentTime);
-            masterLimiter.ratio.setValueAtTime(12, audioCtx.currentTime);     // Contención firme de picos
-            masterLimiter.attack.setValueAtTime(0.002, audioCtx.currentTime); // Ataque ultra-rápido (2ms)
-            masterLimiter.release.setValueAtTime(0.1, audioCtx.currentTime);  // Retorno fluido
+            masterLimiter.threshold.setValueAtTime(-0.8, audioCtx.currentTime); // Límite transparente en -0.8 dBFS (evita clip intersample)
+            masterLimiter.knee.setValueAtTime(10, audioCtx.currentTime);        // Curva suave natural
+            masterLimiter.ratio.setValueAtTime(3.0, audioCtx.currentTime);      // Pegamento musical suave (en vez de 12:1 aplastante)
+            masterLimiter.attack.setValueAtTime(0.015, audioCtx.currentTime);   // Ataque de 15ms: respeta transitorios de la voz
+            masterLimiter.release.setValueAtTime(0.25, audioCtx.currentTime);   // Retorno progresivo: erradica el efecto bombeo/ahogo
 
             const maxChannels = Math.max(2, audioCtx.destination.maxChannelCount || 2);
+            // [v60.PRO-AUDIO] Forzar a destination a aceptar la capacidad multicanal física del DAC/Interfaz sin downmixing
+            try {
+                audioCtx.destination.channelCount = maxChannels;
+                audioCtx.destination.channelCountMode = 'explicit';
+                audioCtx.destination.channelInterpretation = 'discrete';
+            } catch (destErr) {
+                console.warn('⚠️ [AUDIO-CORE] destination multicanal discreto no soportado directamente:', destErr.message);
+            }
+
             window._channelMerger = audioCtx.createChannelMerger(maxChannels);
             
             // Cadena de ruteo: masterGain -> masterLimiter -> channelMerger -> destination
@@ -167,7 +176,8 @@ export function playStreamChunk(payload) {
     if (!player) {
         const ctx = initAudioCtx();
         const gainNode = ctx.createGain();
-        gainNode.gain.value = 3.5;
+        // [v60.PRO-AUDIO] Ganancia unitaria nominal limpia (1.0). Evita saturación y aplastamiento de previos profesionales (Waves/Focusrite)
+        gainNode.gain.value = 1.0;
         gainNode.connect(window._masterGain || ctx.destination);
 
         player = {
