@@ -365,7 +365,19 @@ export function renderCategoryManagerList(container = null, envState = {}) {
     currentCategories.forEach(cat => {
         const item = document.createElement('div');
         item.className = 'cat-manager-item';
+        item.draggable = true;
+        item.dataset.id = cat.id;
         item.innerHTML = `
+            <div class="cat-item-drag-handle" title="Arrastrar para ordenar">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <circle cx="9" cy="6" r="1.5"></circle>
+                    <circle cx="15" cy="6" r="1.5"></circle>
+                    <circle cx="9" cy="12" r="1.5"></circle>
+                    <circle cx="15" cy="12" r="1.5"></circle>
+                    <circle cx="9" cy="18" r="1.5"></circle>
+                    <circle cx="15" cy="18" r="1.5"></circle>
+                </svg>
+            </div>
             <div class="cat-item-info">
                 <span class="cat-item-color" style="background: ${cat.color}"></span>
                 <span class="cat-item-name">${cat.name}</span>
@@ -406,6 +418,195 @@ export function renderCategoryManagerList(container = null, envState = {}) {
             }
         };
     });
+
+    // Activar interactividad Drag & Drop y Touch dentro del contenedor de categorías
+    setupCategoryReordering(container, envState);
+}
+
+/**
+ * ↕️ Configura la reordenación de categorías mediante arrastrar y soltar (Desktop + Móvil)
+ * - Agarre en toda la superficie de la fila (excepto botones de acción ✏️ y 🗑️)
+ * - Movimiento ultra fluido a 60 FPS mediante algoritmo matemático getDragAfterElement
+ * - Hueco indicador de destino en tiempo real sin oscilaciones ni tartamudeos
+ * - Soporte nativo Desktop (HTML5 Drag & Drop) y Móvil (Touch/PointerEvents)
+ */
+function setupCategoryReordering(container, envState) {
+    let draggedItem = null;
+    let initialIndex = -1;
+
+    function getItems() {
+        return Array.from(container.querySelectorAll('.cat-manager-item'));
+    }
+
+    function emitReorder() {
+        const items = getItems();
+        const orderedIds = items.map(el => el.dataset.id).filter(Boolean);
+        if (orderedIds.length === 0) return;
+
+        const usernameInput = document.getElementById('usernameInput');
+        const pinInput = document.getElementById('pinInput');
+        const authUsername = window.currentUsername || (usernameInput ? usernameInput.value.trim() : '');
+        const authPin = window.currentRoomPin || (pinInput ? pinInput.value.trim() : '');
+        const safeEmit = envState.safeEmit || window.safeEmit;
+
+        if (safeEmit) {
+            safeEmit('reorder-categories', { orderedIds, authUsername, authPin });
+        }
+    }
+
+    /**
+     * Calcula con precisión milimétrica el elemento inmediatamente posterior al cursor
+     * comparando el eje Y contra los centros de todos los elementos no arrastrados
+     */
+    function getDragAfterElement(y) {
+        const draggableElements = Array.from(container.querySelectorAll('.cat-manager-item:not(.is-dragging)'));
+        return draggableElements.reduce((closest, child) => {
+            const box = child.getBoundingClientRect();
+            const offset = y - box.top - box.height / 2;
+            if (offset < 0 && offset > closest.offset) {
+                return { offset: offset, element: child };
+            } else {
+                return closest;
+            }
+        }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    // --- 1. DESKTOP: HTML5 DRAG & DROP NATIVO ---
+    container.ondragstart = (e) => {
+        const item = e.target.closest('.cat-manager-item');
+        if (!item) return;
+
+        // Si el usuario hace click en los botones de editar o borrar, o en la fila de edición inline, cancelar arrastre
+        if (e.target.closest('.cat-item-actions') || e.target.closest('.cat-edit-row')) {
+            e.preventDefault();
+            return;
+        }
+
+        draggedItem = item;
+        initialIndex = getItems().indexOf(item);
+
+        // El setTimeout permite al navegador capturar la imagen fantasma limpia antes de activar el estilo is-dragging
+        setTimeout(() => {
+            if (draggedItem) draggedItem.classList.add('is-dragging');
+        }, 0);
+
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', item.dataset.id || '');
+        }
+    };
+
+    container.ondragover = (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        if (!draggedItem) return;
+
+        const afterElement = getDragAfterElement(e.clientY);
+        if (afterElement == null) {
+            if (container.lastElementChild !== draggedItem) {
+                container.appendChild(draggedItem);
+            }
+        } else {
+            if (afterElement !== draggedItem && afterElement.previousElementSibling !== draggedItem) {
+                container.insertBefore(draggedItem, afterElement);
+            }
+        }
+    };
+
+    container.ondragend = () => {
+        if (draggedItem) {
+            draggedItem.classList.remove('is-dragging');
+            const finalIndex = getItems().indexOf(draggedItem);
+            if (initialIndex !== -1 && finalIndex !== initialIndex) {
+                emitReorder();
+            }
+        }
+        draggedItem = null;
+        initialIndex = -1;
+    };
+
+    // --- 2. MÓVIL / TABLETS: POINTER & TOUCH EVENTS FLUIDOS ---
+    let activePointerId = null;
+    let touchStartY = 0;
+    let touchStartX = 0;
+    let isTouchDragging = false;
+
+    container.onpointerdown = (e) => {
+        if (e.pointerType === 'mouse') return; // En escritorio con ratón dejamos trabajar al drag nativo
+        if (e.target.closest('.cat-item-actions') || e.target.closest('.cat-edit-row')) return;
+
+        const item = e.target.closest('.cat-manager-item');
+        if (!item) return;
+
+        draggedItem = item;
+        initialIndex = getItems().indexOf(item);
+        activePointerId = e.pointerId;
+        touchStartY = e.clientY;
+        touchStartX = e.clientX;
+        isTouchDragging = false;
+    };
+
+    const handlePointerMove = (e) => {
+        if (!draggedItem || e.pointerId !== activePointerId) return;
+
+        const distY = Math.abs(e.clientY - touchStartY);
+        const distX = Math.abs(e.clientX - touchStartX);
+
+        // Umbral de 6px para diferenciar tap limpio de arrastre intencionado
+        if (!isTouchDragging && distY > 6 && distY > distX) {
+            isTouchDragging = true;
+            draggedItem.classList.add('is-dragging');
+            try { container.setPointerCapture(activePointerId); } catch (_) {}
+        }
+
+        if (isTouchDragging) {
+            e.preventDefault();
+            const afterElement = getDragAfterElement(e.clientY);
+            if (afterElement == null) {
+                if (container.lastElementChild !== draggedItem) {
+                    container.appendChild(draggedItem);
+                }
+            } else {
+                if (afterElement !== draggedItem && afterElement.previousElementSibling !== draggedItem) {
+                    container.insertBefore(draggedItem, afterElement);
+                }
+            }
+        }
+    };
+
+    const handlePointerUp = (e) => {
+        if (!draggedItem || e.pointerId !== activePointerId) return;
+
+        try { container.releasePointerCapture(activePointerId); } catch (_) {}
+
+        if (isTouchDragging) {
+            draggedItem.classList.remove('is-dragging');
+            const finalIndex = getItems().indexOf(draggedItem);
+            if (initialIndex !== -1 && finalIndex !== initialIndex) {
+                emitReorder();
+            }
+        }
+
+        draggedItem = null;
+        activePointerId = null;
+        initialIndex = -1;
+        isTouchDragging = false;
+    };
+
+    if (container._categoryPointerMoveHandler) {
+        window.removeEventListener('pointermove', container._categoryPointerMoveHandler);
+    }
+    if (container._categoryPointerUpHandler) {
+        window.removeEventListener('pointerup', container._categoryPointerUpHandler);
+        window.removeEventListener('pointercancel', container._categoryPointerUpHandler);
+    }
+
+    container._categoryPointerMoveHandler = handlePointerMove;
+    container._categoryPointerUpHandler = handlePointerUp;
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
 }
 
 export function openEditCategoryInline(itemElement, cat, envState = {}) {

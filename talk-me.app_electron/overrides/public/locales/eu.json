@@ -3,7 +3,7 @@
     "subtitle": "Komunikazio seguru, adimentsu eta lokala.",
     "placeholder_name": "Izena",
     "placeholder_pin": "Gela PINa",
-    "create_room_pin": "Sortu Gela PINa (Hutsik = Librea)",
+    "create_room_pin": "Sortu PINa (Hutsik = Librea)",
     "btn_start": "Hitz egin!",
     "footer": "Jarraituz gero, gure baldintzak onartzen dituzu:",
     "terms_btn": "Zerbitzu-baldintzak",
@@ -147,7 +147,7 @@
     "user_left": "txata utzi du",
     "welcome_ready": "Ongi etorri %user%! Txata prest dago.",
     "new_message_alert": "✉️ %user%(r)en mezu berria %category%(e)n",
-    "status_trigger_out": "⚡ Trigger OUT exekutatua: \"{name}\" | Mota: {type} | Ordua: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Sistemaren itzulpena desgaituta"
   },
   "sidebar": {

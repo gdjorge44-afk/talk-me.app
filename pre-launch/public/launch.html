@@ -1043,6 +1043,11 @@
                 data-i18n-placeholder="placeholder_company">
             <input type="email" id="reg-email" placeholder="Correo Electrónico"
                 data-i18n-placeholder="placeholder_email">
+            <!-- Fila OTP: Botón Enviar Código (Izquierda) + Código Verificación (Derecha) -->
+            <div class="otp-verify-row">
+                <button type="button" id="btn-send-otp" class="btn-send-otp-ignition" onclick="sendVerificationCode()" data-i18n="btn_send_code">Enviar código</button>
+                <input type="text" id="reg-otp" inputmode="numeric" maxlength="6" placeholder="Código (6 dígitos)" data-i18n-placeholder="placeholder_reg_otp">
+            </div>
             <input type="password" id="reg-pass" placeholder="Contraseña de Acceso"
                 data-i18n-placeholder="placeholder_reg_password">
 

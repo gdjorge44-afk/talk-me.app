@@ -3,7 +3,7 @@
     "subtitle": "Secure, intelligent, and sovereign communication.",
     "placeholder_name": "Name",
     "placeholder_pin": "Room PIN",
-    "create_room_pin": "Create Room PIN (Blank = Free)",
+    "create_room_pin": "Create PIN (Blank = Free)",
     "btn_start": "Talk!",
     "footer": "By continuing you accept our",
     "terms_btn": "Terms of Service",
@@ -145,7 +145,7 @@
     "user_left": "has left the chat",
     "welcome_ready": "Welcome %user%! The chat is ready.",
     "new_message_alert": "✉️ New message from %user% in %category%",
-    "status_trigger_out": "⚡ Trigger OUT executed: \"{name}\" | Type: {type} | Time: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "System translation disabled"
   },
   "sidebar": {

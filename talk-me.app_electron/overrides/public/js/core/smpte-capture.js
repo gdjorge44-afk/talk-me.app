@@ -118,6 +118,11 @@ class SMPTECapture {
                             window.AudioStateManager.set('smpteClipping', peak > 0.95);
                         }
                     } else if (type === 'timecode') {
+                        // [v60.Elite] Actualización instantánea en la cabecera del chat
+                        if (typeof window.updateChatHeaderTimecode === 'function') {
+                            window.updateChatHeaderTimecode(event.data);
+                        }
+
                         // [v60.Elite] ENVÍO ATÓMICO DE METADATOS
                         if (this.socket) {
                             this.socket.emit('smpte-sync', {
@@ -126,7 +131,10 @@ class SMPTECapture {
                                 minutes: minutes,
                                 seconds: seconds,
                                 frames: frames,
-                                peak: this.lastPeak || 0,
+                                fps: event.data.fps || 25,
+                                isDropFrame: !!event.data.isDropFrame,
+                                level: event.data.level || 'optimal',
+                                peak: this.lastPeak || event.data.peak || 0,
                                 quality: quality || 1.0,
                                 channel: this.currentChannelIndex || 0,
                                 timestamp: Date.now() // Sello para compensación NTP

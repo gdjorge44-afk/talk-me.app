@@ -335,31 +335,33 @@ class SocketHandlers {
             }
         }
 
-        // [v60.ELITE] Sincronización de UI con Retardo de Seguridad
-        setTimeout(() => {
-            const pinContainer = document.getElementById('pinInputContainer');
-            const pinInput = document.getElementById('pinInput');
+        // [v60.ELITE] Sincronización de UI inmediata y estabilizada (anti-parpadeo)
+        this._syncLoginPinUI(isVacant);
+        if (typeof window.updateLoginMasterButton === 'function') window.updateLoginMasterButton();
+    }
 
-            // Mostrar PIN si es Host anfitrión candidato a Master O si la sala tiene PIN general
-            const shouldShowPin = window.isMasterCandidate || window.hasRoomPin;
+    _syncLoginPinUI(isVacant) {
+        if (window.currentUsername) return; // Si ya inició sesión, no modificar login UI
+        const pinContainer = document.getElementById('pinInputContainer');
+        const pinInput = document.getElementById('pinInput');
+        const shouldShowPin = Boolean(window.isMasterCandidate || window.hasRoomPin);
 
-            if (pinContainer) {
-                pinContainer.style.display = shouldShowPin ? 'flex' : 'none';
+        if (pinContainer) {
+            pinContainer.style.display = shouldShowPin ? 'flex' : 'none';
+        }
 
-                // Ajustar placeholder según el rol
-                if (pinInput) {
-                    window.isRoomVacant = isVacant;
-                    if (window.isMasterCandidate) {
-                        pinInput.placeholder = isVacant ?
-                            (window.localesData?.login?.create_room_pin || 'Crear PIN de Sala (En blanco = Libre)') :
-                            (window.localesData?.login?.master_recovery_pin || 'PIN de Recuperación Master');
-                    } else if (window.hasRoomPin) {
-                        pinInput.placeholder = window.localesData?.interface?.room_pin || 'PIN de Sala';
-                    }
-                }
+        if (pinInput) {
+            window.isRoomVacant = Boolean(isVacant);
+            let targetPlaceholder = window.localesData?.interface?.room_pin || 'PIN de Sala';
+            if (window.isMasterCandidate) {
+                targetPlaceholder = isVacant ?
+                    (window.localesData?.login?.create_room_pin || 'Crear PIN (En Blanco = Libre)') :
+                    (window.localesData?.login?.master_recovery_pin || 'PIN/Contraseña');
             }
-            if (typeof window.updateLoginMasterButton === 'function') window.updateLoginMasterButton();
-        }, 50);
+            if (pinInput.placeholder !== targetPlaceholder) {
+                pinInput.placeholder = targetPlaceholder;
+            }
+        }
     }
 
     _onJoinSuccess(data) {
@@ -383,9 +385,18 @@ class SocketHandlers {
 
         const userModal = this.dom.get('modals', 'user');
         if (userModal) userModal.classList.add('hidden');
+        document.body.classList.add('user-logged-in');
 
         const globalLangSwitcher = this.dom.get('controls', 'langSwitcher');
         if (globalLangSwitcher) globalLangSwitcher.classList.add('hidden');
+
+        // [v60.Mobile] En dispositivos móviles / pantallas verticales, colapsar el menú lateral
+        // para dar paso directo al chat, al botón PTT y que los avisos/toasts de bienvenida se vean de inmediato
+        const isMobileVertical = (window.innerWidth <= 768) || (window.matchMedia && window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches);
+        const mainContainer = document.getElementById('mainContainer') || (this.dom && this.dom.get('ui', 'container'));
+        if (mainContainer && isMobileVertical) {
+            mainContainer.classList.add('panel-collapsed');
+        }
 
         // [v59.42] SINCRONIZACIÓN DE AUTORIDAD
         if (data.categoryIds && data.categoryIds.length > 0) {
@@ -891,6 +902,14 @@ class SocketHandlers {
             window.fireTriggers(data.text, data._msgId);
         }
 
+        // [v60] Título reactivo en la cabecera del chat si el mensaje es de TimeCode (SMPTE)
+        if (data.isAutomated && (data.triggerType === 'smpte' || data.user === 'TimeCode' || (data.triggerValue && data.triggerValue.match(/\d{2}:\d{2}:\d{2}/)))) {
+            const rawTitle = data.triggerName || data.text || '';
+            if (typeof window.updateChatHeaderTriggerTitle === 'function') {
+                window.updateChatHeaderTriggerTitle(rawTitle);
+            }
+        }
+
         // [v60.Elite] Verificación de Activación Local: Respetar estado OFF del usuario
         if (data.isAutomated && data.triggerId) {
             const localTriggers = JSON.parse(localStorage.getItem('talkme_triggers_enabled') || '{}');
@@ -1273,7 +1292,7 @@ class SocketHandlers {
             const typeStr = (data.triggerType || 'OUT').toUpperCase();
 
             // Localización universal para los 24 idiomas
-            const template = window.localesData?.chat?.status_trigger_out || '⚡ Trigger OUT ejecutado: "{name}" | Tipo: {type} | Hora: {time}';
+            const template = window.localesData?.chat?.status_trigger_out || 'Trigger OUT: "{name}" | Tipo: {type}';
             const msg = template
                 .replace('{name}', data.triggerName)
                 .replace('{type}', typeStr)
@@ -1682,25 +1701,7 @@ class SocketHandlers {
         window.maxCategories = data.maxCategories || 25;
         window.hasRoomPin = !!data.hasRoomPin; // Guardar estado global
 
-        const pinContainer = document.getElementById('pinInputContainer');
-        const pinInput = document.getElementById('pinInput');
-        if (pinContainer && !window.currentUsername) {
-            // El campo PIN se muestra si soy candidato a Master O si la sala tiene PIN
-            const shouldShowPin = window.isMasterCandidate || window.hasRoomPin;
-            pinContainer.style.display = shouldShowPin ? 'flex' : 'none';
-
-            if (pinInput) {
-                const isVacant = !data.masterId; // Aproximación si no hay masterId
-                window.isRoomVacant = isVacant;
-                if (window.isMasterCandidate) {
-                    pinInput.placeholder = isVacant ?
-                        (window.localesData?.login?.create_room_pin || 'Crear PIN de Sala (En blanco = Libre)') :
-                        (window.localesData?.login?.master_recovery_pin || 'PIN de Recuperación Master');
-                } else if (window.hasRoomPin) {
-                    pinInput.placeholder = window.localesData?.interface?.room_pin || 'PIN de Sala';
-                }
-            }
-        }
+        this._syncLoginPinUI(!data.masterId);
 
         if (typeof window.updateCategorySelect === 'function') window.updateCategorySelect();
         if (typeof window.updateLoginMasterButton === 'function') window.updateLoginMasterButton();
@@ -1750,41 +1751,62 @@ class SocketHandlers {
         this.socket.on('trigger-fire', (data) => this._onTriggerFire(data));
         this.socket.on('trigger-deleted', (data) => this._onTriggerDeleted(data));
 
-        // [v60.Elite] Sincronización Global de Reloj SMPTE/LTC (Blindaje Murphy #14: Filtrado de canal y coherencia con Flywheel)
+        // [v60.Elite] Sincronización Global de Reloj SMPTE/LTC (Blindaje Murphy #14: Filtrado de canal si captura local, o despliegue global a todos los usuarios)
         this.socket.on('smpte-update', (data) => {
             if (!data) return;
+            const isLocalCapturing = window.smpteCapture && window.smpteCapture.isActive;
             const currentChan = window.smpteCapture ? window.smpteCapture.currentChannelIndex : 0;
-            if (typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
+            if (isLocalCapturing && typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
+
+            // [v60] Actualización instantánea en la cabecera del chat
+            if (typeof window.updateChatHeaderTimecode === 'function') {
+                window.updateChatHeaderTimecode(data);
+            }
 
             if (!this.triggersModule) {
                 const clock = document.getElementById('smpteClockDisplay');
                 if (clock && data.timecode) clock.innerText = data.timecode;
             }
 
+            const monitor = document.getElementById('smpteMonitor');
             const dot = document.getElementById('smpteSignalDot');
+            if (monitor) {
+                monitor.classList.add('active');
+                if (data.level) {
+                    monitor.classList.remove('level-optimal', 'level-low', 'level-clip');
+                    monitor.classList.add(`level-${data.level}`);
+                }
+            }
             if (dot) {
-                dot.style.background = '#00ff00';
-                dot.style.boxShadow = '0 0 10px #00ff00';
+                dot.classList.add('active');
                 clearTimeout(window._smpteDotTimeout);
                 window._smpteDotTimeout = setTimeout(() => {
-                    dot.style.background = '#333';
-                    dot.style.boxShadow = 'none';
-                }, 500);
+                    dot.classList.remove('active');
+                    if (monitor) monitor.classList.remove('active', 'level-optimal', 'level-low', 'level-clip');
+                }, 750);
             }
         });
 
         this.socket.on('smpte-signal-status', (data) => {
             if (!data) return;
+            const isLocalCapturing = window.smpteCapture && window.smpteCapture.isActive;
             const currentChan = window.smpteCapture ? window.smpteCapture.currentChannelIndex : 0;
-            if (typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
+            if (isLocalCapturing && typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
+
+            if (!data.active && typeof window.updateChatHeaderTimecode === 'function') {
+                window.updateChatHeaderTimecode({ timecode: '--:--:--:--', active: false });
+            }
 
             const dot = document.getElementById('smpteSignalDot');
+            const monitor = document.getElementById('smpteMonitor');
             if (dot) {
+                dot.classList.toggle('active', !!data.active);
+            }
+            if (monitor) {
                 if (data.active) {
-                    dot.classList.add('active');
+                    monitor.classList.add('active');
                 } else {
-                    dot.classList.remove('active');
-                    dot.style.background = '#333';
+                    monitor.classList.remove('active', 'level-optimal', 'level-low', 'level-clip');
                 }
             }
         });

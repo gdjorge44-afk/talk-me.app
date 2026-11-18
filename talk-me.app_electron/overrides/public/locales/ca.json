@@ -3,7 +3,7 @@
     "subtitle": "Comunicació segura, intel·ligent i sobirana.",
     "placeholder_name": "Nom",
     "placeholder_pin": "PIN de la Sala",
-    "create_room_pin": "Crear PIN de la Sala (Buid = Lliure)",
+    "create_room_pin": "Crear PIN (Buid = Lliure)",
     "btn_start": "Parlar!",
     "footer": "En continuar accepteu els nostres",
     "terms_btn": "Termes del Servei",
@@ -147,7 +147,7 @@
     "user_left": "ha sortit del xat",
     "welcome_ready": "Benvingut %user%! El xat està a punt.",
     "new_message_alert": "✉️ Nou missatge de %user% a %category%",
-    "status_trigger_out": "⚡ Trigger OUT executat: \"{name}\" | Tipus: {type} | Hora: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Traducció del sistema desactivada"
   },
   "sidebar": {

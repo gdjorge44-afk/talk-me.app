@@ -1,5 +1,11 @@
 const translations = {
     "es": {
+        "btn_send_code": "Enviar código",
+        "otp_resend": "Reenviar",
+        "otp_sent": "¡Código enviado! (5 min)",
+        "placeholder_reg_otp": "Código (6 dígitos)",
+        "otp_invalid_email": "Introduce un correo válido",
+        "otp_code_required": "Por favor, introduce el código de verificación",
         "trial_welcome_title": "¡Bienvenido a bordo de Talk-me!",
         "trial_welcome_badge": "{days} DÍAS DE ACCESO TOTAL",
         "trial_welcome_body": "¡Tu cuenta ya está activa! Para celebrarlo, te regalamos {days} días para que pruebes, experimentes y disfrutes de la potencia de la plataforma sin restricciones. ¡Despegamos!",
@@ -250,6 +256,12 @@ const translations = {
         "log_stripe_confirmed": "✅ ¡Pago confirmado por Stripe! Procesando activación..."
     },
     "en": {
+        "btn_send_code": "Send code",
+        "otp_resend": "Resend",
+        "otp_sent": "Code sent! (5 min)",
+        "placeholder_reg_otp": "Code (6 digits)",
+        "otp_invalid_email": "Enter a valid email",
+        "otp_code_required": "Please enter verification code",
         "trial_welcome_title": "Welcome aboard Talk-me!",
         "trial_welcome_badge": "{days} DAYS FULL ACCESS",
         "trial_welcome_body": "Your account is now active! To celebrate, we are giving you {days} days to try, experiment, and enjoy the platform's full power without restrictions. Ready for liftoff!",
@@ -500,6 +512,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Payment confirmed by Stripe! Processing activation..."
     },
     "eu": {
+        "btn_send_code": "Bidali kodea",
+        "otp_resend": "Berriz bidali",
+        "otp_sent": "Kodea bidalita! (5 min)",
+        "placeholder_reg_otp": "Kodea (6 digitu)",
+        "otp_invalid_email": "Sartu baliozko posta",
+        "otp_code_required": "Mesedez, sartu egiaztatze-kodea",
         "trial_welcome_title": "Ongi etorri Talk-me-ra!",
         "trial_welcome_badge": "{days} EGUNEKO SARBIDE OSOA",
         "trial_welcome_body": "Zure kontua aktibatuta dago! Ospatzeko, {days} egun oparitzen dizkizugu plataformaren boterea mugarik gabe probatu eta gozatu dezazun. Bagoaz!",
@@ -733,6 +751,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripek ordainketa baieztatu du! Aktibazioa prozesatzen..."
     },
     "de": {
+        "btn_send_code": "Code senden",
+        "otp_resend": "Erneut senden",
+        "otp_sent": "Code gesendet! (5 Min.)",
+        "placeholder_reg_otp": "Code (6 Ziffern)",
+        "otp_invalid_email": "Gültige E-Mail eingeben",
+        "otp_code_required": "Bitte Bestätigungscode eingeben",
         "trial_welcome_title": "Willkommen an Bord von Talk-me!",
         "trial_welcome_badge": "{days} TAGE VOLLER ZUGRIFF",
         "trial_welcome_body": "Ihr Konto ist jetzt aktiv! Zur Feier schenken wir Ihnen {days} Tage, um die volle Leistungsfähigkeit der Plattform uneingeschränkt zu testen. Bereit zum Abheben!",
@@ -954,6 +978,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Zahlung von Stripe bestätigt! Aktivierung wird verarbeitet..."
     },
     "ar": {
+        "btn_send_code": "إرسال الرمز",
+        "otp_resend": "إعادة إرسال",
+        "otp_sent": "تم إرسال الرمز! (5 دقائق)",
+        "placeholder_reg_otp": "رمز (6 أرقام)",
+        "otp_invalid_email": "أدخل بريداً صالحاً",
+        "otp_code_required": "يرجى إدخال رمز التحقق",
         "trial_welcome_title": "مرحبًا بك على متن Talk-me!",
         "trial_welcome_badge": "{days} يومًا من الوصول الكامل",
         "trial_welcome_body": "حسابك نشط الآن! للاحتفال، نهديك {days} يومًا لتجربة واستكشاف قوة المنصة دون أي قيود. مستعدون للانطلاق!",
@@ -1175,6 +1205,12 @@ const translations = {
         "log_stripe_confirmed": "✅ تم تأكيد الدفع بواسطة Stripe! جاري معالجة التفعيل..."
     },
     "ca": {
+        "btn_send_code": "Enviar codi",
+        "otp_resend": "Reenviar",
+        "otp_sent": "Codi enviat! (5 min)",
+        "placeholder_reg_otp": "Codi (6 dígits)",
+        "otp_invalid_email": "Introdueix un correu vàlid",
+        "otp_code_required": "Introdueix el codi de verificació",
         "trial_welcome_title": "Benvingut a bord de Talk-me!",
         "trial_welcome_badge": "{days} DIES D'ACCÉS TOTAL",
         "trial_welcome_body": "El teu compte ja està actiu! Per celebrar-ho, et regalem {days} dies perquè provis, experimentis i gaudeixis de tota la potència de la plataforma sense restriccions. Enlairem!",
@@ -1396,6 +1432,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagament confirmat per Stripe! Processant activació..."
     },
     "zh": {
+        "btn_send_code": "发送验证码",
+        "otp_resend": "重新发送",
+        "otp_sent": "验证码已发送! (5分钟)",
+        "placeholder_reg_otp": "验证码 (6位)",
+        "otp_invalid_email": "请输入有效邮箱",
+        "otp_code_required": "请输入验证码",
         "trial_welcome_title": "欢迎加入 Talk-me！",
         "trial_welcome_badge": "{days} 天完全访问权限",
         "trial_welcome_body": "您的账户现已激活！为了庆祝，我们赠送您 {days} 天无限制体验和享受平台强大功能。准备启航！",
@@ -1617,6 +1659,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripe 已确认付款！正在处理激活..."
     },
     "ko": {
+        "btn_send_code": "코드 전송",
+        "otp_resend": "재전송",
+        "otp_sent": "코드 전송됨! (5분)",
+        "placeholder_reg_otp": "인증 코드 (6자리)",
+        "otp_invalid_email": "유효한 이메일 입력",
+        "otp_code_required": "인증 코드를 입력해주세요",
         "trial_welcome_title": "Talk-me에 오신 것을 환영합니다!",
         "trial_welcome_badge": "{days}일 전체 액세스",
         "trial_welcome_body": "계정이 활성화되었습니다! 이를 기념하여 제한 없이 플랫폼의 모든 기능을 경험할 수 있도록 {days}일을 선물로 드립니다. 이륙 준비 완료!",
@@ -1838,6 +1886,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripe 결제 확인 완료! 활성화를 처리 중입니다..."
     },
     "eo": {
+        "btn_send_code": "Sendi kodon",
+        "otp_resend": "Resendi",
+        "otp_sent": "Kodo sendita! (5 min)",
+        "placeholder_reg_otp": "Kodo (6 ciferoj)",
+        "otp_invalid_email": "Enigu validan retpoŝton",
+        "otp_code_required": "Bonvolu enigi konfirman kodon",
         "trial_welcome_title": "Bonvenon surŝipe de Talk-me!",
         "trial_welcome_badge": "{days} TAGOJ DA TUTA ALIRO",
         "trial_welcome_body": "Via konto nun estas aktiva! Por festi, ni donacas al vi {days} tagojn por provi, sperti kaj ĝui la potencon de la platformo sen limigoj. Ni ekflugas!",
@@ -2059,6 +2113,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Pago konfirmita de Stripe! Prilaborante aktivigon..."
     },
     "fa": {
+        "btn_send_code": "ارسال کد",
+        "otp_resend": "ارسال مجدد",
+        "otp_sent": "کد ارسال شد! (۵ دقیقه)",
+        "placeholder_reg_otp": "کد (۶ رقم)",
+        "otp_invalid_email": "یک ایمیل معتبر وارد کنید",
+        "otp_code_required": "لطفاً کد تایید را وارد کنید",
         "trial_welcome_title": "به Talk-me خوش آمدید!",
         "trial_welcome_badge": "{days} روز دسترسی کامل",
         "trial_welcome_body": "حساب شما فعال شد! برای جشن گرفتن، ما {days} روز به شما هدیه می‌دهیم تا از قدرت کامل پلتفرم بدون محدودیت لذت ببرید. آماده پرواز!",
@@ -2280,6 +2340,12 @@ const translations = {
         "log_stripe_confirmed": "✅ پرداخت توسط Stripe تأیید شد! در حال پردازش فعال‌سازی..."
     },
     "fr": {
+        "btn_send_code": "Envoyer code",
+        "otp_resend": "Renvoyer",
+        "otp_sent": "Code envoyé ! (5 min)",
+        "placeholder_reg_otp": "Code (6 chiffres)",
+        "otp_invalid_email": "Entrez un e-mail valide",
+        "otp_code_required": "Veuillez saisir le code de vérification",
         "trial_welcome_title": "Bienvenue à bord de Talk-me !",
         "trial_welcome_badge": "{days} JOURS D'ACCÈS TOTAL",
         "trial_welcome_body": "Votre compte est actif ! Pour célébrer cela, nous vous offrons {days} jours pour essayer, expérimenter et profiter de la puissance de la plateforme sans restriction. Décollage immédiat !",
@@ -2501,6 +2567,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Paiement confirmé par Stripe ! Activation en cours..."
     },
     "gl": {
+        "btn_send_code": "Enviar código",
+        "otp_resend": "Reenviar",
+        "otp_sent": "Código enviado! (5 min)",
+        "placeholder_reg_otp": "Código (6 díxitos)",
+        "otp_invalid_email": "Introduce un correo válido",
+        "otp_code_required": "Por favor, introduce o código de verificación",
         "trial_welcome_title": "Benvido a bordo de Talk-me!",
         "trial_welcome_badge": "{days} DÍAS DE ACCESO TOTAL",
         "trial_welcome_body": "A túa conta xa está activa! Para celebralo, regalámosche {days} días para que probes, experimentes e desfrutes da potencia da plataforma sen restricións. Despegamos!",
@@ -2722,6 +2794,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagamento confirmado por Stripe! Procesando activación..."
     },
     "nl": {
+        "btn_send_code": "Code versturen",
+        "otp_resend": "Opnieuw",
+        "otp_sent": "Code verzonden! (5 min)",
+        "placeholder_reg_otp": "Code (6 cijfers)",
+        "otp_invalid_email": "Voer geldig e-mailadres in",
+        "otp_code_required": "Voer verificatiecode in",
         "trial_welcome_title": "Welkom aan boord van Talk-me!",
         "trial_welcome_badge": "{days} DAGEN VOLLEDIGE TOEGANG",
         "trial_welcome_body": "Uw account is nu actief! Om dit te vieren, geven we u {days} dagen om de kracht van het platform zonder beperkingen uit te proberen en te ervaren. Klaar voor vertrek!",
@@ -2943,6 +3021,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Betaling bevestigd door Stripe! Activering verwerken..."
     },
     "it": {
+        "btn_send_code": "Invia codice",
+        "otp_resend": "Reinvia",
+        "otp_sent": "Codice inviato! (5 min)",
+        "placeholder_reg_otp": "Codice (6 cifre)",
+        "otp_invalid_email": "Inserisci una email valida",
+        "otp_code_required": "Inserisci il codice di verifica",
         "trial_welcome_title": "Benvenuto a bordo di Talk-me!",
         "trial_welcome_badge": "{days} GIORNI DI ACCESSO COMPLETO",
         "trial_welcome_body": "Il tuo account è attivo! Per festeggiare, ti regaliamo {days} giorni per provare, sperimentare e goderti la potenza della piattaforma senza restrizioni. Pronti al decollo!",
@@ -3164,6 +3248,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagamento confermato da Stripe! Elaborazione attivazione..."
     },
     "ja": {
+        "btn_send_code": "コードを送信",
+        "otp_resend": "再送信",
+        "otp_sent": "送信完了! (5分)",
+        "placeholder_reg_otp": "確認コード (6桁)",
+        "otp_invalid_email": "有効なメールを入力",
+        "otp_code_required": "確認コードを入力してください",
         "trial_welcome_title": "Talk-me へようこそ！",
         "trial_welcome_badge": "{days} 日間フルアクセス",
         "trial_welcome_body": "アカウントが有効化されました！これを祝して、制限なしでプラットフォームの機能を体験していただけるよう {days} 日間をプレゼントします。テイクオフ！",
@@ -3385,6 +3475,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripe で支払いが確認されました！有効化を処理しています..."
     },
     "kk": {
+        "btn_send_code": "Код жіберу",
+        "otp_resend": "Қайта жіберу",
+        "otp_sent": "Код жіберілді! (5 мин)",
+        "placeholder_reg_otp": "Код (6 таңба)",
+        "otp_invalid_email": "Жарамды поштаны енгізіңіз",
+        "otp_code_required": "Растау кодын енгізіңіз",
         "trial_welcome_title": "Talk-me кемесіне қош келдіңіз!",
         "trial_welcome_badge": "{days} КҮН ТОЛЫҚ ҚОЛЖЕТІМДІЛІК",
         "trial_welcome_body": "Тіркелгіңіз белсенді! Мұны тойлау үшін біз сізге платформаның мүмкіндіктерін шектеусіз пайдалануға {days} күн сыйлаймыз. Ұшуға дайынбыз!",
@@ -3606,6 +3702,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Төлемді Stripe растады! Белсендіру өңделуде..."
     },
     "pl": {
+        "btn_send_code": "Wyślij kod",
+        "otp_resend": "Wyślij ponownie",
+        "otp_sent": "Kod wysłany! (5 min)",
+        "placeholder_reg_otp": "Kod (6 cyfr)",
+        "otp_invalid_email": "Wpisz poprawny e-mail",
+        "otp_code_required": "Wprowadź kod weryfikacyjny",
         "trial_welcome_title": "Witamy na pokładzie Talk-me!",
         "trial_welcome_badge": "{days} DNI PEŁNEGO DOSTĘPU",
         "trial_welcome_body": "Twoje konto jest aktywne! Z tej okazji dajemy Ci {days} dni na przetestowanie i korzystanie z pełni możliwości platformy bez żadnych ograniczeń. Startujemy!",
@@ -3827,6 +3929,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Płatność potwierdzona przez Stripe! Przetwarzanie aktywacji..."
     },
     "pt": {
+        "btn_send_code": "Enviar código",
+        "otp_resend": "Reenviar",
+        "otp_sent": "Código enviado! (5 min)",
+        "placeholder_reg_otp": "Código (6 dígitos)",
+        "otp_invalid_email": "Insira um e-mail válido",
+        "otp_code_required": "Por favor, insira o código de verificação",
         "trial_welcome_title": "Bem-vindo a bordo do Talk-me!",
         "trial_welcome_badge": "{days} DIAS DE ACESSO TOTAL",
         "trial_welcome_body": "Sua conta está ativa! Para comemorar, oferecemos {days} dias para você testar, experimentar e aproveitar a potência da plataforma sem restrições. Decolagem!",
@@ -4048,6 +4156,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagamento confirmado pela Stripe! Processando ativação..."
     },
     "ru": {
+        "btn_send_code": "Отправить код",
+        "otp_resend": "Повторить",
+        "otp_sent": "Код отправлен! (5 мин)",
+        "placeholder_reg_otp": "Код (6 цифр)",
+        "otp_invalid_email": "Введите корректный email",
+        "otp_code_required": "Пожалуйста, введите код подтверждения",
         "trial_welcome_title": "Добро пожаловать на борт Talk-me!",
         "trial_welcome_badge": "{days} ДНЕЙ ПОЛНОГО ДОСТУПА",
         "trial_welcome_body": "Ваш аккаунт активирован! В честь этого мы дарим вам {days} дней, чтобы протестировать и оценить мощь платформы без ограничений. На взлёт!",
@@ -4269,6 +4383,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Оплата подтверждена Stripe! Обработка активации..."
     },
     "sv": {
+        "btn_send_code": "Skicka kod",
+        "otp_resend": "Skicka igen",
+        "otp_sent": "Kod skickad! (5 min)",
+        "placeholder_reg_otp": "Kod (6 siffror)",
+        "otp_invalid_email": "Ange en giltig e-post",
+        "otp_code_required": "Vänligen ange verifieringskod",
         "trial_welcome_title": "Välkommen ombord på Talk-me!",
         "trial_welcome_badge": "{days} DAGAR FULL ÅTKOMST",
         "trial_welcome_body": "Ditt konto är aktivt! För att fira ger vi dig {days} dagar att testa, experimentera och njuta av plattformens fulla kraft utan begränsningar. Nu lyfter vi!",
@@ -4490,6 +4610,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Betalning bekräftad av Stripe! Bearbetar aktivering..."
     },
     "tr": {
+        "btn_send_code": "Kodu gönder",
+        "otp_resend": "Tekrar gönder",
+        "otp_sent": "Kod gönderildi! (5 dk)",
+        "placeholder_reg_otp": "Kod (6 haneli)",
+        "otp_invalid_email": "Geçerli bir e-posta girin",
+        "otp_code_required": "Lütfen doğrulama kodunu girin",
         "trial_welcome_title": "Talk-me'ye hoş geldiniz!",
         "trial_welcome_badge": "{days} GÜN TAM ERİŞİM",
         "trial_welcome_body": "Hesabınız etkinleştirildi! Bunu kutlamak için platformun gücünü kısıtlama olmadan deneyip keyfini çıkarmanız adına size {days} gün hediye ediyoruz. Kalkışa hazırız!",
@@ -4711,6 +4837,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Ödeme Stripe tarafından onaylandı! Etkinleştirme işleniyor..."
     },
     "uk": {
+        "btn_send_code": "Надіслати код",
+        "otp_resend": "Повторити",
+        "otp_sent": "Код надіслано! (5 хв)",
+        "placeholder_reg_otp": "Код (6 цифр)",
+        "otp_invalid_email": "Введіть коректний email",
+        "otp_code_required": "Будь ласка, введіть код підтвердження",
         "trial_welcome_title": "Ласкаво просимо на борт Talk-me!",
         "trial_welcome_badge": "{days} ДНІВ ПОВНОГО ДОСТУПУ",
         "trial_welcome_body": "Ваш обліковий запис активовано! Щоб відсвяткувати, ми даруємо вам {days} днів для тестування та використання всієї потужності платформи без обмежень. Злітаємо!",
@@ -4932,6 +5064,12 @@ const translations = {
         "log_stripe_confirmed": "✅ Оплату підтверджено Stripe! Обробка активації..."
     },
     "uz": {
+        "btn_send_code": "Kodni yuborish",
+        "otp_resend": "Qayta yuborish",
+        "otp_sent": "Kod yuborildi! (5 daq)",
+        "placeholder_reg_otp": "Kod (6 xonali)",
+        "otp_invalid_email": "Haqiqiy email kiriting",
+        "otp_code_required": "Tasdiqlash kodini kiriting",
         "trial_welcome_title": "Talk-me bortiga xush kelibsiz!",
         "trial_welcome_badge": "{days} KUN TO'LIQ KIRISH",
         "trial_welcome_body": "Hisobingiz faollashtirildi! Buni nishonlash uchun platformaning to'liq quvvatini cheklovlarsiz sinab ko'rishingiz uchun sizga {days} kun sovg'a qilamiz. Parvozga tayyormiz!",
@@ -5153,6 +5291,12 @@ const translations = {
         "log_stripe_confirmed": "✅ To'lov Stripe tomonidan tasdiqlandi! Faollashtirish bajarilmoqda..."
     },
     "vi": {
+        "btn_send_code": "Gửi mã",
+        "otp_resend": "Gửi lại",
+        "otp_sent": "Đã gửi mã! (5 phút)",
+        "placeholder_reg_otp": "Mã (6 chữ số)",
+        "otp_invalid_email": "Nhập email hợp lệ",
+        "otp_code_required": "Vui lòng nhập mã xác minh",
         "trial_welcome_title": "Chào mừng bạn đến với Talk-me!",
         "trial_welcome_badge": "{days} NGÀY TRUY CẬP ĐẦY ĐỦ",
         "trial_welcome_body": "Tài khoản của bạn đã được kích hoạt! Để chào mừng, chúng tôi tặng bạn {days} ngày để trải nghiệm và tận hưởng sức mạnh của nền tảng mà không có bất kỳ giới hạn nào. Sẵn sàng cất cánh!",

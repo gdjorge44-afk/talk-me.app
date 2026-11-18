@@ -37,6 +37,193 @@ window.setServerTriggers = setServerTriggers;
 window.setLocalTriggers = setLocalTriggers;
 window.getMergedTriggers = getMergedTriggers;
 
+// ─── [v60] NAVEGACIÓN Y TELEMETRÍA DE TIMECODE LTC EN CABECERA ───
+window.handleTimecodeClick = function(e) {
+    if (e) {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    }
+
+    // 1. Ocultar formulario de edición individual si estuviera abierto para mostrar siempre el listado
+    const triggersModal = document.getElementById('triggersModal');
+    if (triggersModal) {
+        triggersModal.classList.add('hidden');
+        if (window.triggersModule && typeof window.triggersModule.closeTriggerForm === 'function') {
+            window.triggersModule.closeTriggerForm();
+        }
+    }
+
+    // 2. Abrir el modal de Ajustes Generales
+    const modal = document.getElementById('settingsModal');
+    if (!modal) return;
+
+    modal.classList.remove('no-fade', 'hidden');
+    document.body.classList.add('modal-active');
+
+    // 3. Cambiar a sección Triggers
+    if (window.settingsUI && typeof window.settingsUI.switchSection === 'function') {
+        window.settingsUI.switchSection('section-triggers', modal);
+    } else {
+        const navItems = modal.querySelectorAll('.nav-item');
+        const sections = modal.querySelectorAll('.settings-section-content');
+        navItems.forEach(i => i.classList.remove('active'));
+        sections.forEach(s => s.classList.remove('active'));
+        const targetBtn = Array.from(navItems).find(i => i.dataset.section === 'section-triggers');
+        const targetEl = document.getElementById('section-triggers');
+        if (targetBtn) targetBtn.classList.add('active');
+        if (targetEl) targetEl.classList.add('active');
+        localStorage.setItem('talkme_active_settings_section', 'section-triggers');
+    }
+
+    // 4. Activar pestaña IN y forzar renderizado inmediato del listado de Triggers IN
+    const doOpenListIn = () => {
+        const tabIn = document.getElementById('tabTriggersIn');
+        const tabOut = document.getElementById('tabTriggersOut');
+        if (tabIn) {
+            tabIn.classList.add('active');
+            if (tabOut) tabOut.classList.remove('active');
+            tabIn.click();
+        }
+        if (window.triggersModule) {
+            window.triggersModule.state.currentTab = 'IN';
+            if (typeof window.triggersModule.renderTriggersList === 'function') {
+                window.triggersModule.renderTriggersList();
+            }
+        }
+    };
+
+    doOpenListIn();
+    setTimeout(doOpenListIn, 40);
+};
+
+window.updateChatHeaderTimecode = function(data) {
+    const container = document.getElementById('chatHeaderTimecode');
+    const valEl = document.getElementById('chatHeaderTimecodeVal');
+    const fmtEl = document.getElementById('chatHeaderTimecodeFormat');
+    if (!container || !valEl || !fmtEl) return;
+
+    // Si la señal está inactiva, se cortó o es el centinela de parada
+    if (!data || !data.timecode || data.timecode.includes('--') || data.active === false) {
+        container.style.display = 'none';
+        if (window._chatHeaderTcWatchdog) {
+            clearTimeout(window._chatHeaderTcWatchdog);
+            window._chatHeaderTcWatchdog = null;
+        }
+        return;
+    }
+
+    // Actualizar valor de Timecode
+    valEl.textContent = data.timecode;
+
+    // Formatear FPS y Drop Frame
+    let fpsText = '25 FPS';
+    if (data.fps === '30DF' || data.isDropFrame) {
+        fpsText = '30DF';
+    } else if (data.fps) {
+        fpsText = `${data.fps} FPS`;
+    }
+    fmtEl.textContent = fpsText;
+
+    // Nivel de señal y color de borde reactivo
+    let level = data.level;
+    if (!level) {
+        const peak = typeof data.peak === 'number' ? data.peak : 0.5;
+        if (peak > 0.90) level = 'clip';
+        else if (peak < 0.22) level = 'low';
+        else level = 'optimal';
+    }
+
+    container.className = `chat-header-timecode level-${level}`;
+
+    // Velocidad de pulso sincronizada con los FPS
+    const numFps = parseInt(data.fps, 10) || 25;
+    const speedSec = (25 / Math.max(1, numFps)).toFixed(2) + 's';
+    container.style.setProperty('--tc-pulse-speed', speedSec);
+
+    // Asegurar título de canción si ya existe almacenado
+    if (typeof window.ensureChatHeaderTriggerTitle === 'function') {
+        window.ensureChatHeaderTriggerTitle();
+    }
+
+    // Mostrar elemento si estaba oculto
+    if (container.style.display === 'none') {
+        container.style.display = 'inline-flex';
+    }
+
+    // Watchdog anti-congelamiento de seguridad (750 ms)
+    if (window._chatHeaderTcWatchdog) clearTimeout(window._chatHeaderTcWatchdog);
+    window._chatHeaderTcWatchdog = setTimeout(() => {
+        if (container) container.style.display = 'none';
+    }, 750);
+};
+
+/**
+ * [v60] Actualiza y persiste el título del último Trigger IN con Timecode en el head
+ * con animación de destello Glow Blanco al cambiar
+ */
+window.updateChatHeaderTriggerTitle = function(rawTitle) {
+    if (!rawTitle || typeof rawTitle !== 'string') return;
+    
+    // Limpieza de saltos de línea y sanitización
+    let cleanTitle = rawTitle.split('\n')[0].trim();
+    cleanTitle = cleanTitle.replace(/["'“”«»]/g, '').trim();
+    if (!cleanTitle) return;
+
+    const isDifferent = (window._lastSmpteTriggerTitle !== cleanTitle);
+    window._lastSmpteTriggerTitle = cleanTitle;
+    try {
+        sessionStorage.setItem('talkme_last_smpte_trigger_title', cleanTitle);
+    } catch (_) {}
+
+    const titleEl = document.getElementById('chatHeaderTriggerTitle');
+    const tcContainer = document.getElementById('chatHeaderTimecode');
+
+    if (tcContainer) {
+        tcContainer.classList.add('has-title');
+    }
+
+    if (titleEl) {
+        titleEl.textContent = cleanTitle;
+        titleEl.title = `Último tema detectado: ${cleanTitle}`;
+        titleEl.style.display = 'block';
+
+        // Si es un tema nuevo o diferente, disparar animación glow destello blanco
+        if (isDifferent) {
+            titleEl.classList.remove('track-flash');
+            void titleEl.offsetWidth; // Forzar reflow para reiniciar animación
+            titleEl.classList.add('track-flash');
+        }
+    }
+};
+
+/**
+ * [v60] Restaura el título del último Trigger IN en el DOM si el timecode se vuelve visible
+ */
+window.ensureChatHeaderTriggerTitle = function() {
+    const titleEl = document.getElementById('chatHeaderTriggerTitle');
+    const tcContainer = document.getElementById('chatHeaderTimecode');
+    if (!titleEl) return;
+    
+    let saved = window._lastSmpteTriggerTitle;
+    if (!saved) {
+        try {
+            saved = sessionStorage.getItem('talkme_last_smpte_trigger_title');
+            if (saved) window._lastSmpteTriggerTitle = saved;
+        } catch (_) {}
+    }
+
+    if (saved) {
+        if (tcContainer) tcContainer.classList.add('has-title');
+        titleEl.textContent = saved;
+        titleEl.title = `Último tema detectado: ${saved}`;
+        titleEl.style.display = 'block';
+    } else {
+        if (tcContainer) tcContainer.classList.remove('has-title');
+        titleEl.style.display = 'none';
+    }
+};
+
 import { showCatFeedback } from '../utils/ui-utils.js';
 // Importaciones core completadas
 
@@ -163,9 +350,10 @@ class TriggersModule {
 
         // --- LISTENERS SMPTE SOCKET ---
         socket.on('smpte-update', (data) => {
-            // [v60.Elite] Filtrado por canal para evitar "flicker" entre múltiples fuentes
+            // [v60.Elite] Si el usuario captura localmente, respetar su canal. Si es un receptor remoto, desplegar la telemetría global
+            const isLocalCapturing = this.smpteCapture && this.smpteCapture.isActive;
             const currentChan = this.smpteCapture ? this.smpteCapture.currentChannelIndex : 0;
-            if (typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
+            if (isLocalCapturing && typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
 
             // [v60.Elite] FLYWHEEL / INTERPOLACIÓN VISUAL
             this._lastSmpteUpdate = Date.now();
@@ -178,12 +366,24 @@ class TriggersModule {
         });
 
         socket.on('smpte-signal-status', (data) => {
+            const isLocalCapturing = this.smpteCapture && this.smpteCapture.isActive;
             const currentChan = this.smpteCapture ? this.smpteCapture.currentChannelIndex : 0;
-            if (typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
+            if (isLocalCapturing && typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
 
             const dot = document.getElementById('smpteSignalDot');
+            const monitor = document.getElementById('smpteMonitor');
             if (dot) {
-                dot.classList.toggle('active', data.active);
+                dot.classList.toggle('active', !!data.active);
+            }
+            if (monitor) {
+                if (data.active) {
+                    monitor.classList.add('active');
+                } else {
+                    monitor.classList.remove('active', 'level-optimal', 'level-low', 'level-clip');
+                }
+            }
+            if (!data.active && typeof window.updateChatHeaderTimecode === 'function') {
+                window.updateChatHeaderTimecode({ timecode: '--:--:--:--', active: false });
             }
         });
 
@@ -197,12 +397,10 @@ class TriggersModule {
 
                 if (monitor) {
                     if (isClipping) {
-                        monitor.style.background = 'rgba(255, 50, 50, 0.3)';
-                        monitor.style.boxShadow = '0 0 15px rgba(255, 0, 0, 0.4)';
+                        monitor.classList.add('level-clip');
                         monitor.title = '⚠️ SEÑAL SATURADA: Baje el volumen de la fuente';
                     } else {
-                        monitor.style.background = 'rgba(0,0,0,0.4)';
-                        monitor.style.boxShadow = 'none';
+                        monitor.classList.remove('level-clip');
                         monitor.title = '';
                     }
                 }
@@ -220,6 +418,12 @@ class TriggersModule {
     }
 
     _initEventListeners() {
+        // [v60] Escucha directa en el badge de Timecode de la cabecera
+        const tcHeaderEl = document.getElementById('chatHeaderTimecode');
+        if (tcHeaderEl) {
+            tcHeaderEl.onclick = (e) => window.handleTimecodeClick(e);
+        }
+
         if (!this.canvas) return;
 
         // --- GESTIÓN DE PESTAÑAS IN/OUT (v60) ---
@@ -1646,10 +1850,14 @@ class TriggersModule {
                 </div>
 
                 <!-- Monitor SMPTE Integrado en el Editor -->
-                <div id="smpteMonitor" class="smpte-monitor-container" style="display: flex; margin-bottom: 20px; border-color: var(--accent-orange); background: rgba(0,0,0,0); padding: 10px;">
+                <div id="smpteMonitor" class="smpte-monitor-container">
                     <div class="smpte-label">LTC LIVE</div>
-                    <div class="smpte-clock" id="smpteClockDisplay" style="font-size: 20px;">00:00:00:00</div>
-                    <div class="smpte-signal-indicator" id="smpteSignalDot"></div>
+                    <div class="smpte-clock" id="smpteClockDisplay">00:00:00:00</div>
+                    <div class="smpte-signal-indicator status-icon-container" id="smpteSignalDot" title="Estado de señal LTC">
+                        <svg viewBox="0 0 24 24" class="status-icon-svg">
+                            <circle cx="12" cy="12" r="8" fill="currentColor"></circle>
+                        </svg>
+                    </div>
                 </div>`;
         }
         container.innerHTML = html;
@@ -2795,6 +3003,15 @@ class TriggersModule {
 
             const item = document.createElement('div');
 
+            const isMaster = !!(window.isMaster || window.isMasterCandidate);
+            const isSearchActive = !!(this.state.currentTab === 'IN' ? this.state.searchQueryIn : this.state.searchQueryOut);
+            const canDrag = isMaster && !isSearchActive && !isClaimedByOther;
+
+            item.dataset.id = tr.id;
+            if (canDrag) {
+                item.draggable = true;
+            }
+
             // [v60.Elite] Si está reclamado por otro, aplicamos opacidad reducida y clase especial
             let itemClasses = 'trigger-item';
             const isTrActive = isClaimedByOther ? true : isTriggerEnabled(tr.id);
@@ -2877,6 +3094,8 @@ class TriggersModule {
 
             item.onclick = (e) => {
                 if (isClaimedByOther) return;
+                // Blindaje defensivo: si hubo un arrastre reciente, suprimir apertura accidental de editor
+                if (this._isDraggingTriggerSession) return;
                 if (e.target.closest('.trigger-toggle') || e.target.closest('.trigger-btn-delete')) return;
 
                 // [v60] Fix Quirúrgico: Buscar el índice real en la lista completa para que openTriggerForm cargue el correcto
@@ -2936,6 +3155,202 @@ class TriggersModule {
             }
         }
 
+        // [v60.DragDrop] Activar interactividad Drag & Drop exclusivo Master
+        this._setupTriggersReordering(container);
+
+    }
+
+    /**
+     * ↕️ Configura la reordenación de triggers mediante arrastrar y soltar (Exclusivo Master)
+     * - Cero impacto estético: se arrastra la propia fila existente
+     * - Alta fluidez sin mutaciones redundantes de DOM
+     * - Supresión de clics accidentales al soltar
+     * - Sincronización silenciosa en caliente al servidor
+     */
+    _setupTriggersReordering(container) {
+        const isMaster = !!(window.isMaster || window.isMasterCandidate);
+        const isSearchActive = !!(this.state.currentTab === 'IN' ? this.state.searchQueryIn : this.state.searchQueryOut);
+
+        // Si no es master o hay búsqueda activa, asegurar que no haya listeners ni drag activo
+        if (!isMaster || isSearchActive) {
+            container.ondragstart = null;
+            container.ondragover = null;
+            container.ondragend = null;
+            container.onpointerdown = null;
+            return;
+        }
+
+        let draggedItem = null;
+        let initialIndex = -1;
+
+        const getItems = () => Array.from(container.querySelectorAll('.trigger-item'));
+
+        const emitReorder = () => {
+            const items = getItems();
+            const orderedIds = items.map(el => el.dataset.id).filter(Boolean);
+            if (orderedIds.length === 0) return;
+
+            const direction = this.state.currentTab || 'OUT';
+            this.safeEmit('reorder-triggers', { orderedIds, direction });
+        };
+
+        const getDragAfterElement = (y) => {
+            const draggableElements = Array.from(container.querySelectorAll('.trigger-item:not(.is-dragging)'));
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        };
+
+        // 1. DESKTOP: HTML5 Drag & Drop Nativo
+        container.ondragstart = (e) => {
+            const item = e.target.closest('.trigger-item');
+            if (!item || !item.draggable) return;
+
+            // Aislamiento estricto de controles interactivos hijos
+            if (e.target.closest('.trigger-toggle') || e.target.closest('.trigger-actions') || e.target.closest('.trigger-btn-delete')) {
+                e.preventDefault();
+                return;
+            }
+
+            draggedItem = item;
+            initialIndex = getItems().indexOf(item);
+            this._isDraggingTriggerSession = true;
+
+            setTimeout(() => {
+                if (draggedItem) draggedItem.classList.add('is-dragging');
+            }, 0);
+
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', item.dataset.id || '');
+            }
+        };
+
+        container.ondragover = (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            if (!draggedItem) return;
+
+            const afterElement = getDragAfterElement(e.clientY);
+            if (afterElement == null) {
+                if (container.lastElementChild !== draggedItem) {
+                    container.appendChild(draggedItem);
+                }
+            } else {
+                if (afterElement !== draggedItem && afterElement.previousElementSibling !== draggedItem) {
+                    container.insertBefore(draggedItem, afterElement);
+                }
+            }
+        };
+
+        container.ondragend = () => {
+            if (draggedItem) {
+                draggedItem.classList.remove('is-dragging');
+                const finalIndex = getItems().indexOf(draggedItem);
+                if (initialIndex !== -1 && finalIndex !== initialIndex) {
+                    emitReorder();
+                }
+            }
+            draggedItem = null;
+            initialIndex = -1;
+            // Mantener bandera activa 50ms para suprimir click residual que abriría editor
+            setTimeout(() => {
+                this._isDraggingTriggerSession = false;
+            }, 50);
+        };
+
+        // 2. MÓVIL / TABLETS: PointerEvents Fluidos
+        let activePointerId = null;
+        let touchStartY = 0;
+        let touchStartX = 0;
+        let isTouchDragging = false;
+
+        container.onpointerdown = (e) => {
+            if (e.pointerType === 'mouse') return; // En desktop ratón dejamos el drag nativo
+            if (e.target.closest('.trigger-toggle') || e.target.closest('.trigger-actions') || e.target.closest('.trigger-btn-delete')) return;
+
+            const item = e.target.closest('.trigger-item');
+            if (!item || !item.draggable) return;
+
+            draggedItem = item;
+            initialIndex = getItems().indexOf(item);
+            activePointerId = e.pointerId;
+            touchStartY = e.clientY;
+            touchStartX = e.clientX;
+            isTouchDragging = false;
+        };
+
+        const handlePointerMove = (e) => {
+            if (!draggedItem || e.pointerId !== activePointerId) return;
+
+            const distY = Math.abs(e.clientY - touchStartY);
+            const distX = Math.abs(e.clientX - touchStartX);
+
+            // Umbral de 6px vertical
+            if (!isTouchDragging && distY > 6 && distY > distX) {
+                isTouchDragging = true;
+                this._isDraggingTriggerSession = true;
+                draggedItem.classList.add('is-dragging');
+                try { container.setPointerCapture(activePointerId); } catch (_) {}
+            }
+
+            if (isTouchDragging) {
+                e.preventDefault();
+                const afterElement = getDragAfterElement(e.clientY);
+                if (afterElement == null) {
+                    if (container.lastElementChild !== draggedItem) {
+                        container.appendChild(draggedItem);
+                    }
+                } else {
+                    if (afterElement !== draggedItem && afterElement.previousElementSibling !== draggedItem) {
+                        container.insertBefore(draggedItem, afterElement);
+                    }
+                }
+            }
+        };
+
+        const handlePointerUp = (e) => {
+            if (!draggedItem || e.pointerId !== activePointerId) return;
+
+            try { container.releasePointerCapture(activePointerId); } catch (_) {}
+
+            if (isTouchDragging) {
+                draggedItem.classList.remove('is-dragging');
+                const finalIndex = getItems().indexOf(draggedItem);
+                if (initialIndex !== -1 && finalIndex !== initialIndex) {
+                    emitReorder();
+                }
+            }
+
+            draggedItem = null;
+            activePointerId = null;
+            initialIndex = -1;
+            isTouchDragging = false;
+            setTimeout(() => {
+                this._isDraggingTriggerSession = false;
+            }, 50);
+        };
+
+        if (container._triggerPointerMoveHandler) {
+            window.removeEventListener('pointermove', container._triggerPointerMoveHandler);
+        }
+        if (container._triggerPointerUpHandler) {
+            window.removeEventListener('pointerup', container._triggerPointerUpHandler);
+            window.removeEventListener('pointercancel', container._triggerPointerUpHandler);
+        }
+
+        container._triggerPointerMoveHandler = handlePointerMove;
+        container._triggerPointerUpHandler = handlePointerUp;
+
+        window.addEventListener('pointermove', handlePointerMove, { passive: false });
+        window.addEventListener('pointerup', handlePointerUp);
+        window.addEventListener('pointercancel', handlePointerUp);
     }
 
     // ────────────────────────────────────
@@ -3013,10 +3428,34 @@ class TriggersModule {
     // ────────────────────────────────────
 
     _updateSmpteDisplay(data) {
-        const clock = document.getElementById('smpteClockDisplay');
-        if (clock && data && data.timecode) {
+        // [v60] Actualización instantánea en la cabecera del chat
+        if (typeof window.updateChatHeaderTimecode === 'function') {
+            window.updateChatHeaderTimecode(data);
+        }
+
+        // [v60] Monitor SMPTE en Triggers IN: Borde reactivo verde al recibir y pulso suave en punto SVG
+        const monitor = document.getElementById('smpteMonitor');
+        const dot = document.getElementById('smpteSignalDot');
+        if (monitor) {
+            monitor.classList.add('active');
+            if (data && data.level) {
+                monitor.classList.remove('level-optimal', 'level-low', 'level-clip');
+                monitor.classList.add(`level-${data.level}`);
+            }
+        }
+        if (dot) {
+            dot.classList.add('active');
+            clearTimeout(this._smpteDotTimeout);
+            this._smpteDotTimeout = setTimeout(() => {
+                dot.classList.remove('active');
+                if (monitor) monitor.classList.remove('active', 'level-optimal', 'level-low', 'level-clip');
+            }, 750);
+        }
+
+        if (data && data.timecode) {
+            const clock = document.getElementById('smpteClockDisplay');
             if (!this._sanitizeTimecode(data.timecode)) {
-                clock.innerText = data.timecode;
+                if (clock) clock.innerText = data.timecode;
                 return;
             }
             const fps = data.fps || 30;
@@ -3033,7 +3472,7 @@ class TriggersModule {
             }
             this._lastSmpteTotalSeconds = incomingSecs;
 
-            clock.innerText = data.timecode;
+            if (clock) clock.innerText = data.timecode;
             this._currentSmpteFps = fps;
 
             const parts = data.timecode.split(/[:;]/).map(n => parseInt(n, 10) || 0);
@@ -3061,18 +3500,23 @@ class TriggersModule {
             const now = Date.now();
             const elapsed = now - (this._lastSmpteUpdate || 0);
 
-            // Si el editor está abierto y tenemos datos recientes (< 500ms)
+            // Si tenemos datos recientes (< 500ms)
             // Solo predecimos si ha pasado más de un frame
             const clock = document.getElementById('smpteClockDisplay');
+            const tcHeader = document.getElementById('chatHeaderTimecode');
+            const tcHeaderVal = document.getElementById('chatHeaderTimecodeVal');
             const fps = this._currentSmpteFps || 30;
             const frameTime = 1000 / fps;
 
-            if (clock && this._currentSmpteData && elapsed < 500 && elapsed > frameTime) {
+            if (this._currentSmpteData && elapsed < 500 && elapsed > frameTime) {
                 // Predecir el siguiente frame basado en el tiempo transcurrido y FPS real
                 const framesToAdd = Math.floor(elapsed / frameTime);
                 if (framesToAdd > 0) {
                     const predicted = this._predictSmpte(this._currentSmpteData, framesToAdd, fps);
-                    clock.innerText = predicted;
+                    if (clock) clock.innerText = predicted;
+                    if (tcHeaderVal && tcHeader && tcHeader.style.display !== 'none') {
+                        tcHeaderVal.textContent = predicted;
+                    }
                 }
             }
 

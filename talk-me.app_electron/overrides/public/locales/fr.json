@@ -3,7 +3,7 @@
     "subtitle": "Communication sécurisée, intelligente et souveraine.",
     "placeholder_name": "Nom",
     "placeholder_pin": "Code PIN du salon",
-    "create_room_pin": "Créer un code PIN (Vide = Libre)",
+    "create_room_pin": "Créer un PIN (Vide = Libre)",
     "btn_start": "Parler",
     "footer": "En continuant, vous acceptez nos",
     "terms_btn": "Conditions d'utilisation",
@@ -146,7 +146,7 @@
     "user_left": "a quitté le chat",
     "welcome_ready": "Bienvenue %user% ! Le chat est prêt.",
     "new_message_alert": "✉️ Nouveau message de %user% dans %category%",
-    "status_trigger_out": "⚡ Trigger OUT exécuté : \"{name}\" | Type : {type} | Heure : {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Traduction du système désactivée"
   },
   "sidebar": {

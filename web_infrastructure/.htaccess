@@ -14,6 +14,13 @@
     Deny from all
 </FilesMatch>
 
+# 1b. Bloquear invocación HTTP directa a librerías internas y scripts de migración
+# (PHP sigue pudiendo incluirlos internamente con require_once desde el sistema de archivos)
+<FilesMatch "^(migrate|email_templates|invoice_generator)\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
 # 2. Habilitar CORS para recursos estáticos públicos (Guías JSON y activos de localización)
 # Permite que la app Electron, apps móviles y terminales en red LAN (192.168.x.x)
 # lean las guías dinámicas y diccionarios sin bloqueos de Same-Origin Policy.
@@ -23,6 +30,11 @@
         Header set Access-Control-Allow-Methods "GET, OPTIONS"
         Header set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With"
     </FilesMatch>
+
+    # Cabeceras de Seguridad Defensiva (Anti-Clickjacking, Anti-MIME-Sniffing)
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
 # 3. Prevenir listado de directorios

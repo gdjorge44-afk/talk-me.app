@@ -1,0 +1,25 @@
+{
+  "_talkmeFormat": "trigger-v60-tkm",
+  "order": 5,
+  "id": "tr_mp5tklutn3d6",
+  "name": "06 Donde Estas",
+  "direction": "IN",
+  "type": "smpte",
+  "external": {
+    "smpte": {
+      "timecodeStart": "06:00:00:00",
+      "timecodeEnd": "06:03:00:00",
+      "audioDeviceId": "06b20622c137e53ff94e3552a44f196726afea78e0aff75b6d59a21492225776",
+      "audioChannel": 2
+    }
+  },
+  "message": {
+    "text": "Donde Estas TC",
+    "filterIds": [
+      "all"
+    ],
+    "sendToAll": true,
+    "audio": null,
+    "image": null
+  }
+}

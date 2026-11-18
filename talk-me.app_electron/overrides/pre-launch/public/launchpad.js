@@ -2567,6 +2567,107 @@ async function performAutomaticValidation(licenseKey, email) {
     }
 }
 
+let otpCooldownInterval = null;
+let otpCooldownRemaining = 0;
+
+function triggerInputShake(el, temporaryPlaceholder = null) {
+    if (!el) return;
+    el.classList.add('input-state-error');
+    const originalPlaceholder = el.placeholder;
+    if (temporaryPlaceholder) {
+        el.placeholder = temporaryPlaceholder;
+    }
+    setTimeout(() => {
+        el.classList.remove('input-state-error');
+        if (temporaryPlaceholder) {
+            el.placeholder = originalPlaceholder;
+        }
+    }, 3000);
+}
+
+function triggerInputSuccess(el, temporaryPlaceholder = null) {
+    if (!el) return;
+    el.classList.add('input-state-success');
+    const originalPlaceholder = el.placeholder;
+    if (temporaryPlaceholder) {
+        el.placeholder = temporaryPlaceholder;
+    }
+    setTimeout(() => {
+        el.classList.remove('input-state-success');
+        if (temporaryPlaceholder) {
+            el.placeholder = originalPlaceholder;
+        }
+    }, 3500);
+}
+
+async function sendVerificationCode() {
+    const emailInput = document.getElementById('reg-email');
+    const otpInput = document.getElementById('reg-otp');
+    const btnSend = document.getElementById('btn-send-otp');
+    const email = (emailInput ? emailInput.value : '').trim().toLowerCase();
+
+    const t = translations[currentLang] || translations.es;
+
+    // Validación formato email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+        triggerInputShake(emailInput, t.otp_invalid_email || 'Introduce un correo válido');
+        if (emailInput) emailInput.focus();
+        return;
+    }
+
+    if (otpCooldownRemaining > 0) return;
+
+    btnSend.disabled = true;
+    const originalBtnText = btnSend.innerText;
+    btnSend.innerText = '...';
+
+    try {
+        const res = await fetch('/api/send-verification-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, lang: currentLang || 'es' })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            triggerInputSuccess(otpInput, t.otp_sent || '¡Código enviado! (5 min)');
+            if (otpInput) {
+                otpInput.value = '';
+                otpInput.focus();
+            }
+
+            // Iniciar cuenta regresiva 60 segundos
+            otpCooldownRemaining = 60;
+            const resendPrefix = t.otp_resend || 'Reenviar';
+            btnSend.innerText = `${resendPrefix} (${otpCooldownRemaining}s)`;
+
+            if (otpCooldownInterval) clearInterval(otpCooldownInterval);
+            otpCooldownInterval = setInterval(() => {
+                otpCooldownRemaining--;
+                if (otpCooldownRemaining <= 0) {
+                    clearInterval(otpCooldownInterval);
+                    otpCooldownInterval = null;
+                    btnSend.disabled = false;
+                    btnSend.innerText = t.btn_send_code || 'Enviar código';
+                } else {
+                    btnSend.innerText = `${resendPrefix} (${otpCooldownRemaining}s)`;
+                }
+            }, 1000);
+        } else {
+            btnSend.disabled = false;
+            btnSend.innerText = originalBtnText;
+            const localizedErr = getLocalizedApiError(data.error, data.error_code);
+            logStatus(localizedErr, 'error');
+            triggerInputShake(emailInput, localizedErr);
+        }
+    } catch (e) {
+        btnSend.disabled = false;
+        btnSend.innerText = originalBtnText;
+        logStatus(t.log_net_error_server || "Error de red conectando con el servidor.", 'error');
+    }
+}
+
 async function register() {
     const termsCheck = document.getElementById('reg-terms-check');
     if (termsCheck && !termsCheck.checked) {
@@ -2580,12 +2681,22 @@ async function register() {
     const company_name = document.getElementById('reg-company').value;
     const email = document.getElementById('reg-email').value;
     const password = document.getElementById('reg-pass').value;
+    const otpInput = document.getElementById('reg-otp');
+    const verification_code = (otpInput ? otpInput.value : '').trim();
+
+    const t = translations[currentLang] || translations.es;
+
+    if (!verification_code) {
+        triggerInputShake(otpInput, t.otp_code_required || 'Introduce el código de verificación');
+        if (otpInput) otpInput.focus();
+        return;
+    }
 
     try {
         const res = await fetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ first_name, last_name, company_name, email, password, lang: currentLang || 'es' })
+            body: JSON.stringify({ first_name, last_name, company_name, email, password, verification_code, lang: currentLang || 'es' })
         });
         const data = await res.json();
         if (data.success) {

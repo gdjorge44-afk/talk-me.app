@@ -3,7 +3,7 @@
     "subtitle": "Қауіпсіз, ақылды және егемен байланыс.",
     "placeholder_name": "Аты",
     "placeholder_pin": "Бөлме PIN коды",
-    "create_room_pin": "Бөлме PIN кодын жасау (Бос = Еркін)",
+    "create_room_pin": "PIN кодын жасау (Бос = Еркін)",
     "btn_start": "Сөйлеу",
     "footer": "Жалғастыру арқылы сіз келісімді қабылдайсыз:",
     "terms_btn": "Қызмет көрсету шарттары",
@@ -145,7 +145,7 @@
     "user_left": "чаттан шықты",
     "welcome_ready": "Қош келдіңіз, %user%! Чат дайын.",
     "new_message_alert": "✉️ %category% санатында %user% пайдаланушысынан жаңа хабарлама",
-    "status_trigger_out": "⚡ Trigger OUT орындалды: \"{name}\" | Түрі: {type} | Уақыты: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Жүйелік аударма өшірілген"
   },
   "sidebar": {

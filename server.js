@@ -2435,30 +2435,21 @@ async function initServer() {
   // [v60.Elite] Throttling independiente por socket para telemetría fluida
   const smpteLastEmitMap = new Map(); // socketId -> timestamp
 
-  // [v60.Elite] Despacho de Telemetría SMPTE con Soberanía Total
+  // [v60.Elite] Despacho de Telemetría SMPTE Global (1 fuente -> Desplegar a todos los usuarios)
   triggerManager.on('smpte-update', (data) => {
     try {
       const { sovereigntyKey, ...tcData } = data;
       if (!sovereigntyKey) return;
 
       const now = Date.now();
-
-      // [v60.Elite] BROADCAST ROBUSTO: 
-      // Usamos .startsWith para que tanto 'anon_IP' como 'User_IP' reciban la telemetría de su hardware.
       const channelSuffix = sovereigntyKey.split('_ch');
       const channel = channelSuffix.length > 1 ? parseInt(channelSuffix[1]) : 0;
 
       for (const [sid, s] of io.sockets.sockets) {
-        const u = users.get(sid);
-        const cleanIp = getCleanIp(s);
-        const socketKey = u ? `${u.username}_${u.ip}` : `anon_${cleanIp}`;
-
-        if (sovereigntyKey.startsWith(socketKey) || (sovereigntyKey.includes(cleanIp) && !u)) {
-          const lastEmit = smpteLastEmitMap.get(sid) || 0;
-          if (now - lastEmit >= 33) {
-            s.volatile.emit('smpte-update', { ...tcData, channel });
-            smpteLastEmitMap.set(sid, now);
-          }
+        const lastEmit = smpteLastEmitMap.get(sid) || 0;
+        if (now - lastEmit >= 33) {
+          s.volatile.emit('smpte-update', { ...tcData, channel, sovereigntyKey });
+          smpteLastEmitMap.set(sid, now);
         }
       }
     } catch (err) { }
@@ -2473,13 +2464,7 @@ async function initServer() {
       const channel = channelSuffix.length > 1 ? parseInt(channelSuffix[1]) : 0;
 
       for (const [sid, s] of io.sockets.sockets) {
-        const u = users.get(sid);
-        const cleanIp = getCleanIp(s);
-        const socketKey = u ? `${u.username}_${u.ip}` : `anon_${cleanIp}`;
-
-        if (sovereigntyKey.startsWith(socketKey) || (sovereigntyKey.includes(cleanIp) && !u)) {
-          s.emit('smpte-signal-status', { active, channel });
-        }
+        s.emit('smpte-signal-status', { active, channel, sovereigntyKey });
       }
     } catch (err) { }
   });
@@ -5549,6 +5534,58 @@ async function initServer() {
       console.log(`🗑️ Categoría eliminada: ${catName}`);
     });
 
+    socket.on('reorder-categories', (data, callback) => {
+      try {
+        const isHostSocket = isSocketHostMachine(socket, data);
+        const isAuthorized = isHostSocket || (categoriesData.masterId === socket.id);
+
+        if (!isAuthorized) {
+          if (callback) callback({ success: false, error: 'No tienes permisos de Master' });
+          return;
+        }
+
+        if (!data || !Array.isArray(data.orderedIds) || data.orderedIds.length === 0) {
+          if (callback) callback({ success: false, error: 'Datos de reordenación inválidos' });
+          return;
+        }
+
+        const idMap = new Map();
+        categoriesData.categories.forEach(cat => idMap.set(cat.id, cat));
+
+        const newOrder = [];
+        for (const id of data.orderedIds) {
+          if (idMap.has(id)) {
+            newOrder.push(idMap.get(id));
+            idMap.delete(id);
+          }
+        }
+
+        // Blindaje defensivo: si alguna categoría no vino en orderedIds, añadirla al final
+        for (const remaining of idMap.values()) {
+          newOrder.push(remaining);
+        }
+
+        categoriesData.categories = newOrder;
+        saveCategories();
+
+        // 1. Notificar a todos del nuevo orden
+        io.emit('categories-updated', {
+          categories: categoriesData.categories,
+          reordered: true
+        });
+
+        // 2. Notificar actualización de filtros en chat
+        const allUsersData = Array.from(users.values());
+        io.emit('update-filters', allUsersData);
+
+        if (callback) callback({ success: true, categories: categoriesData.categories });
+        console.log(`↕️ [CATEGORÍAS] Reordenadas con éxito por el Master (${data.orderedIds.length} departamentos).`);
+      } catch (err) {
+        console.error('⚠️ Error al reordenar categorías:', err);
+        if (callback) callback({ success: false, error: 'Error interno del servidor' });
+      }
+    });
+
     socket.on('update-room-pin', (data, callback) => {
       if (categoriesData.masterId !== socket.id && !isSocketHostMachine(socket, data)) {
         if (callback) callback({ success: false, error: 'No eres el master' });
@@ -5714,6 +5751,72 @@ async function initServer() {
       triggerManager.updateTriggers(triggersCache); // Notificar al motor de cambios IN
       if (callback) callback({ success: true });
       console.log(`🗑️ Trigger eliminado: ${name}`);
+    });
+
+    // [v60.DragDrop] Reordenación Soberana de Triggers (Exclusivo Master)
+    socket.on('reorder-triggers', (data, callback) => {
+      try {
+        const isHostSocket = isSocketHostMachine(socket, data);
+        const isAuthorized = isHostSocket || (categoriesData && categoriesData.masterId === socket.id);
+
+        if (!isAuthorized) {
+          if (callback) callback({ success: false, error: 'No tienes permisos de Master' });
+          return;
+        }
+
+        const { orderedIds, direction } = data || {};
+        if (!Array.isArray(orderedIds) || orderedIds.length === 0 || !['IN', 'OUT'].includes(direction)) {
+          if (callback) callback({ success: false, error: 'Datos de reordenación inválidos' });
+          return;
+        }
+
+        // 1. Particionado atómico: separar triggers de la pestaña actual vs otra pestaña
+        const partitionTriggers = triggersCache.filter(t => (t.direction || 'OUT') === direction);
+        const otherTriggers = triggersCache.filter(t => (t.direction || 'OUT') !== direction);
+
+        // 2. Reordenar la partición activa según los IDs recibidos
+        const idMap = new Map(partitionTriggers.map(t => [t.id, t]));
+        const reorderedPartition = [];
+
+        for (const id of orderedIds) {
+          if (idMap.has(id)) {
+            reorderedPartition.push(idMap.get(id));
+            idMap.delete(id);
+          }
+        }
+        // Salvaguarda: cualquier trigger no incluido se preserva al final de su partición
+        for (const remaining of idMap.values()) {
+          reorderedPartition.push(remaining);
+        }
+
+        // 3. Fusionar particiones preservando integridad global
+        triggersCache = direction === 'IN'
+          ? [...reorderedPartition, ...otherTriggers]
+          : [...otherTriggers, ...reorderedPartition];
+
+        // 4. Asignar orden numérico secuencial en memoria y sincronizar a disco .tkm
+        reorderedPartition.forEach((tr, idx) => {
+          tr.order = idx;
+          try {
+            triggerFileSync.saveSingleTrigger(tr, { orderIndex: idx });
+          } catch (syncErr) {
+            console.warn(`⚠️ Error al sincronizar orden en archivo de trigger ${tr.id}:`, syncErr.message);
+          }
+        });
+
+        // 5. Persistir en disco con backup timestamped automático
+        saveTriggersFile();
+
+        // 6. Broadcast a TODOS los clientes conectados en tiempo real
+        io.emit('triggers-data', triggersCache);
+        triggerManager.updateTriggers(triggersCache);
+
+        if (callback) callback({ success: true });
+        console.log(`↕️ [TRIGGERS] Partición ${direction} reordenada por Master (${reorderedPartition.length} items).`);
+      } catch (err) {
+        console.error('⚠️ Error al reordenar triggers:', err);
+        if (callback) callback({ success: false, error: 'Error interno del servidor' });
+      }
     });
 
     // [v60.UI] Persistencia Soberana de Configuración Global de Sala (Solo Master)

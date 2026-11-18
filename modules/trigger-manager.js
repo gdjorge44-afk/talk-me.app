@@ -663,18 +663,6 @@ class TriggerManager extends EventEmitter {
 
         console.log(`🚀 [TRIGGER-MGR] Disparando: ${trigger.name}`);
 
-        // [v60.Elite] Emitir aviso de disparo a la sala
-        const timeStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const typeStr = (trigger.type || 'OUT').toUpperCase();
-        const tcInfo = extraData.timecode ? ` (TC: ${extraData.timecode})` : '';
-
-        this.emit('trigger-notice', {
-            triggerId: trigger.id,
-            triggerName: (trigger.name || `Trigger #${trigger.id}`) + tcInfo,
-            triggerType: typeStr,
-            time: timeStr
-        });
-
         // [v60] Soporte para remitente 'Sistema' (all-todos) o 'TimeCode' especializado
         let senderName = trigger.name;
         let finalFilterIds = trigger.message?.filterIds || [];
@@ -691,6 +679,7 @@ class TriggerManager extends EventEmitter {
             _msgId: 'auto_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
             direction: 'IN',
             user: senderName, 
+            triggerName: trigger.name || null,
             text: trigger.message?.text || '',
             audioUrl: trigger.message?.audio || null,
             imageUrl: trigger.message?.image || null,

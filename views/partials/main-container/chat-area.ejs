@@ -1,6 +1,16 @@
 <div class="chat-area">
     <!-- Header del Chat -->
     <div class="chat-header">
+        <!-- ⏱️ Timecode LTC: Centrado horizontalmente en la cabecera general -->
+        <div id="chatHeaderTimecode" class="chat-header-timecode level-optimal" style="display: none;" 
+             onclick="handleTimecodeClick(event)"
+             title="Timecode LTC detectado • Click para ver Triggers IN">
+            <span id="chatHeaderTimecodeVal" class="tc-val">00:00:00:00</span>
+            <span id="chatHeaderTimecodeFormat" class="tc-fps-tag">25 FPS</span>
+            <!-- [v60] Título del último Trigger IN Timecode ejecutado -->
+            <span id="chatHeaderTriggerTitle" class="chat-header-trigger-title" style="display: none;"></span>
+        </div>
+
         <div class="header-status-group">
             <div class="server-connection-top" id="connectionStatus">
                 <span id="connectionStatusIP">https://192.168.0.4:3000/</span>

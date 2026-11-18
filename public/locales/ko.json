@@ -3,7 +3,7 @@
     "subtitle": "안전하고 지능적이며 주권적인 통신.",
     "placeholder_name": "이름",
     "placeholder_pin": "방 PIN",
-    "create_room_pin": "방 PIN 생성 (공백 = 자유)",
+    "create_room_pin": "PIN 생성 (공백 = 자유)",
     "btn_start": "말하기",
     "footer": "계속하면 다음 약관에 동의하게 됩니다:",
     "terms_btn": "서비스 약관",
@@ -145,7 +145,7 @@
     "user_left": "채팅을 떠났습니다",
     "welcome_ready": "환영합니다, %user%! 채팅이 준비되었습니다.",
     "new_message_alert": "✉️ %category%에서 %user%님의 새 메시지",
-    "status_trigger_out": "⚡ Trigger OUT 실행됨: \"{name}\" | 유형: {type} | 시간: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "시스템 번역이 비활성화되었습니다"
   },
   "sidebar": {

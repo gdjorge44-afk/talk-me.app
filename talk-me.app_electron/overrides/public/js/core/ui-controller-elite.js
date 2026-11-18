@@ -516,7 +516,12 @@ window.showMessageAlert = showMessageAlert;
 window.addSystemMessage = addSystemMessage;
 window.showGlobalToast = showGlobalToast;
 window.showCatFeedback = showCatFeedback;
-window.updateCategorySelect = libUpdateCategorySelect;
+window.updateCategorySelect = () => {
+    libUpdateCategorySelect(window.currentCategories, window.currentLang, window.localesData);
+    if (typeof window.refreshCategoryDropdown === 'function') {
+        window.refreshCategoryDropdown();
+    }
+};
 window.filterMessages = libFilterMessages;
 window.renderCategoryManagerList = libRenderCategoryManagerList;
 window.retranslateSystemMessages = retranslateSystemMessages;
@@ -1436,7 +1441,7 @@ function applyLocales() {
 
 
 /**
- * Actualiza la visibilidad del botn de gestin de categoras en login segn el rol (Master)
+ * Actualiza la visibilidad del botón de gestión de categorías en login según el rol (Master)
  * [v59.Restoration]
  */
 function updateLoginMasterButton() {
@@ -2944,6 +2949,9 @@ function createFilterBar(allUsersData = null) {
 }
 function updateCategorySelect() {
     libUpdateCategorySelect(window.currentCategories, window.currentLang, window.localesData);
+    if (typeof window.refreshCategoryDropdown === 'function') {
+        window.refreshCategoryDropdown();
+    }
 }
 function openCategoryManager() {
     libOpenCategoryManager({
@@ -2957,6 +2965,107 @@ function openCategoryManager() {
 }
 function filterMessages() {
     libFilterMessages();
+}
+
+/**
+ * Inicializa el menú desplegable de categorías con centrado horizontal garantizado
+ * Reemplaza el popup nativo del SO (que fuerza alineación izquierda)
+ * manteniendo 100% el aspecto estético y sincronización con #categorySelect.
+ */
+function initCategoryCenteringDropdown() {
+    const categorySelect = document.getElementById('categorySelect');
+    if (!categorySelect) return;
+    const container = categorySelect.closest('.talkme-select-container');
+    if (!container) return;
+
+    let dropdown = container.querySelector('.talkme-options-dropdown');
+    if (!dropdown) {
+        dropdown = document.createElement('div');
+        dropdown.className = 'talkme-options-dropdown';
+        dropdown.style.display = 'none';
+        container.appendChild(dropdown);
+    }
+
+    function renderDropdownOptions() {
+        dropdown.innerHTML = '';
+        const options = Array.from(categorySelect.options);
+        options.forEach(opt => {
+            if (opt.disabled && !opt.value) return;
+            const item = document.createElement('div');
+            item.className = 'talkme-option-item';
+            if (opt.value === categorySelect.value) {
+                item.classList.add('selected');
+            }
+            item.textContent = opt.textContent;
+            if (opt.style.color) {
+                item.style.color = opt.style.color;
+            }
+            item.dataset.value = opt.value;
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                categorySelect.value = opt.value;
+                categorySelect.dataset.selectedId = opt.value;
+                categorySelect.style.color = opt.style.color || '';
+                categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
+                categorySelect.dispatchEvent(new Event('input', { bubbles: true }));
+                closeDropdown();
+            });
+            dropdown.appendChild(item);
+        });
+    }
+
+    categorySelect.addEventListener('change', () => {
+        const selectedOpt = categorySelect.options[categorySelect.selectedIndex];
+        if (selectedOpt && selectedOpt.style.color) {
+            categorySelect.style.color = selectedOpt.style.color;
+        } else {
+            categorySelect.style.color = '';
+        }
+    });
+
+    function openDropdown() {
+        renderDropdownOptions();
+        dropdown.style.display = 'block';
+        container.classList.add('dropdown-open');
+    }
+
+    function closeDropdown() {
+        dropdown.style.display = 'none';
+        container.classList.remove('dropdown-open');
+    }
+
+    function toggleDropdown(e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        if (dropdown.style.display === 'block') {
+            closeDropdown();
+        } else {
+            openDropdown();
+        }
+    }
+
+    categorySelect.addEventListener('mousedown', (e) => {
+        toggleDropdown(e);
+    });
+
+    categorySelect.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+            toggleDropdown(e);
+        } else if (e.key === 'Escape') {
+            closeDropdown();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!container.contains(e.target)) {
+            closeDropdown();
+        }
+    });
+
+    window.refreshCategoryDropdown = renderDropdownOptions;
 }
 
 window.createFilterBar = createFilterBar;
@@ -3105,15 +3214,8 @@ document.addEventListener('DOMContentLoaded', function () {
         initDNAPalette();
         initThemeSwitchers();
 
-        // [v60.Elite] Proteccin contra burbujeo de eventos en selects (Evita ghost clicks en mviles)
-        const categorySelect = document.getElementById('categorySelect');
-        if (categorySelect) {
-            ['change', 'click', 'touchstart'].forEach(evt => {
-                categorySelect.addEventListener(evt, (e) => {
-                    e.stopPropagation();
-                }, { passive: true });
-            });
-        }
+        // [v60.Centering] Dropdown con opciones perfectamente centradas (mismo aspecto, centrado garantizado cross-browser)
+        initCategoryCenteringDropdown();
 
         // [v60.ELITE] Mantener sincronización de identidad sin clobbering
         window.currentUsername = currentUsername;
@@ -3363,11 +3465,12 @@ if (btnManageCategoriesGlobal) {
     };
 }
 
-// Botn ⢯  de gestin de categoras en pantalla de login (solo master)
+// Botón ⚙ de gestión de categorías en pantalla de login (solo master)
 const btnManageCatLogin = document.getElementById('btnManageCategoriesLogin');
 if (btnManageCatLogin) {
     btnManageCatLogin.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         openCategoryManager();
     });
 }
@@ -3418,6 +3521,13 @@ function togglePanel() {
 }
 panelToggle.addEventListener('click', togglePanel);
 mainLogo.addEventListener('click', togglePanel);
+
+// [v60.Mobile] En dispositivos móviles / pantallas verticales, iniciar con el panel colapsado
+// para que al entrar o cerrar el modal de login el usuario aterrice directamente en el chat y vea los avisos
+const isMobileVerticalInit = (window.innerWidth <= 768) || (window.matchMedia && window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches);
+if (isMobileVerticalInit && typeof container !== 'undefined' && container) {
+    container.classList.add('panel-collapsed');
+}
 
 // Swipe
 let touchstartX = 0, touchendX = 0, touchstartY = 0, touchendY = 0;
@@ -5173,6 +5283,13 @@ async function startChat() {
     // [v60.MEMORIA] Persistencia local eliminada aquí por privacidad.
     // Ahora se gestiona exclusivamente en SocketHandlers tras validar el rol de Master.
 
+    // [v60.Mobile] En dispositivos móviles / pantallas verticales, asegurar vista de chat directa
+    const isMobileVerticalStart = (window.innerWidth <= 768) || (window.matchMedia && window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches);
+    const mainCont = document.getElementById('mainContainer') || (typeof container !== 'undefined' ? container : null);
+    if (isMobileVerticalStart && mainCont) {
+        mainCont.classList.add('panel-collapsed');
+    }
+
     // [v59.27] Usar funcin centralizada de unin
     performJoinChat('manual-login');
 
@@ -5939,13 +6056,43 @@ function addSystemMessage(text, username = null, type = null, extraData = null) 
         textDiv.style.fontStyle = 'normal';
         textDiv.innerHTML = `${svgBeta}<span class="system-text-body" style="font-style: normal;">${cleanText}</span>`;
     } else if (type === 'trigger-out') {
-        // [v60.Elite] Alertas Trigger OUT con Rayo Vectorial en naranja eléctrico
-        const svgTrigger = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent-orange, #ff7d00)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -3px; margin-right: 6px; flex-shrink: 0; display: inline-block;">
+        // [v60.Elite] Alertas Trigger OUT con Rayo Vectorial RELLENO en naranja eléctrico y layout compacto con hora
+        const svgTrigger = `<svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-orange, #ff7d00)" class="trigger-out-icon-bolt">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
         </svg>`;
-        const cleanText = text.replace(/^([⚡⚠️⏳✔️✅]\s*)/u, '');
+
+        let cleanText = text.replace(/^([⚡⚠️⏳✔️✅]\s*)/u, '').trim();
+        // Quitar cualquier "ejecutado:" o similar que haya quedado en fallbacks
+        cleanText = cleanText.replace(/Trigger OUT\s+[^:]+:/i, 'Trigger OUT:');
+        // Quitar | Hora: ... del cuerpo si venía pegado
+        cleanText = cleanText.replace(/\s*\|\s*[^:|]+\s*:\s*(\d{1,2}:\d{2}(?::\d{2})?)/i, '').trim();
+
+        // Extraer partes para renderizado cromático selectivo
+        let rawBody = '';
+        const matchTitle = cleanText.match(/^Trigger OUT:\s*(.*)$/i);
+        if (matchTitle) {
+            rawBody = matchTitle[1];
+        } else {
+            rawBody = cleanText.replace(/^Trigger OUT\s*/i, '');
+        }
+
+        // 1. Quitar comillas que envuelvan al nombre del trigger
+        rawBody = rawBody.replace(/["'“”«»]/g, '');
+
+        // 2. Destacar solo la hora SMPTE en fuente monospace verde (#00ff88) sin "TC:" ni paréntesis ()
+        rawBody = rawBody.replace(/\s*(?:\()?(?:TC:\s*)?(\d{2}:\d{2}:\d{2}[:;]\d{2})(?:\))?/gi,
+            ' <span class="trigger-out-tc-badge">$1</span>');
+
+        // 3. Quitar separador "|" y etiqueta "Tipo:", formatear el tipo en gris medio negrita
+        rawBody = rawBody.replace(/(?:\|\s*)?(?:[^:|]+:\s*)?([A-Za-z0-9_-]+)\s*$/i,
+            '<strong class="trigger-out-type-badge">$1</strong>');
+
+        const bodyHtml = `<span class="trigger-out-title">Trigger OUT:</span> <span class="trigger-out-body">${rawBody}</span>`;
+        const timeVal = (extraData && extraData.time) ? extraData.time : '';
+        const timeHtml = timeVal ? `<span class="message-header-time">${timeVal}</span>` : '';
+
         textDiv.style.fontStyle = 'normal';
-        textDiv.innerHTML = `${svgTrigger}<span class="system-text-body" style="font-style: normal;">${cleanText}</span>`;
+        textDiv.innerHTML = `<span class="trigger-out-content-left">${svgTrigger}${bodyHtml}</span>${timeHtml}`;
     } else {
         // 4. Otros avisos con emojis (fallbacks genéricos)
         const emojiMatch = text.match(/^([\u2300-\u23FF\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+)(\s*)/u);
@@ -6187,20 +6334,44 @@ function retranslateSystemMessages() {
             const name = el.getAttribute('data-trigger-name') || '';
             const triggerType = el.getAttribute('data-trigger-type') || 'OUT';
             const time = el.getAttribute('data-trigger-time') || '';
-            const template = localesData.chat.status_trigger_out || 'Trigger OUT ejecutado: "{name}" | Tipo: {type} | Hora: {time}';
+            const template = localesData.chat.status_trigger_out || 'Trigger OUT: {name} | {type}';
             let formatted = template
                 .replace('{name}', name)
                 .replace('{type}', triggerType)
                 .replace('{time}', time);
 
             formatted = formatted.replace(/^([⚡⚠️⏳✔️✅]\s*)/u, '').trim();
+            formatted = formatted.replace(/Trigger OUT\s+[^:]+:/i, 'Trigger OUT:');
+            formatted = formatted.replace(/\s*\|\s*[^:|]+\s*:\s*(\d{1,2}:\d{2}(?::\d{2})?)/i, '').trim();
 
-            const svgTrigger = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent-orange, #ff7d00)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -3px; margin-right: 6px; flex-shrink: 0; display: inline-block;">
+            const svgTrigger = `<svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-orange, #ff7d00)" class="trigger-out-icon-bolt">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>`;
 
+            let rawBody = '';
+            const matchTitle = formatted.match(/^Trigger OUT:\s*(.*)$/i);
+            if (matchTitle) {
+                rawBody = matchTitle[1];
+            } else {
+                rawBody = formatted.replace(/^Trigger OUT\s*/i, '');
+            }
+
+            // 1. Quitar comillas
+            rawBody = rawBody.replace(/["'“”«»]/g, '');
+
+            // 2. Destacar solo la hora SMPTE en fuente monospace verde (#00ff88) sin "TC:" ni paréntesis ()
+            rawBody = rawBody.replace(/\s*(?:\()?(?:TC:\s*)?(\d{2}:\d{2}:\d{2}[:;]\d{2})(?:\))?/gi,
+                ' <span class="trigger-out-tc-badge">$1</span>');
+
+            // 3. Quitar separador "|" y etiqueta "Tipo:", formatear el tipo en gris medio negrita
+            rawBody = rawBody.replace(/(?:\|\s*)?(?:[^:|]+:\s*)?([A-Za-z0-9_-]+)\s*$/i,
+                '<strong class="trigger-out-type-badge">$1</strong>');
+
+            const bodyHtml = `<span class="trigger-out-title">Trigger OUT:</span> <span class="trigger-out-body">${rawBody}</span>`;
+            const timeHtml = time ? `<span class="message-header-time">${time}</span>` : '';
+
             el.style.fontStyle = 'normal';
-            el.innerHTML = `${svgTrigger}<span class="system-text-body" style="font-style: normal;">${formatted}</span>`;
+            el.innerHTML = `<span class="trigger-out-content-left">${svgTrigger}${bodyHtml}</span>${timeHtml}`;
         }
     });
 }
@@ -6753,5 +6924,63 @@ window.forceFinalSend = async function () {
         console.error('❌ No se pudo encontrar socketHandlers para el envío forzado');
     }
 };
+
+// [v60] Manejador Defensivo Global para Click en Badge de Timecode LTC
+if (typeof window.handleTimecodeClick !== 'function') {
+    window.handleTimecodeClick = function(e) {
+        if (e) {
+            if (typeof e.preventDefault === 'function') e.preventDefault();
+            if (typeof e.stopPropagation === 'function') e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        }
+
+        // 1. Ocultar formulario de edición individual si estuviera abierto para mostrar siempre el listado
+        const triggersModal = document.getElementById('triggersModal');
+        if (triggersModal) {
+            triggersModal.classList.add('hidden');
+            if (window.triggersModule && typeof window.triggersModule.closeTriggerForm === 'function') {
+                window.triggersModule.closeTriggerForm();
+            }
+        }
+
+        const modal = document.getElementById('settingsModal');
+        if (!modal) return;
+        modal.classList.remove('no-fade', 'hidden');
+        document.body.classList.add('modal-active');
+        if (window.settingsUI && typeof window.settingsUI.switchSection === 'function') {
+            window.settingsUI.switchSection('section-triggers', modal);
+        } else {
+            const navItems = modal.querySelectorAll('.nav-item');
+            const sections = modal.querySelectorAll('.settings-section-content');
+            navItems.forEach(i => i.classList.remove('active'));
+            sections.forEach(s => s.classList.remove('active'));
+            const targetBtn = Array.from(navItems).find(i => i.dataset.section === 'section-triggers');
+            const targetEl = document.getElementById('section-triggers');
+            if (targetBtn) targetBtn.classList.add('active');
+            if (targetEl) targetEl.classList.add('active');
+            localStorage.setItem('talkme_active_settings_section', 'section-triggers');
+        }
+
+        const doOpenListIn = () => {
+            const tabIn = document.getElementById('tabTriggersIn');
+            const tabOut = document.getElementById('tabTriggersOut');
+            if (tabIn) {
+                tabIn.classList.add('active');
+                if (tabOut) tabOut.classList.remove('active');
+                tabIn.click();
+            }
+            if (window.triggersModule) {
+                window.triggersModule.state.currentTab = 'IN';
+                if (typeof window.triggersModule.renderTriggersList === 'function') {
+                    window.triggersModule.renderTriggersList();
+                }
+            }
+        };
+
+        doOpenListIn();
+        setTimeout(doOpenListIn, 40);
+    };
+}
+
 
 

@@ -1,0 +1,25 @@
+{
+  "_talkmeFormat": "trigger-v60-tkm",
+  "order": 10,
+  "id": "tr_mp5tq7vq4k3x",
+  "name": "11 Zure Fatla Dut",
+  "direction": "IN",
+  "type": "smpte",
+  "external": {
+    "smpte": {
+      "timecodeStart": "11:00:00:00",
+      "timecodeEnd": "11:03:00:00",
+      "audioDeviceId": "06b20622c137e53ff94e3552a44f196726afea78e0aff75b6d59a21492225776",
+      "audioChannel": 2
+    }
+  },
+  "message": {
+    "text": "Zure Falta Dut TC",
+    "filterIds": [
+      "all"
+    ],
+    "sendToAll": true,
+    "audio": null,
+    "image": null
+  }
+}

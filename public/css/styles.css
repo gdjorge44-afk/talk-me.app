@@ -277,7 +277,7 @@ body {
 /* Logo - Referencia Global */
 .main-logo {
     position: absolute;
-    top: 10px;
+    top: 17px;
     left: 25px;
     font-size: 33px;
     font-weight: 700;
@@ -2325,8 +2325,10 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
 
 #userModal .pin-input-wrapper #pinInput {
     width: 100%;
-    padding-right: 48px;
+    padding-left: 48px !important;
+    padding-right: 48px !important;
     box-sizing: border-box;
+    text-align: center !important;
 }
 
 #userModal .login-toggle-pin-btn {
@@ -2399,6 +2401,51 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
     min-width: 0;
 }
 
+/* Selector desplegable centrado cross-browser (Chrome, Firefox, Safari iOS/macOS) */
+#userModal #categorySelect {
+    text-align: center !important;
+    text-align-last: center !important;
+    -webkit-text-align-last: center !important;
+    -moz-text-align-last: center !important;
+    padding-left: 44px !important;
+    padding-right: 44px !important;
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+#userModal #categorySelect option {
+    text-align: center !important;
+    text-align-last: center !important;
+    -webkit-text-align-last: center !important;
+    -moz-text-align-last: center !important;
+    background-color: #141128 !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    padding: 8px 12px;
+}
+
+/* Flecha select en userModal */
+#userModal .talkme-select-arrow {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    opacity: 0.7;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    z-index: 15;
+}
+
+#userModal .talkme-select-container.dropdown-open .talkme-select-arrow {
+    transform: translateY(-50%) rotate(180deg);
+    opacity: 1;
+}
+
+/* Botón Master situado a la derecha fuera del selector exactamente como estaba */
 #userModal .btn-manage-cat-login {
     position: relative;
     right: auto;
@@ -2412,6 +2459,60 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
     display: inline-flex;
     align-items: center;
     justify-content: center;
+}
+
+/* Menú Desplegable Centrado de Opciones (Mismo aspecto visual, centrado perfecto en todos los navegadores) */
+.talkme-options-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    background: #141128;
+    border: 1px solid rgba(123, 104, 238, 0.35);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    z-index: 1000;
+    overflow: hidden;
+    padding: 6px 0;
+    max-height: 220px;
+    overflow-y: auto;
+    box-sizing: border-box;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    animation: dropdownFadeIn 0.18s cubic-bezier(0.2, 0, 0.2, 1) forwards;
+}
+
+@keyframes dropdownFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.talkme-option-item {
+    padding: 10px 16px;
+    text-align: center !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.talkme-option-item:hover,
+.talkme-option-item.selected {
+    background: rgba(123, 104, 238, 0.22);
+    color: #ffffff;
 }
 
 /* BotÃƒÂ³n Talk: violeta sÃƒÂ³lido, ancho completo */
@@ -2907,27 +3008,59 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
 }
 
 
+/* ─── TOAST / ALERTAS FLOTANTES Y MENSAJES DE BIENVENIDA (CENTRADOS Y CONTEXTUALES) ─── */
 .global-toast {
     position: fixed;
-    top: 120px;
+    top: 68px;
+    /* Situado elegantemente bajo la cabecera */
     left: 50%;
     transform: translateX(-50%);
     z-index: 100500;
-    /* Por encima de la modal (z-index 2000) y otros elementos */
     width: max-content;
-    max-width: min(90vw, 720px);
+    max-width: min(85vw, 680px);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 10px;
     pointer-events: none;
+    transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1), top 0.25s ease;
+}
+
+/* En Desktop: ÚNICAMENTE cuando el usuario YA ha iniciado sesión y está dentro del chat activo con el panel izquierdo desplegado,
+   el toast se centra en el área del chat (compensando el panel lateral de 380px).
+   En pantalla de Login (#userModal visible) el toast SIEMPRE está centrado al 50%. */
+@media (min-width: 769px) {
+
+    body.user-logged-in:not(.modal-active) #mainContainer:not(.panel-collapsed)~#globalToast,
+    #userModal.hidden~#mainContainer:not(.panel-collapsed)~#globalToast {
+        left: calc(50% + (var(--panel-width, 380px) / 2));
+    }
+}
+
+/* En Login, Modales, Panel colapsado o Móvil: Centrado absoluto en 50% garantizado */
+#userModal:not(.hidden)~#globalToast,
+body:not(.user-logged-in) .global-toast,
+body:not(.user-logged-in) #globalToast,
+body.modal-active .global-toast,
+#mainContainer.panel-collapsed~#globalToast {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
 }
 
 @media (max-width: 768px) {
     .global-toast {
-        top: calc(env(safe-area-inset-top, 0px) + 15px);
+        top: calc(env(safe-area-inset-top, 0px) + 65px);
+        left: 50% !important;
+        transform: translateX(-50%) !important;
         width: 92%;
         max-width: 380px;
+    }
+
+    .status-message {
+        white-space: normal;
+        font-size: 13px;
+        padding: 8px 14px;
+        text-align: center;
     }
 }
 
@@ -3013,6 +3146,228 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
 
 .server-connection-top:hover {
     color: var(--text-primary);
+}
+
+/* ─── BADGE TIMECODE LTC EN CABECERA DE CHAT (v60) ─── */
+.chat-header-timecode {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 14px;
+    /* Centrado en el eje horizontal y bajado para no chocar con la parte superior */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px 4px 12px;
+    /* Calibración exacta con fuente a 22px */
+    border-radius: 8px;
+    font-family: 'Roboto Mono', monospace;
+    cursor: pointer;
+    border-width: 1.5px;
+    border-style: solid;
+    transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease, bottom 0.25s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    line-height: 1;
+    z-index: 999;
+}
+
+/* Cuando tiene título activo debajo, se sube para dar espacio y aire al interlineado general */
+.chat-header-timecode.has-title {
+    bottom: 24px;
+}
+
+.chat-header-timecode:hover {
+    transform: translateX(-50%) translateY(-1px);
+}
+
+.chat-header-timecode .tc-val {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: color 0.2s ease;
+}
+
+.chat-header-timecode .tc-fps-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    line-height: 1.2;
+}
+
+/* 🟢 NIVEL ÓPTIMO: Borde y números en Verde Neón */
+.chat-header-timecode.level-optimal {
+    background: rgba(0, 255, 136, 0.06);
+    border-color: #00ff88;
+    box-shadow: 0 0 10px rgba(0, 255, 136, 0.22);
+    animation: tcBorderPulseOptimal var(--tc-pulse-speed, 1s) infinite ease-in-out;
+}
+
+.chat-header-timecode.level-optimal .tc-val {
+    color: #00ff88;
+    text-shadow: 0 0 8px rgba(0, 255, 136, 0.35);
+}
+
+/* 🟡 NIVEL BAJO: Borde y números en Ámbar */
+.chat-header-timecode.level-low {
+    background: rgba(255, 183, 0, 0.07);
+    border-color: #ffb700;
+    box-shadow: 0 0 10px rgba(255, 183, 0, 0.22);
+    animation: tcBorderPulseLow var(--tc-pulse-speed, 1s) infinite ease-in-out;
+}
+
+.chat-header-timecode.level-low .tc-val {
+    color: #ffb700;
+    text-shadow: 0 0 8px rgba(255, 183, 0, 0.35);
+}
+
+/* 🔴 NIVEL SATURADO: Borde y números en Rojo Neón */
+.chat-header-timecode.level-clip {
+    background: rgba(255, 51, 68, 0.1);
+    border-color: #ff3344;
+    box-shadow: 0 0 12px rgba(255, 51, 68, 0.3);
+    animation: tcBorderPulseClip var(--tc-pulse-speed, 1s) infinite ease-in-out;
+}
+
+.chat-header-timecode.level-clip .tc-val {
+    color: #ff4d5d;
+    text-shadow: 0 0 8px rgba(255, 51, 68, 0.45);
+}
+
+@keyframes tcBorderPulseOptimal {
+
+    0%,
+    100% {
+        border-color: rgba(0, 255, 136, 0.4);
+        box-shadow: 0 0 5px rgba(0, 255, 136, 0.12);
+    }
+
+    50% {
+        border-color: rgba(0, 255, 136, 1);
+        box-shadow: 0 0 16px rgba(0, 255, 136, 0.4);
+    }
+}
+
+@keyframes tcBorderPulseLow {
+
+    0%,
+    100% {
+        border-color: rgba(255, 183, 0, 0.4);
+        box-shadow: 0 0 5px rgba(0, 255, 136, 0.12);
+    }
+
+    50% {
+        border-color: rgba(255, 183, 0, 1);
+        box-shadow: 0 0 16px rgba(0, 255, 136, 0.4);
+    }
+}
+
+@keyframes tcBorderPulseClip {
+
+    0%,
+    100% {
+        border-color: rgba(255, 51, 68, 0.45);
+        box-shadow: 0 0 6px rgba(255, 51, 68, 0.18);
+    }
+
+    50% {
+        border-color: rgba(255, 51, 68, 1);
+        box-shadow: 0 0 20px rgba(255, 51, 68, 0.55);
+    }
+}
+
+/* Ocultar Timecode en iPhone / Smartphones en orientación vertical (portrait) */
+@media (max-width: 900px) and (orientation: portrait),
+(max-device-width: 900px) and (orientation: portrait) {
+    .chat-header-timecode {
+        display: none !important;
+    }
+}
+
+/* Adaptación en Smartphones en orientación horizontal (landscape) donde hay espacio disponible */
+@media (orientation: landscape) and (max-height: 500px) {
+    .chat-header-timecode {
+        display: inline-flex;
+        bottom: 8px;
+        padding: 2px 5px 2px 8px;
+        gap: 6px;
+    }
+
+    .chat-header-timecode.has-title {
+        bottom: 16px;
+    }
+
+    .chat-header-timecode .tc-val {
+        font-size: 16px;
+    }
+
+    .chat-header-timecode .tc-fps-tag {
+        font-size: 9px;
+        padding: 1px 4px;
+    }
+}
+
+/* ─── TÍTULO DEL TEMA CENTRADO EXACTAMENTE DEBAJO DEL TIMECODE (v60) ─── */
+.chat-header-trigger-title {
+    position: absolute;
+    top: calc(100% + 5px);
+    /* Interlineado general con más aire */
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 320px;
+    box-sizing: border-box;
+    display: block;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 4px;
+    /* Tracking elegante, natural y legible */
+    color: rgba(255, 255, 255, 0.82);
+    /* Blanco visible de alta legibilidad, sin ser nuclear */
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    text-transform: uppercase;
+    line-height: 1.2;
+    transition: color 0.4s ease, text-shadow 0.4s ease;
+}
+
+/* Destello Glow Blanco al cambiar de tema musical */
+.chat-header-trigger-title.track-flash {
+    animation: trackTitleGlowFlash 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes trackTitleGlowFlash {
+    0% {
+        color: #ffffff;
+        text-shadow: 0 0 12px rgba(255, 255, 255, 0.95), 0 0 24px rgba(255, 255, 255, 0.7);
+    }
+
+    40% {
+        color: #ffffff;
+        text-shadow: 0 0 8px rgba(255, 255, 255, 0.6), 0 0 16px rgba(255, 255, 255, 0.35);
+    }
+
+    100% {
+        color: rgba(255, 255, 255, 0.82);
+        text-shadow: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .chat-header-trigger-title {
+        display: none !important;
+    }
 }
 
 .header-status-group {
@@ -3244,6 +3599,41 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
     flex-shrink: 0;
     box-sizing: border-box;
     vertical-align: middle;
+}
+
+/* Badge de Protocolo para Triggers Automáticos (SMPTE / TimeCode / OSC / MIDI) */
+.protocol-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ddd;
+    text-transform: uppercase;
+    vertical-align: middle;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.protocol-badge.protocol-smpte {
+    font-family: 'Roboto Mono', monospace !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 1px !important;
+    color: #00ff88 !important;
+    background: rgba(0, 255, 136, 0.08) !important;
+    border: 1px solid rgba(0, 255, 136, 0.35) !important;
+    padding: 1px 6px !important;
+    border-radius: 4px !important;
+    box-shadow: 0 0 6px rgba(0, 255, 136, 0.15);
+}
+
+.protocol-badge.protocol-smpte svg {
+    stroke: #00ff88 !important;
 }
 
 .message.voice .message-sender {
@@ -4469,7 +4859,7 @@ body.modal-active .custom-alert-overlay {
     .main-logo {
         font-size: 22px;
         top: 10px;
-        left: 15px;
+        left: 30px;
     }
 
     .chat-area {
@@ -4870,8 +5260,8 @@ body.modal-active .custom-alert-overlay {
 
 
 
-/* Individual Category Item */
-.cat-manager-item {
+/* Fila de Categoría Individual (Arrastrable con agarre en toda la superficie no interactiva) */
+.cat-manager-list .cat-manager-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -4879,12 +5269,83 @@ body.modal-active .custom-alert-overlay {
     background: color-mix(in srgb, var(--bg-secondary) 8%, transparent) !important;
     border: 1px solid color-mix(in srgb, var(--accent-primary) 70%, transparent);
     border-radius: 12px;
-    transition: all 0.2s ease;
+    transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    cursor: grab;
+    cursor: -webkit-grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    box-sizing: border-box;
 }
 
-.cat-manager-item:hover {
+.cat-manager-list .cat-manager-item:hover {
     background: color-mix(in srgb, var(--accent-primary) 15%, transparent) !important;
     border-color: color-mix(in srgb, var(--accent-primary) 100%, transparent) !important;
+}
+
+.cat-manager-list .cat-manager-item:active {
+    cursor: grabbing;
+    cursor: -webkit-grabbing;
+}
+
+/* Tirador de Arrastre dentro de Gestionar Categorías */
+.cat-manager-list .cat-item-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 24px;
+    color: var(--text-secondary, #94a3b8);
+    opacity: 0.6;
+    transition: opacity 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    margin-right: 6px;
+    flex-shrink: 0;
+    pointer-events: none;
+    /* Toda la fila responde al arrastre */
+}
+
+.cat-manager-list .cat-manager-item:hover .cat-item-drag-handle {
+    opacity: 1;
+    color: var(--accent-primary, #6366f1);
+    transform: scale(1.15);
+}
+
+/* Estado de Arrastre de Categoría (Hueco indicador de destino con pulso de neón) */
+.cat-manager-list .cat-manager-item.is-dragging {
+    opacity: 0.6 !important;
+    background: rgba(99, 102, 241, 0.22) !important;
+    border: 2px dashed var(--accent-primary, #6366f1) !important;
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.55) !important;
+    transform: scale(0.98);
+    animation: catDropPulse 1.1s ease-in-out infinite alternate;
+}
+
+/* Hueco Indicador de Destino Fluido (Placeholder Luminoso con Borde Pulsante) */
+.cat-manager-list .cat-drop-placeholder {
+    height: 44px;
+    border: 2px dashed var(--accent-primary, #6366f1);
+    background: color-mix(in srgb, var(--accent-primary, #6366f1) 16%, transparent);
+    border-radius: 12px;
+    margin: 4px 0;
+    transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    box-shadow: 0 0 16px rgba(99, 102, 241, 0.4);
+    pointer-events: none;
+    box-sizing: border-box;
+    animation: catDropPulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes catDropPulse {
+    from {
+        border-color: rgba(99, 102, 241, 0.65);
+        background: color-mix(in srgb, var(--accent-primary, #6366f1) 12%, transparent);
+        box-shadow: 0 0 10px rgba(99, 102, 241, 0.25);
+    }
+
+    to {
+        border-color: var(--accent-primary, #6366f1);
+        background: color-mix(in srgb, var(--accent-primary, #6366f1) 24%, transparent);
+        box-shadow: 0 0 20px rgba(99, 102, 241, 0.55);
+    }
 }
 
 .cat-item-info {
@@ -4916,6 +5377,9 @@ body.modal-active .custom-alert-overlay {
     display: flex;
     gap: 6px;
     flex-shrink: 0;
+    cursor: default;
+    pointer-events: auto;
+    touch-action: auto;
 }
 
 .cat-btn-edit,
@@ -4926,6 +5390,8 @@ body.modal-active .custom-alert-overlay {
     padding: 6px 10px;
     font-size: 14px;
     cursor: pointer;
+    pointer-events: auto;
+    touch-action: auto;
     transition: all 0.2s ease;
     color: var(--text-primary);
     line-height: 1;
@@ -8068,11 +8534,10 @@ body:not([data-theme="light"]) .theme-btn-mod.active {
    Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
 @media (max-width: 768px) {
 
-    /* Ocultación absoluta cuando hay modales o el panel de control izquierdo está abierto */
+    /* Ocultación absoluta cuando hay modales */
     body.modal-active .global-toast,
     body.modal-active.message-bg-flash::after,
     body.modal-active .custom-alert-overlay,
-    body:has(#mainContainer:not(.panel-collapsed)) .global-toast,
     body.message-bg-flash:has(#mainContainer:not(.panel-collapsed))::after,
     body:has(#mainContainer:not(.panel-collapsed)) .custom-alert-overlay {
         display: none !important;
@@ -8376,11 +8841,10 @@ body:not([data-theme="light"]) .theme-btn-mod.active {
    Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
 @media (max-width: 768px) {
 
-    /* Ocultación absoluta cuando hay modales o el panel de control izquierdo está abierto */
+    /* Ocultación absoluta cuando hay modales */
     body.modal-active .global-toast,
     body.modal-active.message-bg-flash::after,
     body.modal-active .custom-alert-overlay,
-    body:has(#mainContainer:not(.panel-collapsed)) .global-toast,
     body.message-bg-flash:has(#mainContainer:not(.panel-collapsed))::after,
     body:has(#mainContainer:not(.panel-collapsed)) .custom-alert-overlay {
         display: none !important;
@@ -9572,9 +10036,10 @@ body:not([data-theme="light"]) .talkme-select option {
     flex: 1;
     height: 38px !important;
     box-sizing: border-box !important;
-    font-family: 'Consolas', 'Fira Code', monospace !important;
+    font-family: 'Roboto Mono', monospace !important;
     font-size: 1.05em !important;
     font-weight: 700 !important;
+    letter-spacing: 0.8px !important;
     text-align: center !important;
     padding: 0 8px !important;
     margin: 0 !important;
@@ -9717,11 +10182,18 @@ body:not([data-theme="light"]) .talkme-select option {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-family: 'Consolas', 'Fira Code', monospace;
-    font-size: 12px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-primary);
-    letter-spacing: 0.4px;
+    letter-spacing: 0.8px;
+}
+
+.trigger-source-val {
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    font-size: 11px;
 }
 
 .smpte-range-arrow {
@@ -9949,7 +10421,7 @@ body:has(#userModal:not(.hidden)) .qr-access-modal {
 
 .qr-svg-wrapper:hover {}
 
-.qr-svg-wrapper > svg {
+.qr-svg-wrapper>svg {
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;

@@ -3,7 +3,7 @@
     "subtitle": "安全、インテリジェント、そして主権的な通信。",
     "placeholder_name": "名前",
     "placeholder_pin": "部屋のPIN",
-    "create_room_pin": "部屋のPINを作成 (空欄 = 自由)",
+    "create_room_pin": "PINを作成 (空欄 = 自由)",
     "btn_start": "話す",
     "footer": "続行することにより、以下に同意したことになります:",
     "terms_btn": "利用規約",
@@ -145,7 +145,7 @@
     "user_left": "チャットから退出しました",
     "welcome_ready": "ようこそ %user%！チャットの準備ができました。",
     "new_message_alert": "✉️ %category% で %user% からの新しいメッセージ",
-    "status_trigger_out": "⚡ Trigger OUT 実行済み: \"{name}\" | タイプ: {type} | 時間: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "システム翻訳は無効です"
   },
   "sidebar": {

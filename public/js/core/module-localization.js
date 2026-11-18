@@ -138,13 +138,11 @@ class LocalizationManager {
         const pinInputEl = document.getElementById('pinInput');
         if (pinInputEl && locales.login) {
             if (window.isMasterCandidate) {
-                pinInputEl.placeholder = window.isRoomVacant ? 
-                    (locales.login.create_room_pin || 'Crear PIN de Sala (En blanco = Libre)') : 
-                    (locales.login.master_recovery_pin || 'PIN de Recuperación Master');
-            } else if (window.hasRoomPin) {
-                pinInputEl.placeholder = locales.interface.room_pin || 'PIN de Sala';
+                pinInputEl.placeholder = (window.isRoomVacant === true) ? 
+                    (locales.login.create_room_pin || 'Crear PIN (En Blanco = Libre)') : 
+                    (locales.login.master_recovery_pin || 'PIN/Contraseña');
             } else {
-                pinInputEl.placeholder = locales.login.placeholder_pin || 'Room PIN (Blank = Free)';
+                pinInputEl.placeholder = locales.interface?.room_pin || locales.login.room_access_pin || 'PIN de Sala';
             }
         }
         

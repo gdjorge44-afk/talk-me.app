@@ -1,0 +1,25 @@
+{
+  "_talkmeFormat": "trigger-v60-tkm",
+  "order": 9,
+  "id": "tr_mp5tpe6yoiyi",
+  "name": "10 Una Rumba",
+  "direction": "IN",
+  "type": "smpte",
+  "external": {
+    "smpte": {
+      "timecodeStart": "10:00:00:00",
+      "timecodeEnd": "10:04:00:00",
+      "audioDeviceId": "06b20622c137e53ff94e3552a44f196726afea78e0aff75b6d59a21492225776",
+      "audioChannel": 2
+    }
+  },
+  "message": {
+    "text": "Una Rumba TC",
+    "filterIds": [
+      "all"
+    ],
+    "sendToAll": true,
+    "audio": null,
+    "image": null
+  }
+}

@@ -145,7 +145,38 @@ class SMPTEProcessor extends AudioWorkletProcessor {
         const m = getInt(32, 4) + getInt(40, 3) * 10;
         const h = getInt(48, 4) + getInt(56, 2) * 10;
 
-        const tc = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}:${f.toString().padStart(2, '0')}`;
+        // [v60.Elite] Detección de Drop Frame y Framerate
+        const isDropFrame = !!b[10];
+        const sep = isDropFrame ? ';' : ':';
+
+        // Estimación robusta de framerate según muestras por bit
+        let detectedFps = 25;
+        if (this.samplesPerBit > 0) {
+            const rawFps = this.sampleRate / (this.samplesPerBit * 80);
+            if (rawFps >= 23.0 && rawFps <= 24.5) {
+                detectedFps = 24;
+            } else if (rawFps > 24.5 && rawFps <= 26.5) {
+                detectedFps = 25;
+            } else if (rawFps > 26.5) {
+                detectedFps = isDropFrame ? '30DF' : 30;
+            } else {
+                detectedFps = isDropFrame ? '30DF' : (f >= 25 ? 30 : 25);
+            }
+        } else {
+            detectedFps = isDropFrame ? '30DF' : (f >= 25 ? 30 : 25);
+        }
+
+        // Clasificación de nivel de señal (Peak)
+        let level = 'optimal';
+        if (this.peak > 0.90) {
+            level = 'clip';
+        } else if (this.peak < 0.22) {
+            level = 'low';
+        } else {
+            level = 'optimal';
+        }
+
+        const tc = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}${sep}${f.toString().padStart(2, '0')}`;
         
         this.port.postMessage({
             type: 'timecode',
@@ -154,6 +185,10 @@ class SMPTEProcessor extends AudioWorkletProcessor {
             minutes: m,
             seconds: s,
             frames: f,
+            fps: detectedFps,
+            isDropFrame: isDropFrame,
+            peak: this.peak,
+            level: level,
             quality: 1.0
         });
     }

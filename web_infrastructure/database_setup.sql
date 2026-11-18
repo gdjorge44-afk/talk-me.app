@@ -134,3 +134,13 @@ CREATE TABLE IF NOT EXISTS tm_invoices (
     FOREIGN KEY (license_id) REFERENCES tm_licenses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS tm_email_verifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    code_hash VARCHAR(255) NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_email_created (email, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+

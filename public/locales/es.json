@@ -2,8 +2,8 @@
   "login": {
     "subtitle": "Comunicación segura, inteligente y soberana.",
     "placeholder_name": "Nombre",
-    "placeholder_pin": "Crear PIN de Sala (En Blanco = Libre)",
-    "create_room_pin": "Crear PIN de Sala (En Blanco = Libre)",
+    "placeholder_pin": "Crear PIN (En Blanco = Libre)",
+    "create_room_pin": "Crear PIN (En Blanco = Libre)",
     "btn_start": "Talk!",
     "footer": "Al continuar aceptas nuestros",
     "terms_btn": "Términos del Servicio",
@@ -147,7 +147,7 @@
     "user_left": "ha abandonado el chat",
     "welcome_ready": "¡Bienvenido %user%! El chat está listo.",
     "new_message_alert": "✉️ Nuevo mensaje de %user% en %category%",
-    "status_trigger_out": "⚡ Trigger OUT ejecutado: \"{name}\" | Tipo: {type} | Hora: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Traducción desactivada del sistema"
   },
   "sidebar": {

@@ -3,7 +3,7 @@
     "subtitle": "Sekura, inteligenta kaj suverena komunikado.",
     "placeholder_name": "Nomo",
     "placeholder_pin": "Ĉambra PIN",
-    "create_room_pin": "Krei ĉambran PIN (Malplena = Libera)",
+    "create_room_pin": "Krei PIN (Malplena = Libera)",
     "btn_start": "Paroli",
     "footer": "Daŭrigante vi akceptas niajn",
     "terms_btn": "Servokondiĉojn",
@@ -145,7 +145,7 @@
     "user_left": "forlasis la babilejon",
     "welcome_ready": "Bonvenon %user%! La babilejo pretas.",
     "new_message_alert": "✉️ Nova mesaĝo de %user% en %category%",
-    "status_trigger_out": "⚡ Trigger OUT plenumita: \"{name}\" | Tipo: {type} | Horo: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Sistema tradukado malŝaltita"
   },
   "sidebar": {

@@ -1,0 +1,25 @@
+{
+  "_talkmeFormat": "trigger-v60-tkm",
+  "order": 11,
+  "id": "tr_mp5tqzetr5y1",
+  "name": "12 Wheezy+Maritxu",
+  "direction": "IN",
+  "type": "smpte",
+  "external": {
+    "smpte": {
+      "timecodeStart": "12:00:00:00",
+      "timecodeEnd": "12:07:00:00",
+      "audioDeviceId": "06b20622c137e53ff94e3552a44f196726afea78e0aff75b6d59a21492225776",
+      "audioChannel": 2
+    }
+  },
+  "message": {
+    "text": "Wheezy+Maritxu TC",
+    "filterIds": [
+      "all"
+    ],
+    "sendToAll": true,
+    "audio": null,
+    "image": null
+  }
+}

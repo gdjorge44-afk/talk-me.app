@@ -34,66 +34,120 @@
 }
 
 .smpte-monitor-container {
-    background: #000;
-    padding: 15px;
-    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 10px 14px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 20px;
-    border: 1px solid #333;
+    border: 1.5px solid var(--accent-orange, #ff6b35);
+    box-shadow: none;
+    transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
     animation: fadeIn 0.3s ease;
+    user-select: none;
 }
 
 .smpte-monitor-container.hidden {
     display: none;
 }
 
+/* 🟢 RECIBIENDO SEÑAL LTC: Borde Verde Neón y animación de pulso idéntica al Timecode Head */
+.smpte-monitor-container.active {
+    border-color: #00ff88 !important;
+    background: rgba(0, 255, 136, 0.05) !important;
+    box-shadow: 0 0 10px rgba(0, 255, 136, 0.22);
+    animation: tcBorderPulseOptimal var(--tc-pulse-speed, 1s) infinite ease-in-out;
+}
+
+.smpte-monitor-container.active.level-low {
+    border-color: #ffb700 !important;
+    background: rgba(255, 183, 0, 0.06) !important;
+    box-shadow: 0 0 10px rgba(255, 183, 0, 0.22);
+    animation: tcBorderPulseLow var(--tc-pulse-speed, 1s) infinite ease-in-out;
+}
+
+.smpte-monitor-container.active.level-clip {
+    border-color: #ff3344 !important;
+    background: rgba(255, 51, 68, 0.08) !important;
+    box-shadow: 0 0 12px rgba(255, 51, 68, 0.3);
+    animation: tcBorderPulseClip var(--tc-pulse-speed, 1s) infinite ease-in-out;
+}
+
 .smpte-label {
-    font-size: 11px;
-    color: #666;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.75) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    padding: 2px 6px;
+    border-radius: 4px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.5px;
+    line-height: 1.2;
 }
 
 .smpte-clock {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 24px;
-    color: var(--accent-orange, #f39c12);
+    font-family: 'Roboto Mono', monospace;
+    font-size: 22px;
+    color: #00ff88;
     font-weight: 700;
-    text-shadow: 0 0 10px rgba(243, 156, 18, 0.4);
+    letter-spacing: 0.8px;
+    text-shadow: 0 0 10px rgba(0, 255, 136, 0.4);
 }
 
+/* Indicador de señal LTC: idéntico al punto de la IP (status-icon-svg) */
 .smpte-signal-indicator {
-    width: 12px;
-    height: 12px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: #444;
-    transition: background 0.3s ease;
+    color: rgba(255, 255, 255, 0.25);
+    transition: color 0.3s ease, filter 0.3s ease;
+    flex-shrink: 0;
+}
+
+.smpte-signal-indicator .status-icon-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
 .smpte-signal-indicator.active {
-    background: #2ecc71;
-    box-shadow: 0 0 10px #2ecc71;
-    animation: pulse-green 1s infinite;
+    color: #00FF9D !important;
+    filter: drop-shadow(0 0 3px rgba(0, 255, 157, 0.6)) !important;
+    animation: pulse-status-green 1s infinite ease-in-out !important;
 }
 
-@keyframes pulse-green {
+@keyframes pulse-status-green {
     0% {
         transform: scale(1);
+        opacity: 0.2;
+    }
+    50% {
+        transform: scale(1.1);
         opacity: 1;
     }
-
-    50% {
-        transform: scale(1.2);
-        opacity: 0.7;
-    }
-
     100% {
         transform: scale(1);
-        opacity: 1;
+        opacity: 0.2;
     }
+}
+
+@keyframes tcBorderPulseOptimal {
+    0%, 100% { border-color: rgba(0, 255, 136, 0.4); box-shadow: 0 0 5px rgba(0, 255, 136, 0.12); }
+    50% { border-color: rgba(0, 255, 136, 1); box-shadow: 0 0 16px rgba(0, 255, 136, 0.4); }
+}
+@keyframes tcBorderPulseLow {
+    0%, 100% { border-color: rgba(255, 183, 0, 0.4); box-shadow: 0 0 5px rgba(0, 255, 136, 0.12); }
+    50% { border-color: rgba(255, 183, 0, 1); box-shadow: 0 0 16px rgba(255, 183, 0, 0.4); }
+}
+@keyframes tcBorderPulseClip {
+    0%, 100% { border-color: rgba(255, 51, 68, 0.45); box-shadow: 0 0 6px rgba(255, 51, 68, 0.18); }
+    50% { border-color: rgba(255, 51, 68, 1); box-shadow: 0 0 20px rgba(255, 51, 68, 0.55); }
 }
 
 /* Ajustes adicionales para la lista de triggers */
@@ -497,3 +551,123 @@
     display: inline-block;
     vertical-align: middle;
 }
+
+/* === DRAG & DROP INTERACCIÓN SOBERANA (EXCLUSIVO MASTER) === */
+.trigger-item[draggable="true"] {
+    cursor: grab;
+    cursor: -webkit-grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.trigger-item[draggable="true"]:active {
+    cursor: grabbing;
+    cursor: -webkit-grabbing;
+}
+
+/* Estado de Arrastre de Trigger (Ranura de Neón Violeta solo visible mientras se arrastra) */
+.trigger-item.is-dragging {
+    opacity: 0.55 !important;
+    background: rgba(99, 102, 241, 0.2) !important;
+    border: 2px dashed var(--accent-primary, #6366f1) !important;
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.5) !important;
+    transform: scale(0.98);
+}
+
+/* Aislamiento estricto de controles interactivos dentro de la tarjeta */
+.trigger-item .trigger-toggle,
+.trigger-item .trigger-actions,
+.trigger-item .trigger-btn-delete {
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: auto;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [v60.Elite] ALERTA DE EJECUCIÓN TRIGGER OUT EN CHAT
+   ══════════════════════════════════════════════════════════════════════════ */
+.message.system-message.system-message-trigger-out {
+    border: 1.5px solid var(--accent-orange, #ff7d00) !important;
+    border-radius: 10px !important;
+    padding: 7px 12px !important;
+    margin: 4px 0 !important;
+    background: color-mix(in srgb, var(--accent-orange, #ff7d00) 9%, transparent) !important;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-orange, #ff7d00) 15%, transparent) !important;
+    width: fit-content !important;
+    max-width: 90% !important;
+    display: inline-flex !important;
+    align-self: flex-start !important;
+    box-sizing: border-box !important;
+}
+
+.system-message-trigger-out .message-text {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: auto !important;
+    gap: 10px !important;
+    font-size: 15px !important;
+    line-height: 1.35 !important;
+    color: var(--text-primary, #ffffff) !important;
+}
+
+.system-message-trigger-out .trigger-out-content-left {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+}
+
+.system-message-trigger-out .trigger-out-title {
+    color: var(--accent-orange, #ff7d00) !important;
+    font-weight: 700 !important;
+    font-style: normal !important;
+    letter-spacing: 0.3px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+.system-message-trigger-out .trigger-out-body {
+    color: var(--text-primary, #ffffff) !important;
+    font-weight: 500 !important;
+    font-style: normal !important;
+    white-space: nowrap !important;
+}
+
+/* [v60.Elite] Insignia TimeCode TC verde monospace neón como el timecode general */
+.system-message-trigger-out .trigger-out-tc-badge {
+    color: #00ff88 !important;
+    font-family: "Roboto Mono", monospace !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.5px !important;
+    text-shadow: 0 0 4px rgba(0, 255, 136, 0.3) !important;
+}
+
+/* [v60.Elite] Tipo de Trigger (SMPTE, MIDI, OSC, etc.) en gris medio y negrita */
+.system-message-trigger-out .trigger-out-type-badge {
+    color: #a0a5b5 !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px !important;
+    text-transform: uppercase !important;
+}
+
+.system-message-trigger-out .trigger-out-icon-bolt {
+    vertical-align: -2px !important;
+    margin-right: 4px !important;
+    flex-shrink: 0 !important;
+    display: inline-block !important;
+    color: var(--accent-orange, #ff7d00) !important;
+}
+
+.system-message-trigger-out .message-header-time {
+    padding-left: 6px !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.65)) !important;
+    opacity: 0.8 !important;
+    font-family: "Roboto Mono", monospace !important;
+    flex-shrink: 0 !important;
+    user-select: none !important;
+}
+

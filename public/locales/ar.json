@@ -3,7 +3,7 @@
     "subtitle": ".اتصال آمن وذكي وسيادي",
     "placeholder_name": "الاسم",
     "placeholder_pin": "رمز الغرفة",
-    "create_room_pin": "إنشاء رمز للغرفة (فارغ = حر)",
+    "create_room_pin": "إنشاء رمز PIN (فارغ = حر)",
     "btn_start": "تحدث",
     "footer": "بالاستمرار، فإنك توافق على",
     "terms_btn": "شروط الخدمة",
@@ -145,7 +145,7 @@
     "user_left": "غادر المحادثة",
     "welcome_ready": "مرحبًا %user%! الدردشة جاهزة.",
     "new_message_alert": "✉️ رسالة جديدة من %user% في %category%",
-    "status_trigger_out": "⚡ Trigger OUT تم تنفيذه: \"{name}\" | النوع: {type} | الوقت: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "ترجمة النظام معطلة"
   },
   "sidebar": {

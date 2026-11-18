@@ -159,7 +159,8 @@ class TriggerFileSync {
             this._ensureDir(this.triggersDir);
             return fs.readdirSync(this.triggersDir).filter(f => {
                 const lower = f.toLowerCase();
-                return lower.endsWith('.json') && !lower.endsWith('.tmp') && !f.startsWith('.');
+                const isTrigger = lower.endsWith('.tkm') || lower.endsWith('.json');
+                return isTrigger && !lower.endsWith('.tmp') && !f.startsWith('.');
             });
         } catch (e) {
             return [];
@@ -168,8 +169,8 @@ class TriggerFileSync {
 
     /**
      * Genera un nombre de archivo legible para humanos y seguro para Windows/macOS/Linux:
-     * Ejemplo: IN_SMPTE_01-INTRO+MEZU-BAT__tr_mp5tddxyveb4.json
-     *          OUT_OSC_DONDE-ESTAS-OSC__tr_mmk8feypuzfq.json
+     * Ejemplo: IN_SMPTE_01-INTRO+MEZU-BAT__tr_mp5tddxyveb4.tkm
+     *          OUT_OSC_DONDE-ESTAS-OSC__tr_mmk8feypuzfq.tkm
      */
     buildFilename(trigger) {
         const dirPrefix = (trigger.direction === 'IN') ? 'IN' : 'OUT';
@@ -187,7 +188,7 @@ class TriggerFileSync {
         if (safeName.length > 60) safeName = safeName.substring(0, 60);
 
         const safeId = String(trigger.id || ('tr_' + Date.now())).replace(/[^a-zA-Z0-9_\-]/g, '');
-        return `${dirPrefix}_${typePrefix}_${safeName}__${safeId}.json`;
+        return `${dirPrefix}_${typePrefix}_${safeName}__${safeId}.tkm`;
     }
 
     _lockFileInternal(filename, durationMs = 1000) {
@@ -228,15 +229,20 @@ class TriggerFileSync {
     }
 
     /**
-     * Empaqueta audio e imagen en Base64 dentro de `_embeddedMedia` para que el archivo .json
+     * Empaqueta audio e imagen en Base64 dentro de `_embeddedMedia` para que el archivo .tkm
      * sea 100% auto-contenido al compartirlo con otro ordenador.
      */
-    _buildSerializableTriggerWithMedia(trigger) {
+    _buildSerializableTriggerWithMedia(trigger, orderIndex = null) {
         const clone = JSON.parse(JSON.stringify(trigger));
         delete clone._embeddedMedia;
 
+        const effectiveOrder = (typeof orderIndex === 'number') 
+            ? orderIndex 
+            : (typeof trigger.order === 'number' ? trigger.order : 0);
+
         const serialized = {
-            _talkmeFormat: 'trigger-v60',
+            _talkmeFormat: 'trigger-v60-tkm',
+            order: effectiveOrder,
             ...clone,
             direction: clone.direction === 'IN' ? 'IN' : 'OUT'
         };
@@ -306,6 +312,11 @@ class TriggerFileSync {
         const embedded = clean._embeddedMedia;
         delete clean._embeddedMedia;
         delete clean._talkmeFormat;
+
+        // Preservar metadato de orden
+        if (typeof rawTrigger.order === 'number') {
+            clean.order = rawTrigger.order;
+        }
 
         // Normalizar dirección para retrocompatibilidad con el resto de Talk.me
         if (clean.direction !== 'IN') {
@@ -387,13 +398,15 @@ class TriggerFileSync {
             const targetPath = path.join(this.triggersDir, targetFilename);
             const tempPath = `${targetPath}.tmp`;
 
-            // 1. Buscar y eliminar archivos antiguos del mismo ID si el usuario le cambió el nombre, tipo o tenía nombre personalizado
-            const idSuffix = `__${trigger.id}.json`;
+            // 1. Buscar y eliminar archivos antiguos del mismo ID (tanto .json legado como .tkm)
+            const idSuffixJson = `__${trigger.id}.json`;
+            const idSuffixTkm = `__${trigger.id}.tkm`;
             const existingFiles = this._getJsonFilesInTriggersDir();
             for (const file of existingFiles) {
                 const cached = this.fileTriggerCache.get(file);
-                if (file !== targetFilename && (file.endsWith(idSuffix) || (cached && cached.id === trigger.id))) {
-                    this._lockFileInternal(file, 1200);
+                const isSameId = file.endsWith(idSuffixJson) || file.endsWith(idSuffixTkm) || (cached && cached.id === trigger.id);
+                if (file !== targetFilename && isSameId) {
+                    this._lockFileInternal(file, 1500);
                     try {
                         fs.unlinkSync(path.join(this.triggersDir, file));
                         this.fileTriggerCache.delete(file);
@@ -401,12 +414,13 @@ class TriggerFileSync {
                 }
             }
 
-            // 2. Construir payload con media embebida en Base64 (si es Trigger IN con audio/foto)
-            const payloadObj = this._buildSerializableTriggerWithMedia(trigger);
+            // 2. Construir payload con media embebida en Base64 y metadato order
+            const orderIndex = options && typeof options.orderIndex === 'number' ? options.orderIndex : null;
+            const payloadObj = this._buildSerializableTriggerWithMedia(trigger, orderIndex);
             const jsonContent = JSON.stringify(payloadObj, null, 2);
 
             // 3. Bloquear eco de fs.watch y escribir de forma atómica
-            this._lockFileInternal(targetFilename, 1200);
+            this._lockFileInternal(targetFilename, 1500);
             fs.writeFileSync(tempPath, jsonContent, 'utf8');
             fs.renameSync(tempPath, targetPath);
 
@@ -430,12 +444,13 @@ class TriggerFileSync {
         this._ensureDir(this.triggersDir);
 
         try {
-            const idSuffix = `__${triggerId}.json`;
+            const idSuffixJson = `__${triggerId}.json`;
+            const idSuffixTkm = `__${triggerId}.tkm`;
             const files = this._getJsonFilesInTriggersDir();
             let deletedAny = false;
 
             for (const file of files) {
-                let shouldDelete = file.endsWith(idSuffix);
+                let shouldDelete = file.endsWith(idSuffixJson) || file.endsWith(idSuffixTkm);
                 if (!shouldDelete) {
                     const cached = this.fileTriggerCache.get(file);
                     if (cached && cached.id === triggerId) {
@@ -444,7 +459,7 @@ class TriggerFileSync {
                 }
 
                 if (shouldDelete) {
-                    this._lockFileInternal(file, 1200);
+                    this._lockFileInternal(file, 1500);
                     try {
                         fs.unlinkSync(path.join(this.triggersDir, file));
                         this.fileTriggerCache.delete(file);
@@ -601,6 +616,14 @@ class TriggerFileSync {
                 }
             }
         }
+
+        // Ordenar con prioridad absoluta por metadato "order" (ascendente), con desempate alfabético
+        loadedTriggers.sort((a, b) => {
+            const orderA = (typeof a.order === 'number') ? a.order : 9999;
+            const orderB = (typeof b.order === 'number') ? b.order : 9999;
+            if (orderA !== orderB) return orderA - orderB;
+            return (a.name || '').localeCompare(b.name || '');
+        });
 
         // Limpiar del cache de archivos aquellos que ya fueron eliminados de la carpeta
         for (const cachedFile of this.fileTriggerCache.keys()) {

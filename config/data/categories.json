@@ -1,21 +1,6 @@
 {
   "categories": [
     {
-      "id": "cat_luzfx",
-      "name": "Sonido",
-      "color": "#0981d9"
-    },
-    {
-      "id": "cat_produccion",
-      "name": "Producción",
-      "color": "#70af89"
-    },
-    {
-      "id": "cat_artistas",
-      "name": "Artista",
-      "color": "#ff9ebe"
-    },
-    {
       "id": "cat_mmk5tya3txwvf",
       "name": "Luz / FX",
       "color": "#ffc671"
@@ -24,11 +9,26 @@
       "id": "cat_mmmgly9w15tzw",
       "name": "Regiduria",
       "color": "#be5ffe"
+    },
+    {
+      "id": "cat_luzfx",
+      "name": "Sonido",
+      "color": "#574fff"
+    },
+    {
+      "id": "cat_artistas",
+      "name": "Artista",
+      "color": "#ff9ebe"
+    },
+    {
+      "id": "cat_produccion",
+      "name": "Producción",
+      "color": "#70af89"
     }
   ],
-  "masterId": "mt0vvUH1FJo4dLovAAAD",
-  "masterUsername": "Jorge Firefox",
-  "masterCategory": "Luz / FX",
+  "masterId": "7rAKdyjkJoZ9aQqrAAAF",
+  "masterUsername": "uiuyi",
+  "masterCategory": "Sonido",
   "roomPin": null,
-  "lastModified": "2026-11-09T15:28:01.193Z"
+  "lastModified": "2026-11-18T15:57:41.104Z"
 }

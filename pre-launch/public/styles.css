@@ -3335,6 +3335,98 @@ button:active {
     display: none;
 }
 
+/* Fila de Verificación OTP: Botón al lado izquierdo (40%) + Código OTP al lado derecho (60%) */
+.otp-verify-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 12px;
+    align-items: stretch;
+}
+
+/* Botón Enviar Código (.btn-ignition idéntico al botón de registrar) */
+.btn-send-otp-ignition {
+    flex: 0 0 40%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 12px !important;
+    border-radius: 12px;
+    font-size: 14px !important;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    font-family: inherit;
+    cursor: pointer;
+    color: rgb(119, 103, 238);
+    border: 1px solid rgba(108, 92, 231, 0.705);
+    background: #6c5ce744;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(108, 92, 231, 0.40);
+    white-space: nowrap;
+}
+
+.btn-send-otp-ignition:hover:not(:disabled) {
+    background: rgb(125 111 240 / 85%);
+    color: #000 !important;
+    box-shadow: 0 6px 28px rgba(108, 92, 231, 0.55);
+    transform: translateY(-1px);
+}
+
+.btn-send-otp-ignition:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* Campo de código OTP con tipografía monospace rotunda e inconfundible */
+.otp-verify-row input,
+#sec-register input#reg-otp {
+    flex: 1 1 60%;
+    margin-bottom: 0 !important;
+    font-family: 'Courier New', Courier, 'Lucida Console', Monaco, monospace !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    letter-spacing: 4px !important;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.otp-verify-row input::placeholder,
+#sec-register input#reg-otp::placeholder {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-weight: normal !important;
+    letter-spacing: normal !important;
+    font-size: 13.5px !important;
+    transition: color 0.25s ease;
+}
+
+/* Estado INTEGRADO de Éxito dentro de la caja de texto (Verde Esmeralda) */
+.input-state-success {
+    border-color: rgba(16, 185, 129, 0.85) !important;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25) !important;
+}
+.input-state-success::placeholder {
+    color: #34d399 !important;
+    font-weight: 600 !important;
+}
+
+/* Estado INTEGRADO de Error dentro de la caja de texto (Rojo) */
+.input-state-error {
+    border-color: rgba(239, 68, 68, 0.85) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25) !important;
+    animation: input-shake 0.35s ease;
+}
+.input-state-error::placeholder {
+    color: #f87171 !important;
+    font-weight: 600 !important;
+}
+
+@keyframes input-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+}
+
 #license-status-active-box,
 #license-status-active-box h3,
 .user-license-key-container {

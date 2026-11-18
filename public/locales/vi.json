@@ -3,7 +3,7 @@
     "subtitle": "Truyền thông an toàn, thông minh và chủ quyền.",
     "placeholder_name": "Tên",
     "placeholder_pin": "Mã PIN phòng",
-    "create_room_pin": "Tạo mã PIN phòng (Trống = Tự do)",
+    "create_room_pin": "Tạo mã PIN (Trống = Tự do)",
     "btn_start": "Nói",
     "footer": "Bằng cách tiếp tục bạn đồng ý với",
     "terms_btn": "Điều khoản dịch vụ",
@@ -145,7 +145,7 @@
     "user_left": "đã rời trò chuyện",
     "welcome_ready": "Chào mừng %user%! Trò chuyện đã sẵn sàng.",
     "new_message_alert": "✉️ Tin nhắn mới từ %user% trong %category%",
-    "status_trigger_out": "⚡ Trigger OUT đã thực thi: \"{name}\" | Loại: {type} | Thời gian: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Dịch hệ thống đã bị tắt"
   },
   "sidebar": {

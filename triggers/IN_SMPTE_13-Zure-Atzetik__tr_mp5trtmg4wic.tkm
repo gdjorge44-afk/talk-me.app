@@ -1,0 +1,25 @@
+{
+  "_talkmeFormat": "trigger-v60-tkm",
+  "order": 12,
+  "id": "tr_mp5trtmg4wic",
+  "name": "13 Zure Atzetik",
+  "direction": "IN",
+  "type": "smpte",
+  "external": {
+    "smpte": {
+      "timecodeStart": "13:00:00:00",
+      "timecodeEnd": "13:04:00:00",
+      "audioDeviceId": "06b20622c137e53ff94e3552a44f196726afea78e0aff75b6d59a21492225776",
+      "audioChannel": 2
+    }
+  },
+  "message": {
+    "text": "Zure Atzetik TC",
+    "filterIds": [
+      "all"
+    ],
+    "sendToAll": true,
+    "audio": null,
+    "image": null
+  }
+}

@@ -3,7 +3,7 @@
     "subtitle": "Sichere, intelligente und souveräne Kommunikation.",
     "placeholder_name": "Name",
     "placeholder_pin": "Raum-PIN",
-    "create_room_pin": "Raum-PIN erstellen (Leer = Frei)",
+    "create_room_pin": "PIN erstellen (Leer = Frei)",
     "btn_start": "Sprechen",
     "footer": "Mit dem Fortfahren akzeptieren Sie unsere",
     "terms_btn": "Nutzungsbedingungen",
@@ -146,7 +146,7 @@
     "user_left": "hat den Chat verlassen",
     "welcome_ready": "Willkommen %user%! Der Chat ist bereit.",
     "new_message_alert": "✉️ Neue Nachricht von %user% in %category%",
-    "status_trigger_out": "⚡ Trigger OUT ausgeführt: \"{name}\" | Typ: {type} | Zeit: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Systemübersetzung deaktiviert"
   },
   "sidebar": {

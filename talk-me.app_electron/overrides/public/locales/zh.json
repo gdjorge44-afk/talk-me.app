@@ -3,7 +3,7 @@
     "subtitle": "安全、智能、主权的通信。",
     "placeholder_name": "姓名",
     "placeholder_pin": "房间密码",
-    "create_room_pin": "创建房间密码 (留空 = 自由进入)",
+    "create_room_pin": "创建密码 (留空 = 自由进入)",
     "btn_start": "开始通话",
     "footer": "继续操作即表示您同意我们的",
     "terms_btn": "服务条款",
@@ -145,7 +145,7 @@
     "user_left": "离开了聊天",
     "welcome_ready": "欢迎 %user%！聊天已准备就绪。",
     "new_message_alert": "✉️ 来自 %user% 在 %category% 的新消息",
-    "status_trigger_out": "⚡ Trigger OUT 已执行: \"{name}\" | 类型: {type} | 时间: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "系统翻译已停用"
   },
   "sidebar": {

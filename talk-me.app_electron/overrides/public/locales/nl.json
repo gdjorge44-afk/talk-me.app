@@ -3,7 +3,7 @@
     "subtitle": "Veilige, intelligente en soevereine communicatie.",
     "placeholder_name": "Naam",
     "placeholder_pin": "Kamer-PIN",
-    "create_room_pin": "Kamer-PIN maken (Leeg = Vrij)",
+    "create_room_pin": "PIN maken (Leeg = Vrij)",
     "btn_start": "Spreken",
     "footer": "Door door te gaan accepteert u onze",
     "terms_btn": "Servicevoorwaarden",
@@ -145,7 +145,7 @@
     "user_left": "heeft de chat verlaten",
     "welcome_ready": "Welkom %user%! De chat is klaar.",
     "new_message_alert": "✉️ Nieuw bericht van %user% in %category%",
-    "status_trigger_out": "⚡ Trigger OUT uitgevoerd: \"{name}\" | Type: {type} | Tijd: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Systeemvertaling uitgeschakeld"
   },
   "sidebar": {

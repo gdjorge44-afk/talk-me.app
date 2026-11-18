@@ -8,9 +8,8 @@ import L from 'leaflet';
 import './index.css';
 
 // Configuración de API
-// TODO: Cambiar a la URL real de tu Aruba cuando lo subas
 const API_URL = 'https://www.talk-me.app/talkme_api.php'; 
-const API_KEY = 'HERMES_CADUCEUS_V70_ELITE_PRO';
+const API_KEY = 'FARO_ALEJANDRIA_SOVEREIGN_ADMIN_2026_PRO';
 
 function App() {
   const [data, setData] = useState({
@@ -1301,11 +1300,64 @@ function App() {
 
       {activeTab === 'telemetry' && (
         <div className="glass-panel table-section">
-          <h2 className="section-title">
-            <svg viewBox="0 0 24 24" width="22" height="22">
-              <path d="M10.65 10.5A4.5 4.5 0 0 0 1.5 12a4.5 4.5 0 0 0 9.15 1.5H16v3.5h2.5V13.5H21v3.5h2V10.5H10.65zM6 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor" />
-            </svg>
-            Control Central de Licencias (DRM)
+          <h2 className="section-title" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px'}}>
+            <span style={{display: 'inline-flex', alignItems: 'center', gap: '8px'}}>
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="M10.65 10.5A4.5 4.5 0 0 0 1.5 12a4.5 4.5 0 0 0 9.15 1.5H16v3.5h2.5V13.5H21v3.5h2V10.5H10.65zM6 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor" />
+              </svg>
+              Control Central de Licencias (DRM)
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const resSim = await fetch(`${API_URL}?action=admin_reconcile_stripe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-API-KEY': API_KEY },
+                    body: JSON.stringify({ dry_run: true })
+                  });
+                  const sim = await resSim.json();
+                  if (!sim.success) {
+                    alert('Error al consultar Stripe: ' + (sim.error || 'Desconocido'));
+                    return;
+                  }
+                  if (!sim.changes || sim.changes.length === 0) {
+                    alert(`✅ Todo está 100% sincronizado con Stripe (${sim.checked_licenses} licencias RTO revisadas).`);
+                    return;
+                  }
+                  const summary = sim.changes.map(c => `• ${c.email} (${c.license_key}): ${c.old_count}/14 → ${c.new_count}/14 | ${c.old_status} → ${c.new_status} | +${c.missing_invoices_count} facturas`).join('\n');
+                  if (!window.confirm(`Se han detectado ${sim.changes.length} licencias con diferencias en Stripe:\n\n${summary}\n\n¿Aplicar sincronización y emitir las facturas faltantes?`)) {
+                    return;
+                  }
+                  const resApply = await fetch(`${API_URL}?action=admin_reconcile_stripe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-API-KEY': API_KEY },
+                    body: JSON.stringify({ dry_run: false })
+                  });
+                  const applied = await resApply.json();
+                  if (applied.success) {
+                    alert(`✅ Sincronización completada: ${applied.licenses_updated} licencias actualizadas y ${applied.invoices_created} facturas emitidas.`);
+                    fetchMetrics();
+                  } else {
+                    alert('Error al aplicar sincronización: ' + (applied.error || 'Desconocido'));
+                  }
+                } catch (err) {
+                  alert('Error de conexión con el servidor: ' + err.message);
+                }
+              }}
+              style={{
+                background: 'rgba(123, 104, 238, 0.2)',
+                border: '1px solid rgba(123, 104, 238, 0.5)',
+                color: '#c4b5fd',
+                borderRadius: '8px',
+                padding: '6px 12px',
+                fontSize: '0.8rem',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
+            >
+              🔄 Sincronizar con Stripe
+            </button>
           </h2>
           <div className="table-scroll-container">
             <table className="data-table" style={{width: '100%', borderCollapse: 'collapse'}}>
@@ -1522,12 +1574,13 @@ function App() {
                           if (status === 'active') { bg = 'rgba(16, 185, 129, 0.2)'; color = '#10b981'; }
                           else if (status === 'trial') { bg = 'rgba(59, 130, 246, 0.2)'; color = '#60a5fa'; }
                           else if (status === 'past_due') { bg = 'rgba(239, 68, 68, 0.2)'; color = '#f87171'; }
+                          else if (status === 'paused') { bg = 'rgba(245, 158, 11, 0.2)'; color = '#fbbf24'; }
                           else if (status === 'canceled') { bg = 'rgba(156, 163, 175, 0.2)'; color = '#9ca3af'; }
                           else if (status === 'complete') { bg = 'rgba(168, 85, 247, 0.2)'; color = '#c084fc'; }
                           
                           return (
                             <span style={{background: bg, color: color, borderRadius: '4px', padding: '2px 6px', fontSize: '0.75rem', fontWeight: 'bold', display: 'inline-block', textTransform: 'uppercase'}}>
-                              {status}
+                              {status === 'paused' ? 'PAUSADA' : status}
                             </span>
                           );
                         })()

@@ -145,7 +145,7 @@
     "user_left": "покинул чат",
     "welcome_ready": "Добро пожаловать, %user%! Чат готов.",
     "new_message_alert": "✉️ Новое сообщение от %user% в %category%",
-    "status_trigger_out": "⚡ Trigger OUT выполнен: \"{name}\" | Тип: {type} | Время: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Системный перевод отключен"
   },
   "sidebar": {

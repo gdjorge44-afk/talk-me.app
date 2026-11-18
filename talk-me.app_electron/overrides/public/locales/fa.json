@@ -3,7 +3,7 @@
     "subtitle": ".ارتباط امن، هوشمند و حاکمیتی",
     "placeholder_name": "نام",
     "placeholder_pin": "رمز اتاق",
-    "create_room_pin": "ساخت رمز اتاق (خالی = آزاد)",
+    "create_room_pin": "ساخت رمز PIN (خالی = آزاد)",
     "btn_start": "صحبت کردن",
     "footer": "با ادامه دادن، شما می‌پذیرید",
     "terms_btn": "شرایط خدمات",
@@ -145,7 +145,7 @@
     "user_left": "گفتگو را ترک کرد",
     "welcome_ready": "خوش آمدید %user%! چت آماده است.",
     "new_message_alert": "✉️ پیام جدید از %user% در %category%",
-    "status_trigger_out": "⚡ Trigger OUT اجرا شد: \"{name}\" | نوع: {type} | زمان: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "ترجمه سیستم غیرفعال شد"
   },
   "sidebar": {

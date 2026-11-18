@@ -217,13 +217,28 @@ app.get('/api/terms-registro', async (req, res) => {
     res.send('<div lang="es" class="terms-lang"><h3>TÉRMINOS DE SERVICIO</h3><p>Plataforma local soberana Talk-me. Consulte el manual de usuario o documentación física.</p></div>');
 });
 
+// 0. Enviar Código de Verificación OTP previo al Registro (API Real)
+app.post('/api/send-verification-code', async (req, res) => {
+    try {
+        const { email, lang } = req.body;
+        console.log(`📧 [API REAL] Solicitando código de verificación para: ${email} (${lang})`);
+        const response = await axios.post(`${API_URL}?action=send_verification_code`, {
+            email, lang
+        }, axiosConfig);
+        res.status(response.data.success ? 200 : 400).json(response.data);
+    } catch (error) {
+        console.error("❌ Error enviando código de verificación:", error.message);
+        res.status(500).json({ success: false, error: "Error conectando con el servidor de licencias." });
+    }
+});
+
 // 1. Registro de Usuario (API Real)
 app.post('/api/register', async (req, res) => {
     try {
-        const { first_name, last_name, company_name, email, password, lang } = req.body;
-        console.log(`🌐 [API REAL] Registrando usuario: ${email} con idioma: ${lang}`);
+        const { first_name, last_name, company_name, email, password, verification_code, lang } = req.body;
+        console.log(`🌐 [API REAL] Registrando usuario: ${email} con código OTP: ${verification_code} e idioma: ${lang}`);
         const response = await axios.post(`${API_URL}?action=register`, {
-            first_name, last_name, company_name, email, password, lang
+            first_name, last_name, company_name, email, password, verification_code, lang
         }, axiosConfig);
         res.status(response.data.success ? 200 : 400).json(response.data);
     } catch (error) {
@@ -511,25 +526,12 @@ app.get('/api/default-models-path', (req, res) => {
 
 
 
-// Helper defensivo (Ley de Murphy): Liberar slot de hardware en Aruba cuando se cambia de usuario en el mismo PC o se supera el límite de desvinculaciones en pruebas
-async function forceReleaseHardwareSlotOnAruba(hwId, incomingLicenseKey = '') {
+// Helper defensivo (Ley de Murphy): Liberar slot de hardware exclusivo de este terminal en Aruba sin exponer datos ni afectar a otros equipos Enterprise
+async function forceReleaseHardwareSlotOnAruba(hwId) {
+    if (!hwId) return;
     try {
-        const metricsRes = await axios.post(`${API_URL}?action=admin_metrics`, {}, { ...axiosConfig, timeout: 8000 });
-        if (metricsRes.data && metricsRes.data.success && Array.isArray(metricsRes.data.licenses)) {
-            for (const lic of metricsRes.data.licenses) {
-                const fps = String(lic.hw_fingerprints || '').split(',').map(s => s.trim()).filter(Boolean);
-                const isBoundHere = fps.includes(hwId);
-                const isTargetToUnlink = isBoundHere && (!incomingLicenseKey || lic.license_key !== incomingLicenseKey);
-                if (isTargetToUnlink) {
-                    const prevStatus = lic.status;
-                    console.log(`🔄 [MURPHY-HW-RELEASE] Liberando vínculo residual de ${lic.license_key} (${lic.email}) en este equipo (${hwId})...`);
-                    await axios.post(`${API_URL}?action=admin_revoke_license`, { license_key: lic.license_key }, { ...axiosConfig, timeout: 8000 });
-                    if (prevStatus === 'active') {
-                        await axios.post(`${API_URL}?action=admin_restore_license`, { license_key: lic.license_key }, { ...axiosConfig, timeout: 8000 });
-                    }
-                }
-            }
-        }
+        console.log(`🔄 [MURPHY-HW-RELEASE] Solicitud de liberación atómica de slot para este equipo (${hwId})...`);
+        await axios.post(`${API_URL}?action=release_hw_slot`, { hw_id: hwId }, { ...axiosConfig, timeout: 8000 });
     } catch (e) {
         console.warn("⚠️ [MURPHY-HW-RELEASE] No se pudo liberar slot residual automáticamente:", e.message);
     }
@@ -556,14 +558,14 @@ app.post('/api/validate-system', async (req, res) => {
         // Si el servidor central rechaza porque este mismo PC tenía vinculada otra cuenta anterior sin liberar, liberamos el slot de este PC y reintentamos
         if (!response.data.success && String(response.data.error || '').includes('ya está vinculado a otra licencia')) {
             console.log(`🔄 [MURPHY-AUTO-MIGRATE] El equipo ${hwId} tenía una sesión previa vinculada. Migrando hardware a la licencia entrante ${licenseKey}...`);
-            await forceReleaseHardwareSlotOnAruba(hwId, licenseKey);
+            await forceReleaseHardwareSlotOnAruba(hwId);
             response = await axios.post(`${API_URL}?action=validate`, validatePayload, axiosConfig);
         }
 
         if (response.data.success) {
             console.log("✅ SISTEMA VALIDADO CORRECTAMENTE EN MYSQL. Listo para arrancar.");
 
-            // Reconciliación determinista de importes RTO (Ley de Murphy)
+            // Normalización local de importes RTO en la respuesta (el servidor ya aplica el auto-heal en action=validate)
             if (response.data.payment_mode === 'rent_to_own' && response.data.license_status !== 'trial') {
                 const isEntRto = (parseInt(response.data.device_limit || 1, 10) >= 5 || response.data.plan_type === 'enterprise');
                 const monthlyRate = isEntRto ? 49.90 : 9.99;
@@ -576,11 +578,6 @@ app.post('/api/validate-system', async (req, res) => {
                     : Number((countRto * monthlyRate).toFixed(2));
                 if (rawPaid + 0.01 < expectedMinPaid) {
                     response.data.total_paid = expectedMinPaid;
-                    axios.post(`${API_URL}?action=admin_update_payment`, {
-                        license_key: licenseKey,
-                        total_paid: expectedMinPaid,
-                        total_price: canonicalTotal
-                    }, axiosConfig).catch(() => { });
                 }
                 if (rawPrice === 169.23 || rawPrice === 845.31 || rawPrice <= 0) {
                     response.data.total_price = canonicalTotal;
@@ -1901,41 +1898,9 @@ const serverInstance = app.listen(PORT, '0.0.0.0', async () => {
         const TOKEN_PATH = resolvePrelaunchWritablePath('local_license.tok');
         const hasLocalToken = fs.existsSync(TOKEN_PATH);
 
-        const metricsRes = await axios.post(`${API_URL}?action=admin_metrics`, {}, { ...axiosConfig, timeout: 8000 });
-        if (metricsRes.data && metricsRes.data.success && Array.isArray(metricsRes.data.licenses)) {
-            for (const lic of metricsRes.data.licenses) {
-                // 1. Reconciliar importes RTO desincronizados (ej. 2ª cuota cobrada antes del fix de amount_net)
-                if (lic.payment_mode === 'rent_to_own' && lic.status !== 'trial') {
-                    const isEnt = parseInt(lic.device_limit || 1, 10) >= 5;
-                    const monthlyNet = isEnt ? 49.90 : 9.99;
-                    const canonicalTotal = isEnt ? 698.60 : 139.86;
-                    const count = parseInt(lic.rto_payments_count || 0, 10);
-                    const rawPaid = parseFloat(lic.total_paid || 0);
-                    const expectedMinPaid = (lic.subscription_status === 'complete' || count >= 14)
-                        ? canonicalTotal
-                        : Number((count * monthlyNet).toFixed(2));
-                    if (rawPaid + 0.01 < expectedMinPaid) {
-                        console.log(`💳 [MURPHY-RTO-HEAL] Reconciliando ${lic.license_key} (${lic.email}): ${rawPaid}€ -> ${expectedMinPaid}€ (${count}/14 cuotas)`);
-                        await axios.post(`${API_URL}?action=admin_update_payment`, {
-                            license_key: lic.license_key,
-                            total_paid: expectedMinPaid,
-                            total_price: canonicalTotal
-                        }, { ...axiosConfig, timeout: 8000 });
-                    }
-                }
-                // 2. Si el equipo local fue desvinculado (no hay local_license.tok), liberar cualquier vínculo huérfano de este hwId en Aruba
-                if (!hasLocalToken && hwId) {
-                    const fps = String(lic.hw_fingerprints || '').split(',').map(s => s.trim()).filter(Boolean);
-                    if (fps.includes(hwId)) {
-                        const prevStatus = lic.status;
-                        console.log(`🔌 [MURPHY-HW-CLEANUP] Liberando vínculo huérfano de ${lic.license_key} (${lic.email}) en este equipo (${hwId})...`);
-                        await axios.post(`${API_URL}?action=admin_revoke_license`, { license_key: lic.license_key }, { ...axiosConfig, timeout: 8000 });
-                        if (prevStatus === 'active') {
-                            await axios.post(`${API_URL}?action=admin_restore_license`, { license_key: lic.license_key }, { ...axiosConfig, timeout: 8000 });
-                        }
-                    }
-                }
-            }
+        // Si el equipo local fue desvinculado (no hay local_license.tok), liberar de forma atómica y segura el slot exclusivo de este hwId en Aruba
+        if (!hasLocalToken && hwId) {
+            await forceReleaseHardwareSlotOnAruba(hwId);
         }
     } catch (e) {
         console.warn("⚠️ [STARTUP-RECONCILE] Aviso no crítico en reconciliación inicial:", e.message);

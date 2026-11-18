@@ -132,25 +132,31 @@ class MessageRenderer {
             
             senderSpan.appendChild(categorySmall);
 
-            // [v60.Elite] Badge de Protocolo para Triggers Automáticos
+            // [v60.Elite] Badge de Protocolo para Triggers Automáticos (SMPTE / TimeCode en Monospace Verde)
             if (triggerType) {
                 const typeLower = triggerType.toLowerCase();
+                const isSmpte = (typeLower === 'smpte');
                 const badge = document.createElement('small');
-                badge.className = 'protocol-badge';
+                badge.className = `protocol-badge ${isSmpte ? 'protocol-smpte' : ''}`;
                 badge.style.display = 'inline-flex';
                 badge.style.alignItems = 'center';
                 badge.style.marginLeft = '6px';
-                badge.style.padding = '1px 5px';
-                badge.style.borderRadius = '3px';
-                badge.style.fontSize = '9px';
+                badge.style.padding = isSmpte ? '1px 6px' : '1px 5px';
+                badge.style.borderRadius = isSmpte ? '4px' : '3px';
+                badge.style.fontSize = isSmpte ? '9.5px' : '9px';
                 badge.style.fontWeight = '700';
-                badge.style.background = 'rgba(255, 255, 255, 0.1)';
-                badge.style.color = '#ddd';
+                badge.style.fontFamily = isSmpte ? "'Roboto Mono', monospace" : 'inherit';
+                badge.style.letterSpacing = isSmpte ? '0.5px' : 'normal';
+                badge.style.background = isSmpte ? 'rgba(0, 255, 136, 0.08)' : 'rgba(255, 255, 255, 0.1)';
+                badge.style.color = isSmpte ? '#00ff88' : '#ddd';
                 badge.style.textTransform = 'uppercase';
                 badge.style.verticalAlign = 'middle';
-                badge.style.border = '1px solid rgba(255,255,255,0.1)';
+                badge.style.border = isSmpte ? '1px solid rgba(0, 255, 136, 0.35)' : '1px solid rgba(255, 255, 255, 0.1)';
                 
-                const icon = PROTOCOL_ICONS[typeLower] || '';
+                let icon = PROTOCOL_ICONS[typeLower] || '';
+                if (isSmpte) {
+                    icon = `<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#00ff88" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`;
+                }
                 badge.innerHTML = `${icon}${triggerValue || typeLower}`;
                 senderSpan.appendChild(badge);
             }

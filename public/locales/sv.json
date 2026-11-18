@@ -3,7 +3,7 @@
     "subtitle": "Säker, intelligent och suverän kommunikation.",
     "placeholder_name": "Namn",
     "placeholder_pin": "Rums-PIN",
-    "create_room_pin": "Skapa rums-PIN (Tom = Fri)",
+    "create_room_pin": "Skapa PIN (Tom = Fri)",
     "btn_start": "Tala",
     "footer": "Genom att fortsätta godkänner du våra",
     "terms_btn": "Användarvillkor",
@@ -145,7 +145,7 @@
     "user_left": "lämnade chatten",
     "welcome_ready": "Välkommen %user%! Chatten är redo.",
     "new_message_alert": "✉️ Nytt meddelande från %user% i %category%",
-    "status_trigger_out": "⚡ Trigger OUT utförd: \"{name}\" | Typ: {type} | Tid: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Systemöversättning inaktiverad"
   },
   "sidebar": {

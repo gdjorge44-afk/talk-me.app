@@ -28,6 +28,10 @@
     "to": "Mikel"
   },
   {
+    "from": "mute a",
+    "to": "mutea"
+  },
+  {
     "from": "ve gi",
     "to": "Begi"
   },
@@ -42,9 +46,5 @@
   {
     "from": "very",
     "to": "Begi"
-  },
-  {
-    "from": "mute a",
-    "to": "mutea"
   }
 ]

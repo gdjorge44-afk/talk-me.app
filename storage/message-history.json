@@ -1,0 +1,44 @@
+[
+  {
+    "_msgId": "auto_1795017369184_346",
+    "direction": "IN",
+    "user": "TimeCode",
+    "triggerName": "01 INTRO+MEZU BAT",
+    "text": "INTRO+MEZU BAT TC",
+    "audioUrl": "/uploads/triggers/audio-1784133426138-984851334.webm",
+    "imageUrl": null,
+    "category": "General",
+    "filterIds": [
+      "all"
+    ],
+    "sendToAll": true,
+    "time": "16:56:09",
+    "timestamp": 1795017369184,
+    "isAutomated": true,
+    "triggerId": "tr_mp5tddxyveb4",
+    "triggerType": "smpte",
+    "triggerValue": "01:00:04:16",
+    "originSocketId": "xnxAxNsQI5qdZoEEAAAB"
+  },
+  {
+    "_msgId": "auto_1795017468194_445",
+    "direction": "IN",
+    "user": "TimeCode",
+    "triggerName": "01 INTRO+MEZU BAT",
+    "text": "INTRO+MEZU BAT TC",
+    "audioUrl": "/uploads/triggers/audio-1784133426138-984851334.webm",
+    "imageUrl": null,
+    "category": "General",
+    "filterIds": [
+      "all"
+    ],
+    "sendToAll": true,
+    "time": "16:57:48",
+    "timestamp": 1795017468194,
+    "isAutomated": true,
+    "triggerId": "tr_mp5tddxyveb4",
+    "triggerType": "smpte",
+    "triggerValue": "01:00:28:27",
+    "originSocketId": "7rAKdyjkJoZ9aQqrAAAF"
+  }
+]

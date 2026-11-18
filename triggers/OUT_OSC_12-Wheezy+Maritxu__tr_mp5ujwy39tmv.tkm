@@ -1,0 +1,32 @@
+{
+  "_talkmeFormat": "trigger-v60-tkm",
+  "order": 25,
+  "id": "tr_mp5ujwy39tmv",
+  "name": "12 Wheezy+Maritxu",
+  "type": "osc",
+  "keyframes": [
+    {
+      "time": 0,
+      "value": 0,
+      "easing": "linear",
+      "hold": 0,
+      "name": "Inicio"
+    },
+    {
+      "time": 10,
+      "value": 0.9924543427258004,
+      "easing": "step",
+      "hold": 0,
+      "name": "Pico"
+    }
+  ],
+  "triggerOn": "keyword",
+  "keyword": "Wheezy+Maritxu TC",
+  "osc": {
+    "host": "192.168.0.28",
+    "port": 7000,
+    "address": "/composition/layers/1/clips/12/connect",
+    "arg": "1"
+  },
+  "direction": "OUT"
+}

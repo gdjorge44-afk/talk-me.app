@@ -3,7 +3,7 @@
     "subtitle": "Güvenli, akıllı ve egemen iletişim.",
     "placeholder_name": "Ad",
     "placeholder_pin": "Oda PIN'i",
-    "create_room_pin": "Oda PIN'i Oluştur (Boş = Serbest)",
+    "create_room_pin": "PIN Oluştur (Boş = Serbest)",
     "btn_start": "Konuş",
     "footer": "Devam ederek şunları kabul edersiniz:",
     "terms_btn": "Hizmet Şartları",
@@ -145,7 +145,7 @@
     "user_left": "sohbetten ayrıldı",
     "welcome_ready": "Hoş geldiniz %user%! Sohbet hazır.",
     "new_message_alert": "✉️ %category% kategorisinde %user% kullanıcısından yeni mesaj",
-    "status_trigger_out": "⚡ Trigger OUT çalıştırıldı: \"{name}\" | Tür: {type} | Saat: {time}",
+    "status_trigger_out": "Trigger OUT: {name} {type}",
     "status_translation_disabled": "Sistem çevirisi devre dışı bırakıldı"
   },
   "sidebar": {
