@@ -27,7 +27,7 @@ jobs:
           node-version: 22
 
       - name: 2b. Configurar Python 3.12 para MADLAD-400
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 

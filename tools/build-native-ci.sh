@@ -35,7 +35,8 @@ python3 -m PyInstaller \
 
 rm -rf bin/translate/Release bin/translate/madlad-translator
 mkdir -p bin/translate/Release
-cp -a dist_pyinstaller/madlad-translator/. bin/translate/Release/
+# Dereferenciar symlinks (-L) para evitar fallo ENOENT ensureSymlink de electron-builder (asar: false) con Python.framework en macOS
+rsync -aL dist_pyinstaller/madlad-translator/ bin/translate/Release/
 chmod +x bin/translate/Release/madlad-translator
 rm -rf build_pyinstaller dist_pyinstaller
 
@@ -95,7 +96,7 @@ tar -xzf "/tmp/piper_dl/${PIPER_ASSET}" -C /tmp/piper_dl
 
 rm -rf bin/tts/Release
 mkdir -p bin/tts/Release
-cp -a /tmp/piper_dl/piper/. bin/tts/Release/
+rsync -aL /tmp/piper_dl/piper/ bin/tts/Release/
 chmod +x bin/tts/Release/piper
 rm -rf /tmp/piper_dl
 
