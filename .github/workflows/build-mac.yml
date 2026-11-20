@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: 3. Compilar binarios nativos macOS (${{ matrix.arch }}: madlad-translator, whisper-server, piper)
+      - name: "3. Compilar binarios nativos macOS (${{ matrix.arch }} - madlad-translator, whisper-server, piper)"
         run: |
           chmod +x tools/build-native-ci.sh
           bash tools/build-native-ci.sh
