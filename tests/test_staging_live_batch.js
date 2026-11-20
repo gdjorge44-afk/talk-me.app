@@ -198,7 +198,7 @@ async function runStagingBatch() {
     console.log(`💾 Tamaño de Caché en RAM: ${translationEngine.cache.size} entradas`);
     console.log('======================================================\n');
 
-    madladDaemon.terminate();
+    await madladDaemon.terminate({ graceMs: 500 });
     process.exit(0);
 }
 

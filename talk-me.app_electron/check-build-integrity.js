@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 console.log('🔍 [INTEGRITY-CHECK] Iniciando auditoría pre-empaquetado...');
 
@@ -28,12 +29,24 @@ if (isWin) {
     requiredFiles.push(path.join(__dirname, 'app_build', 'bin', 'translate', 'Release', 'madlad-translator.exe'));
     requiredFiles.push(piperBin);
 } else {
-    // En macOS o Linux, advertir si los binarios .exe están ausentes pero no bloquear si el runtime cuenta con fallbacks
-    const macMadlad = path.join(__dirname, 'app_build', 'bin', 'translate', 'Release', 'madlad-translator.exe');
-    if (!fs.existsSync(macMadlad)) {
-        console.warn('ℹ️ [AVISO] Binario madlad-translator no presente para esta plataforma. Se activará fallback defensivo de traducción.');
-    } else {
-        console.log(`✔️ [OK] Archivo verificado: ${path.basename(macMadlad)}`);
+    // En macOS o Linux: obligatorios en CI (REQUIRE_NATIVE_BINS=1), aviso en dev local
+    const requireNative = process.env.REQUIRE_NATIVE_BINS === '1';
+    const posixBins = [
+        path.join(__dirname, 'app_build', 'bin', 'translate', 'Release', 'madlad-translator'),
+        path.join(__dirname, 'app_build', 'bin', 'tts', 'Release', 'piper'),
+        path.join(__dirname, 'app_build', 'bin', 'whisper', 'Release', 'whisper-server')
+    ];
+    for (const binPath of posixBins) {
+        if (!fs.existsSync(binPath)) {
+            if (requireNative) {
+                console.error(`❌ [ERROR] Binario nativo obligatorio ausente en CI: ${binPath}`);
+                hasErrors = true;
+            } else {
+                console.warn(`ℹ️ [AVISO] Binario ${path.basename(binPath)} no presente para esta plataforma.`);
+            }
+        } else {
+            console.log(`✔️ [OK] Archivo verificado: ${path.basename(binPath)}`);
+        }
     }
 }
 
@@ -84,6 +97,30 @@ if (fs.existsSync(translateModelBin)) {
     console.warn('⚠️ [ALERTA DE TAMAÑO] El modelo de traducción MADLAD (2.8 GB) está presente en staging. El instalador superará 1.5 GB.');
 } else {
     console.log('✔️ [OK] Modelo de traducción excluido correctamente (Instalador ligero ~400 MB confirmado).');
+}
+
+// 6. Verificar paridad SHA-256 obligatoria de madlad-daemon.js (Regla 9, multiplataforma Windows/macOS/Linux)
+const sha256File = (filePath) => crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+const rootMadladDaemon = path.join(__dirname, '..', 'modules', 'ai', 'madlad-daemon.js');
+const overrideMadladDaemon = path.join(__dirname, 'overrides', 'modules', 'ai', 'madlad-daemon.js');
+const stagingMadladDaemon = path.join(__dirname, 'app_build', 'modules', 'ai', 'madlad-daemon.js');
+
+if (!fs.existsSync(rootMadladDaemon) || !fs.existsSync(overrideMadladDaemon) || !fs.existsSync(stagingMadladDaemon)) {
+    console.error('❌ [ERROR] Falta alguna copia de madlad-daemon.js (root / overrides / app_build).');
+    hasErrors = true;
+} else {
+    const hRoot = sha256File(rootMadladDaemon);
+    const hOver = sha256File(overrideMadladDaemon);
+    const hStag = sha256File(stagingMadladDaemon);
+    if (hRoot !== hOver || hRoot !== hStag) {
+        console.error('❌ [ERROR] Desincronización SHA-256 en madlad-daemon.js (Regla 9):');
+        console.error(`   - root     : ${hRoot}`);
+        console.error(`   - overrides: ${hOver}`);
+        console.error(`   - app_build: ${hStag}`);
+        hasErrors = true;
+    } else {
+        console.log(`✔️ [OK] Paridad SHA-256 de madlad-daemon.js verificada (${hRoot.slice(0, 12)}...).`);
+    }
 }
 
 if (hasErrors) {

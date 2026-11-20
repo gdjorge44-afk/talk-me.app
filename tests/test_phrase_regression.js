@@ -27,7 +27,7 @@ async function testPhraseRegression() {
     assert(!res2.includes('Okay received Okay received'), 'FALLO: Duplicación encontrada');
     console.log(`✅ PASS: "okay okay recibido" -> "${res2}" limpio y sin bucles.`);
     
-    madladDaemon.terminate();
+    await madladDaemon.terminate({ graceMs: 500 });
     process.exit(0);
 }
 

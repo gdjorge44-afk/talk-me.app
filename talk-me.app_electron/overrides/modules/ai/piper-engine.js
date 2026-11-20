@@ -130,7 +130,7 @@ class PiperEngine {
           console.warn('⚠️ [PiperEngine] Watchdog disparado (>3.5s). Abortando síntesis para proteger recursos.');
           try {
             child.kill('SIGKILL');
-          } catch (e) {}
+          } catch (e) { }
           resolve(null);
         }
       }, 3500);

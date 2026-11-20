@@ -1,11 +1,19 @@
-name: Build macOS Installer
+name: Build macOS Installer (Apple Silicon & Intel)
 
 on:
-  workflow_dispatch: # Permite ejecutar la compilación manualmente con un botón desde GitHub
+  workflow_dispatch: # Permite ejecutar la compilación manualmente desde GitHub Actions
 
 jobs:
   build-macos:
-    runs-on: macos-latest # Máquina virtual oficial de macOS (Apple Silicon ARM64)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-latest    # Apple Silicon (M1 - M6)
+          - arch: x64
+            runner: macos-15-intel  # Mac Intel x86_64
+    runs-on: ${{ matrix.runner }}
     env:
       ACTIONS_RUNNER_FORCE_NODE24: "1"
 
@@ -13,35 +21,46 @@ jobs:
       - name: 1. Descargar repositorio
         uses: actions/checkout@v5
 
-      - name: 2. Configurar Node.js (LTS v22)
+      - name: 2. Configurar Node.js (LTS v22) y Python 3.12
         uses: actions/setup-node@v5
         with:
           node-version: 22
 
-      - name: 3. Instalar herramientas de compilación Electron
+      - name: 2b. Configurar Python 3.12 para MADLAD-400
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 3. Compilar binarios nativos macOS (${{ matrix.arch }}: madlad-translator, whisper-server, piper)
+        run: |
+          chmod +x tools/build-native-ci.sh
+          bash tools/build-native-ci.sh
+
+      - name: 4. Instalar herramientas de compilación Electron
         run: |
           cd talk-me.app_electron
           npm install
 
-      - name: 4. Asignar permisos de ejecución a los scripts
+      - name: 5. Asignar permisos de ejecución a los scripts
         run: |
           chmod +x talk-me.app_electron/prepare-build.sh
           chmod +x talk-me.app_electron/create-dmg-hdiutil.sh
           chmod -R +x talk-me.app_electron/build/pkg-scripts 2>/dev/null || true
 
-      - name: 5. Compilar bundle nativo macOS y empaquetar con hdiutil
+      - name: 6. Compilar bundle nativo macOS (${{ matrix.arch }}) y empaquetar con hdiutil
         env:
           USE_HARD_LINKS: "false"
+          REQUIRE_NATIVE_BINS: "1"
         run: |
           cd talk-me.app_electron
           ./prepare-build.sh
-          ./node_modules/.bin/electron-builder --mac --publish never
+          ./node_modules/.bin/electron-builder --mac --${{ matrix.arch }} --publish never
           ./create-dmg-hdiutil.sh
 
-      - name: 6. Publicar instaladores como artefactos descargables
+      - name: 7. Publicar instaladores como artefactos descargables
         uses: actions/upload-artifact@v6
         with:
-          name: Talk-me-macOS-Installer
+          name: Talk-me-macOS-${{ matrix.arch }}-Installer
           path: |
             talk-me.app_electron/dist_final/*.pkg
             talk-me.app_electron/dist_final/*.dmg

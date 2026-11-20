@@ -5,7 +5,7 @@ on:
 
 jobs:
   build-linux:
-    runs-on: ubuntu-latest # Máquina virtual oficial de Linux (Ubuntu)
+    runs-on: ubuntu-latest # Máquina virtual oficial de Linux (Ubuntu x86_64)
     env:
       ACTIONS_RUNNER_FORCE_NODE24: "1"
 
@@ -18,28 +18,39 @@ jobs:
         with:
           node-version: 22
 
-      - name: 3. Instalar herramientas de compilación Electron
+      - name: 2b. Configurar Python 3.12 y herramientas C++
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 3. Compilar binarios nativos Linux (madlad-translator, whisper-server, piper)
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake build-essential
+          chmod +x tools/build-native-ci.sh
+          bash tools/build-native-ci.sh
+
+      - name: 4. Instalar herramientas de compilación Electron
         run: |
           cd talk-me.app_electron
           npm install
 
-      - name: 4. Asignar permisos de ejecución al script
+      - name: 5. Asignar permisos de ejecución al script
         run: chmod +x talk-me.app_electron/prepare-build.sh
 
-      - name: 5. Compilar instalador para Linux (AppImage y .deb)
+      - name: 6. Compilar instalador para Linux (AppImage y .deb)
         env:
           USE_HARD_LINKS: "false"
+          REQUIRE_NATIVE_BINS: "1"
         run: |
           cd talk-me.app_electron
           ./prepare-build.sh
           ./node_modules/.bin/electron-builder --linux AppImage deb --publish never
 
-      - name: 6. Publicar instaladores como artefactos descargables
+      - name: 7. Publicar instaladores como artefactos descargables
         uses: actions/upload-artifact@v6
         with:
-          name: Talk-me-Linux-Installer
+          name: Talk-me-Linux-x64-Installer
           path: |
             talk-me.app_electron/dist_final/*.AppImage
             talk-me.app_electron/dist_final/*.deb
           retention-days: 14
-

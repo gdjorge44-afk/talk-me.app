@@ -81,8 +81,7 @@
       "verifyUpdateCodeSignature": false
     },
     "portable": {
-      "artifactName": "Talk-me Portable ${version}.${ext}",
-      "unpackDirName": "TalkMe_Portable"
+      "artifactName": "Talk-me Portable ${version}.${ext}"
     },
     "linux": {
       "target": [

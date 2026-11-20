@@ -75,21 +75,41 @@ if [ -d "../vosk-model-small-en-us-0.15" ]; then
     rsync -a ../vosk-model-small-en-us-0.15 app_build/
 fi
 
-# Binarios nativos opcionales si existen (solo en Windows, evitando arrastrar .exe a macOS o Linux)
+# Binarios nativos multiplataforma (en macOS/Linux se excluyen estrictamente .exe y .dll de Windows)
 IS_WIN=false
 case "$(uname -s)" in
     CYGWIN*|MINGW*|MSYS*) IS_WIN=true ;;
 esac
 
-if [ "$IS_WIN" = true ]; then
-    if [ -d "../bin/translate" ]; then
-        rsync -a "${EXCLUDE_ARGS[@]}" ../bin/translate app_build/bin/
-    fi
-    if [ -d "../bin/tts" ]; then
-        rsync -a "${EXCLUDE_ARGS[@]}" ../bin/tts app_build/bin/
-    fi
-    if [ -d "../bin/whisper" ]; then
-        rsync -a "${EXCLUDE_ARGS[@]}" ../bin/whisper app_build/bin/
+BIN_EXCLUDE=("${EXCLUDE_ARGS[@]}")
+if [ "$IS_WIN" = false ]; then
+    BIN_EXCLUDE+=(--exclude="*.exe" --exclude="*.dll" --exclude="*.pdb" --exclude="*.lib" --exclude="*.exp")
+fi
+
+mkdir -p app_build/bin
+if [ -d "../bin/translate/Release" ]; then
+    mkdir -p app_build/bin/translate
+    rsync -a "${BIN_EXCLUDE[@]}" ../bin/translate/Release app_build/bin/translate/
+fi
+if [ -d "../bin/tts/Release" ]; then
+    mkdir -p app_build/bin/tts
+    rsync -a "${BIN_EXCLUDE[@]}" ../bin/tts/Release app_build/bin/tts/
+fi
+if [ -d "../bin/whisper/Release" ]; then
+    mkdir -p app_build/bin/whisper
+    rsync -a "${BIN_EXCLUDE[@]}" ../bin/whisper/Release app_build/bin/whisper/
+fi
+
+if [ "$IS_WIN" = false ]; then
+    [ -f "app_build/bin/translate/Release/madlad-translator" ] && chmod +x app_build/bin/translate/Release/madlad-translator
+    [ -f "app_build/bin/tts/Release/piper" ] && chmod +x app_build/bin/tts/Release/piper
+    [ -f "app_build/bin/whisper/Release/whisper-server" ] && chmod +x app_build/bin/whisper/Release/whisper-server
+    if [ "$(uname -s)" = "Darwin" ]; then
+        xattr -cr app_build/bin 2>/dev/null || true
+        find app_build/bin -type f \( -name "*.dylib" -o -name "*.so" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
+        [ -f "app_build/bin/translate/Release/madlad-translator" ] && codesign --force --sign - app_build/bin/translate/Release/madlad-translator || true
+        [ -f "app_build/bin/tts/Release/piper" ] && codesign --force --sign - app_build/bin/tts/Release/piper || true
+        [ -f "app_build/bin/whisper/Release/whisper-server" ] && codesign --force --sign - app_build/bin/whisper/Release/whisper-server || true
     fi
 fi
 if [ -d "../storage/models/tts" ]; then

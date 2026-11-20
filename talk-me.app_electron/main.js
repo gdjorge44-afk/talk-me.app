@@ -136,8 +136,47 @@ function getChildBinary() {
     return app.isPackaged ? process.execPath : 'node';
 }
 
+let processLogRotated = false;
+
+/**
+ * [v60.FASE4] Rotación defensiva de process_logs.txt al arrancar la app.
+ * Si supera maxBytes (5 MB), rota hasta maxBackups (3 copias: .1, .2, .3) y limpia el activo.
+ */
+function rotateProcessLogIfNeeded(logPath, maxBytes = 5 * 1024 * 1024, maxBackups = 3) {
+    if (processLogRotated || !logPath) return false;
+    processLogRotated = true;
+    try {
+        if (!fs.existsSync(logPath)) return false;
+        const stats = fs.statSync(logPath);
+        if (!stats || stats.size < maxBytes) return false;
+
+        const dir = path.dirname(logPath);
+        const ext = path.extname(logPath);
+        const base = path.basename(logPath, ext);
+        const backupPath = (n) => path.join(dir, `${base}.${n}${ext}`);
+
+        const oldest = backupPath(maxBackups);
+        if (fs.existsSync(oldest)) {
+            try { fs.unlinkSync(oldest); } catch (_) { }
+        }
+        for (let i = maxBackups - 1; i >= 1; i--) {
+            const src = backupPath(i);
+            const dst = backupPath(i + 1);
+            if (fs.existsSync(src)) {
+                try { fs.renameSync(src, dst); } catch (_) { }
+            }
+        }
+        fs.renameSync(logPath, backupPath(1));
+        return true;
+    } catch (e) {
+        // Regla 5 (Ley de Murphy): nunca bloquear el arranque por un fallo de rotación de logs
+        return false;
+    }
+}
+
 function startLauncher() {
     const logPath = path.join(app.getPath('userData'), 'process_logs.txt');
+    rotateProcessLogIfNeeded(logPath);
     const logStream = fs.createWriteStream(logPath, { flags: 'a' });
     logStream.write(`\n=== START LAUNCHER AT ${new Date().toISOString()} ===\n`);
 
@@ -183,6 +222,7 @@ function startLauncher() {
  
 function startChatServer(targetLang = '') {
     const logPath = path.join(app.getPath('userData'), 'process_logs.txt');
+    rotateProcessLogIfNeeded(logPath);
     const logStream = fs.createWriteStream(logPath, { flags: 'a' });
     logStream.write(`\n=== START SERVER AT ${new Date().toISOString()} ===\n`);
  
@@ -404,7 +444,15 @@ function createWindow() {
     });
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(async () => {
+    try {
+        await session.defaultSession.clearCache();
+        console.log('🧹 [ELECTRON] Caché HTTP de Chromium purgada al arrancar.');
+    } catch (e) {
+        console.warn('⚠️ [ELECTRON] No se pudo limpiar caché HTTP:', e.message);
+    }
+    createWindow();
+});
 
 function cleanupSubprocesses() {
     console.log('[ELECTRON] Cleaning up subprocesses...');

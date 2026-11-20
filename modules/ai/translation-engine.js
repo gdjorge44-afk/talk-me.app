@@ -50,7 +50,8 @@ class TranslationEngine {
         // ⚡ FLASH CACHE: Memoria de respuesta instantánea para palabras y frases frecuentes
         this.cache = new Map();
         this.MAX_CACHE_SIZE = 1000;
-        this.CACHE_VERSION = 'v60.3';
+        this.CACHE_VERSION = 'v60.5';
+        this.ENABLE_ANTI_LOOP = true;
 
         // 🛡️ FAST-PATH INMUTABLE: Matriz semántica conceptual en 24 idiomas (Cobertura 552 pares al 100%)
         this.CANONICAL_WORDS = Object.freeze({
@@ -133,6 +134,14 @@ class TranslationEngine {
                 ca: "Adéu", ar: "مع السلامة", fa: "خداحافظ", uk: "До побачення",
                 sv: "Hej då", vi: "Tạm biệt", ko: "안녕히 가세요", nl: "Tot ziens",
                 uz: "Xayr", kk: "Сау болыңыз", pl: "Do widzenia", eo: "Ĝis revido"
+            },
+            PLEASE: {
+                es: "Por favor", en: "Please", eu: "Mesedez", gl: "Por favor",
+                de: "Bitte", fr: "S'il vous plaît", it: "Per favore", ja: "お願いします",
+                pt: "Por favor", ru: "Пожалуйста", zh: "请", tr: "Lütfen",
+                ca: "Si us plau", ar: "من فضلك", fa: "لطفاً", uk: "Будь ласка",
+                sv: "Snälla", vi: "Làm ơn", ko: "제발", nl: "Alsjeblieft",
+                uz: "Iltimos", kk: "Өтінемін", pl: "Proszę", eo: "Bonvolu"
             }
         });
 
@@ -204,6 +213,341 @@ class TranslationEngine {
     }
 
     /**
+     * Normalización ligera para comparaciones estructurales Anti-Loop (latino + CJK)
+     */
+    _normAntiLoopUnit(str) {
+        if (!str || typeof str !== 'string') return '';
+        return str
+            .normalize('NFKC')
+            .toLowerCase()
+            .replace(/^[¡¿"'«»\s]+|[!?.,;:"'«»。！؟，、；：\s]+$/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    /**
+     * Detecta si un bloque es puramente numérico / cue técnico (ej. "5", "5 a 5", "10-10")
+     */
+    _isNumericOrCueOnly(str) {
+        const cleaned = this._normAntiLoopUnit(str);
+        if (!cleaned) return true;
+        return /^[\d\s\-.:/]+$/.test(cleaned);
+    }
+
+    /**
+     * Etapa 0 — Guard Estructural Cross-Language (Safety-First)
+     * Detecta repetición estructural consecutiva en el origen:
+     *  - Cláusulas con período p ∈ [1, 6] (ej. "Para, para", "Uno, dos, tres, uno, dos, tres", "No, no, no")
+     *  - N-gramas consecutivos de >= 2 palabras (latino) o >= 4 chars (CJK)
+     * NO dispara por palabras sueltas repetidas a distancia (ej. "Please turn on the channel number 5 please" -> false).
+     */
+    hasStructuralSourceRepetition(originalInput) {
+        if (!originalInput || typeof originalInput !== 'string') return { blocked: false, pattern: null };
+        const trimmed = originalInput.trim();
+        if (!trimmed) return { blocked: false, pattern: null };
+
+        const isCJK = /[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/.test(trimmed);
+        const rawClauses = trimmed
+            .split(/\s*[,;.!?؟？，。、！？；：]+\s*/)
+            .map(c => this._normAntiLoopUnit(c))
+            .filter(Boolean);
+
+        // 1. Cláusulas consecutivas de período p ∈ [1, 6]
+        if (rawClauses.length >= 2) {
+            const maxP = Math.min(6, Math.floor(rawClauses.length / 2));
+            for (let p = 1; p <= maxP; p++) {
+                for (let i = 0; i <= rawClauses.length - 2 * p; i++) {
+                    let match = true;
+                    for (let k = 0; k < p; k++) {
+                        if (rawClauses[i + k] !== rawClauses[i + p + k]) {
+                            match = false;
+                            break;
+                        }
+                    }
+                    if (match) {
+                        const snippet = rawClauses.slice(i, i + p).join(', ');
+                        if (!this._isNumericOrCueOnly(snippet)) {
+                            return { blocked: true, pattern: `clause_p${p}:${snippet}` };
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. N-grama consecutivo idéntico en origen (>= 2 palabras en latino, >= 4 chars en CJK)
+        if (isCJK) {
+            const pure = this._normAntiLoopUnit(trimmed).replace(/[\s,;.!?؟？，。、！？；：]+/g, '');
+            const chars = [...pure];
+            const maxN = Math.min(20, Math.floor(chars.length / 2));
+            for (let n = maxN; n >= 4; n--) {
+                for (let i = 0; i <= chars.length - 2 * n; i++) {
+                    const a = chars.slice(i, i + n).join('');
+                    const b = chars.slice(i + n, i + 2 * n).join('');
+                    if (a === b && !this._isNumericOrCueOnly(a)) {
+                        return { blocked: true, pattern: `cjk_ngram_${n}:${a}` };
+                    }
+                }
+            }
+        } else {
+            const words = this._normAntiLoopUnit(trimmed)
+                .replace(/[,;.!?؟？，。、！？；：]+/g, ' ')
+                .split(/\s+/)
+                .filter(Boolean);
+            const maxN = Math.min(20, Math.floor(words.length / 2));
+            for (let n = maxN; n >= 2; n--) {
+                for (let i = 0; i <= words.length - 2 * n; i++) {
+                    let same = true;
+                    for (let k = 0; k < n; k++) {
+                        if (words[i + k] !== words[i + n + k]) {
+                            same = false;
+                            break;
+                        }
+                    }
+                    if (same) {
+                        const snippet = words.slice(i, i + n).join(' ');
+                        if (!this._isNumericOrCueOnly(snippet)) {
+                            return { blocked: true, pattern: `word_ngram_${n}:${snippet}` };
+                        }
+                    }
+                }
+            }
+        }
+
+        return { blocked: false, pattern: null };
+    }
+
+    /**
+     * [v60.4 ANTI-LOOP UNIFICADO E IDEMPOTENTE]
+     * Contrato:
+     *  - Si translatedText no es string no vacío, lo devuelve tal cual sin lanzar.
+     *  - Rollback inmediato vía ENABLE_ANTI_LOOP o process.env.TALKME_DISABLE_ANTI_LOOP === '1'.
+     *  - Etapa 0: Guard estructural cross-language (safety-first para órdenes repetidas en directo).
+     *  - Etapa 1: Deduplicación de cláusulas con período p ∈ [1, 6] preservando delimitadores y puntuación final.
+     *  - Etapa 2: Colapso de N-gramas consecutivos exactos no solapados (longest-first hasta punto fijo).
+     */
+    sanitizeAntiLoop(translatedText, originalInput = '', targetLang = '') {
+        if (typeof translatedText !== 'string' || !translatedText.trim()) {
+            return translatedText;
+        }
+        if (!this.ENABLE_ANTI_LOOP || process.env.TALKME_DISABLE_ANTI_LOOP === '1') {
+            return translatedText;
+        }
+
+        const t0 = Date.now();
+        const uIn = this.countUnits(originalInput || '');
+        const uOutBefore = this.countUnits(translatedText);
+
+        // Etapa 0: Guard Estructural Cross-Language
+        const guard = this.hasStructuralSourceRepetition(originalInput);
+        if (guard.blocked) {
+            try {
+                console.log(`[ANTI-LOOP] guardBlocked=true lang=${targetLang || '?'} uIn=${uIn} uOut=${uOutBefore} sourcePattern="${guard.pattern}"`);
+            } catch (_) { }
+            return translatedText;
+        }
+
+        const isCJK = /[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/.test(translatedText);
+        let current = translatedText.trim();
+        let stageApplied = null;
+
+        // Etapa 1: Cláusulas consecutivas de período p ∈ [1, 6] preservando delimitadores
+        const trailingPunctMatch = /[.,!?;:؟？。！；：]+$/.exec(current);
+        const trailingPunct = trailingPunctMatch ? trailingPunctMatch[0] : '';
+        const body = trailingPunct ? current.slice(0, -trailingPunct.length).trim() : current;
+
+        const tokens = body.split(/(\s*[,;.!?؟？，。、！？；：]+\s*)/);
+        if (tokens.length >= 3) {
+            // Reconstruir pares [texto, delimitador_siguiente]
+            let items = [];
+            for (let i = 0; i < tokens.length; i += 2) {
+                const txt = (tokens[i] || '').trim();
+                const delim = tokens[i + 1] || '';
+                if (txt) {
+                    items.push({ raw: txt, norm: this._normAntiLoopUnit(txt), delim });
+                }
+            }
+
+            let changedClause = true;
+            let guardIter = 0;
+            while (changedClause && guardIter < 8) {
+                changedClause = false;
+                guardIter++;
+                const maxP = Math.min(6, Math.floor(items.length / 2));
+                outerClause:
+                for (let p = maxP; p >= 1; p--) {
+                    for (let i = 0; i <= items.length - 2 * p; i++) {
+                        let same = true;
+                        for (let k = 0; k < p; k++) {
+                            if (items[i + k].norm !== items[i + p + k].norm) {
+                                same = false;
+                                break;
+                            }
+                        }
+                        if (same) {
+                            const blockText = items.slice(i, i + p).map(x => x.norm).join(isCJK ? '' : ' ');
+                            const blockUnits = this.countUnits(blockText);
+                            const minUnits = isCJK ? 4 : 2;
+                            if (blockUnits >= minUnits && !this._isNumericOrCueOnly(blockText)) {
+                                // Eliminar el bloque repetido (i+p .. i+2p-1) conservando delimitador previo limpio
+                                items.splice(i + p, p);
+                                changedClause = true;
+                                stageApplied = stageApplied || `clause_p${p}`;
+                                break outerClause;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (stageApplied) {
+                let rebuilt = '';
+                for (let i = 0; i < items.length; i++) {
+                    rebuilt += items[i].raw;
+                    if (i < items.length - 1) {
+                        rebuilt += items[i].delim || (isCJK ? '，' : ', ');
+                    }
+                }
+                current = rebuilt.trim() + trailingPunct;
+            }
+        }
+
+        // Etapa 2: N-gramas consecutivos exactos no solapados (longest-first hasta punto fijo)
+        const trailingMatch2 = /[.,!?;:؟？。！；：]+$/.exec(current);
+        const trailing2 = trailingMatch2 ? trailingMatch2[0] : '';
+        let body2 = trailing2 ? current.slice(0, -trailing2.length).trim() : current;
+
+        if (isCJK) {
+            let prevBody = '';
+            let iter = 0;
+            while (body2 !== prevBody && iter < 8) {
+                prevBody = body2;
+                iter++;
+                const chars = [...body2];
+                const maxN = Math.min(20, Math.floor(chars.length / 2));
+                for (let n = maxN; n >= 6; n--) {
+                    let collapsed = false;
+                    for (let i = 0; i <= chars.length - 2 * n; i++) {
+                        const a = chars.slice(i, i + n).join('');
+                        const b = chars.slice(i + n, i + 2 * n).join('');
+                        if (a === b && !this._isNumericOrCueOnly(a)) {
+                            body2 = chars.slice(0, i + n).join('') + chars.slice(i + 2 * n).join('');
+                            stageApplied = stageApplied ? `${stageApplied}+cjk_ngram` : `cjk_ngram_${n}`;
+                            collapsed = true;
+                            break;
+                        }
+                    }
+                    if (collapsed) break;
+                }
+            }
+            current = body2.trim() + trailing2;
+        } else {
+            let prevBody = '';
+            let iter = 0;
+            while (body2 !== prevBody && iter < 8) {
+                prevBody = body2;
+                iter++;
+                const words = body2.split(/\s+/).filter(Boolean);
+                const dynamicCap = words.length > 150 ? 12 : 20;
+                const maxN = Math.min(dynamicCap, Math.floor(words.length / 2));
+                for (let n = maxN; n >= 3; n--) {
+                    let collapsed = false;
+                    for (let i = 0; i <= words.length - 2 * n; i++) {
+                        let same = true;
+                        for (let k = 0; k < n; k++) {
+                            if (this._normAntiLoopUnit(words[i + k]) !== this._normAntiLoopUnit(words[i + n + k])) {
+                                same = false;
+                                break;
+                            }
+                        }
+                        if (same) {
+                            const phrase = words.slice(i, i + n).join(' ');
+                            if (!this._isNumericOrCueOnly(phrase)) {
+                                words.splice(i + n, n);
+                                body2 = words.join(' ');
+                                stageApplied = stageApplied ? `${stageApplied}+ngram` : `word_ngram_${n}`;
+                                collapsed = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (collapsed) break;
+                }
+            }
+            // [v60.FASE4] Etapa 2.5: Colapso de unigramas consecutivos idénticos en salida (n=1, >=2 repeticiones)
+            // Ej: "Please change this please please please" -> "Please change this please"
+            // Protege tokens numéricos/cues y repeticiones consecutivas presentes en el origen ("Vamos vamos vamos").
+            const origUniWords = (originalInput || '').trim().split(/\s+/).filter(Boolean);
+            let hasOriginUnigramRep = false;
+            for (let oi = 1; oi < origUniWords.length; oi++) {
+                const pOrig = this._normAntiLoopUnit(origUniWords[oi - 1]);
+                const cOrig = this._normAntiLoopUnit(origUniWords[oi]);
+                if (cOrig && cOrig === pOrig) {
+                    hasOriginUnigramRep = true;
+                    break;
+                }
+            }
+            const uniWords = body2.split(/\s+/).filter(Boolean);
+            if (!hasOriginUnigramRep && uniWords.length >= 2) {
+                const deduped = [uniWords[0]];
+                let uniChanged = false;
+                for (let i = 1; i < uniWords.length; i++) {
+                    const prevNorm = this._normAntiLoopUnit(deduped[deduped.length - 1]);
+                    const currNorm = this._normAntiLoopUnit(uniWords[i]);
+                    if (currNorm && currNorm === prevNorm && !this._isNumericOrCueOnly(uniWords[i])) {
+                        uniChanged = true;
+                        continue;
+                    }
+                    deduped.push(uniWords[i]);
+                }
+                if (uniChanged) {
+                    body2 = deduped.join(' ');
+                    stageApplied = stageApplied ? `${stageApplied}+unigram` : 'word_unigram_1';
+                }
+            }
+            current = body2.trim() + trailing2;
+        }
+
+        if (stageApplied && current !== translatedText) {
+            try {
+                const elapsedMs = Date.now() - t0;
+                console.log(`[ANTI-LOOP] ts=${new Date().toISOString()} stage=${stageApplied} lang=${targetLang || '?'} uIn=${uIn} uOut=${uOutBefore}->${this.countUnits(current)} ms=${elapsedMs}`);
+            } catch (_) { }
+        }
+
+        return current;
+    }
+
+    /**
+     * [v60.FASE4] Recorte de segunda oración inventada por MADLAD en fragmentos cortos (<= 6 palabras).
+     * Blindado contra decimales (5.0, 2.5), siglas (U.S.A., A.I.), abreviaturas (No. 5, Núm. 5, Dr., etc.)
+     * y Unicode en 24 idiomas.
+     */
+    trimHallucinatedSecondSentence(translatedText, originalText, wordCount) {
+        if (!translatedText || typeof translatedText !== 'string') return translatedText || '';
+        try {
+            const orig = (originalText || '').trim();
+            const count = typeof wordCount === 'number'
+                ? wordCount
+                : orig.split(/\s+/).filter(Boolean).length;
+            if (count > 6) return translatedText;
+
+            const hasInternalSentenceBreak = /(?<!\b(?:núm|num|no|dr|mr|mrs|ms|st|vs|etc))[.!?。？！؟]\s+\p{L}/iu.test(orig);
+            if (hasInternalSentenceBreak) return translatedText;
+
+            const trimmed = translatedText.trim();
+            const firstSentenceMatch = trimmed.match(
+                /^.*?(?<!\b(?:No|Núm|núm|Num|num|Dr|Mr|Mrs|Ms|St|vs|etc))(?<!\b\p{Lu})[.!?。？！؟](?=\s+\p{L}|\p{Lu}\p{Ll}|$)/u
+            );
+            if (firstSentenceMatch && firstSentenceMatch[0].trim().length >= 2) {
+                return firstSentenceMatch[0].trim();
+            }
+            return translatedText;
+        } catch (_) {
+            return translatedText;
+        }
+    }
+
+    /**
      * Limpia la caché en RAM
      */
     clearCache() {
@@ -232,11 +576,25 @@ class TranslationEngine {
     }
 
     /**
+     * Normaliza código de idioma a su base ISO-639 (ej. 'es-ES' -> 'es', 'en_US' -> 'en')
+     */
+    normalizeBaseLang(lang) {
+        return (lang || '').toString().trim().toLowerCase().split(/[-_]/)[0];
+    }
+
+    /**
      * Traduce un texto con protección de jergas y nombres propios.
      */
     async translate(text, sourceLang, targetLang, protectedWords = []) {
         if (!text || typeof text !== 'string' || text.trim().length === 0) {
             return '';
+        }
+
+        // [v60.FASE1] Cortocircuito defensivo para mismo idioma base (ej. 'es'==='es', 'es-ES'==='es'); nunca en 'auto'
+        const baseSrc = this.normalizeBaseLang(sourceLang);
+        const baseTgt = this.normalizeBaseLang(targetLang);
+        if (baseSrc && baseTgt && baseSrc !== 'auto' && baseTgt !== 'auto' && baseSrc === baseTgt) {
+            return text.trim();
         }
 
         // [v60.ANTI-MURPHY-CAP] Contención preventiva: máx 300 caracteres (~50 palabras)
@@ -245,6 +603,7 @@ class TranslationEngine {
         if (processedText.length > MAX_INPUT_CHARS) {
             processedText = processedText.substring(0, MAX_INPUT_CHARS).replace(/\s+\S*$/, '') + '...';
         }
+        const fallbackReturnText = processedText;
 
         // [v60.ANTI-RESONANCE] Colapso preventivo de duplicados léxicos consecutivos (evita bucles en el decoder)
         // Ej: "okay okay recibido" -> "okay recibido"
@@ -288,16 +647,32 @@ class TranslationEngine {
                 });
             }
 
-            // 🎯 FASE 2: CLAUSURA SINTÁCTICA SELECTIVA (Pre-inferencia)
-            // Solo se inyecta '.' en entradas cortas (<= 2 palabras) que carecen de puntuación.
-            // En frases de 3+ palabras el modelo ya tiene anclaje sintáctico y un '.' forzado puede provocar bucles autoregresivos.
+            // 🎯 FASE 2 + FASE 4: CLAUSURA SINTÁCTICA SELECTIVA (Pre-inferencia)
+            // - wIn <= 2: clausura atómica con restauración simétrica de punto (evita alucinaciones en 1-2 palabras).
+            // - 3 <= wIn <= 6: cierre de titular (evita que MADLAD invente predicado en sintagmas nominales como "El canal número 5").
             const hasPunct = /[.!?؟？。！]$/.test(processedText.trim());
             const wIn = this.countUnits(processedText);
             const needsClosure = (wIn <= 2) && !hasPunct;
-            const textToInfer = needsClosure ? (processedText + '.') : processedText;
+            const needsHeadlineClosure = (wIn > 2 && wIn <= 6) && !hasPunct;
+            const textToInfer = (needsClosure || needsHeadlineClosure) ? (processedText + '.') : processedText;
 
-            // Inferencia en demonio persistente con cola secuencial y watchdog dinámico
-            let translatedText = await madladDaemon.translate(tgtPrefix, textToInfer);
+            // Inferencia en demonio persistente con contrato estructurado (Fase 1)
+            const daemonRes = (typeof madladDaemon.translateWithMeta === 'function')
+                ? await madladDaemon.translateWithMeta(tgtPrefix, textToInfer)
+                : { text: await madladDaemon.translate(tgtPrefix, textToInfer), ok: true, fromFallback: false, reason: 'ok' };
+
+            // [v60.FASE1] Si es fallback/timeout/error: NUNCA cachear, NUNCA correr anti-loop, NUNCA fugar placeholders [[_W0_]]
+            if (!daemonRes || !daemonRes.ok || daemonRes.fromFallback) {
+                console.warn('[BABEL-FALLBACK]', JSON.stringify({
+                    ts: new Date().toISOString(),
+                    reason: (daemonRes && daemonRes.reason) ? daemonRes.reason : 'unknown',
+                    sourceLang: sourceLang || '',
+                    targetLang: targetLang || ''
+                }));
+                return fallbackReturnText;
+            }
+
+            let translatedText = daemonRes.text;
 
             // Post-procesamiento: Restaurar palabras protegidas con regex elástica
             if (replacements.length > 0) {
@@ -316,34 +691,11 @@ class TranslationEngine {
                 translatedText = translatedText.replace(/[.!?؟？。！]+$/, '').trim();
             }
 
-            // [v60.ANTI-LOOP] Saneamiento defensivo bimodal de repeticiones en bucle del decodificador CTranslate2
-            // Soporta partición por cláusulas (con signos) y por palabras continuas (sin signos)
-            if (translatedText && translatedText.length >= 10) {
-                const trailingPunct = /[.,!?;:؟？]+$/.exec(translatedText)?.[0] || '';
-                const withoutTrailing = translatedText.replace(/[.,!?;:؟？]+$/, '').trim();
-                
-                // 1. Partición por delimitadores de cláusula (comas, puntos y comas, puntos o signos)
-                const clauseParts = withoutTrailing.split(/\s*[,;.!?؟？]+\s*/).filter(Boolean);
-                if (clauseParts.length >= 2 && clauseParts.length % 2 === 0) {
-                    const mid = clauseParts.length / 2;
-                    const h1 = clauseParts.slice(0, mid).join(' ').toLowerCase();
-                    const h2 = clauseParts.slice(mid).join(' ').toLowerCase();
-                    if (h1 === h2 && h1.split(/\s+/).length >= 2) {
-                        translatedText = clauseParts.slice(0, mid).join(', ') + trailingPunct;
-                    }
-                } else {
-                    // 2. Partición por palabras para bucles continuos sin signos (ej. "Okay okay received Okay okay received")
-                    const words = withoutTrailing.split(/\s+/).filter(Boolean);
-                    if (words.length >= 4 && words.length % 2 === 0) {
-                        const mid = words.length / 2;
-                        const w1 = words.slice(0, mid).join(' ').toLowerCase();
-                        const w2 = words.slice(mid).join(' ').toLowerCase();
-                        if (w1 === w2) {
-                            translatedText = words.slice(0, mid).join(' ') + trailingPunct;
-                        }
-                    }
-                }
-            }
+            // [v60.4 + FASE4 ANTI-LOOP] Saneamiento unificado e idempotente (Cláusulas p=1..6 + N-gramas + Unigramas)
+            translatedText = this.sanitizeAntiLoop(translatedText, text.trim(), targetLang);
+
+            // [v60.FASE4] Recorte de segunda oración inventada en fragmentos cortos (<= 6 palabras)
+            translatedText = this.trimHallucinatedSecondSentence(translatedText, text.trim(), wIn);
 
             // 🛡️ FASE 3: HIGIENE DE CACHÉ ANTI-ENVENENAMIENTO CON countUnits Y TELEMETRÍA MÍNIMA
             const isShort = processedText.split(/\s+/).length <= 10 || processedText.length <= 80;

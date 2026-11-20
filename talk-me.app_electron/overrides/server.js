@@ -22,6 +22,7 @@ const categoryManager = require(path.join(__dirname, 'modules', 'category-manage
 const triggerManager = require(path.join(__dirname, 'modules', 'trigger-manager.js'));
 const triggerFileSync = require(path.join(__dirname, 'modules', 'trigger-file-sync.js'));
 const textNumberNormalizer = require(path.join(__dirname, 'modules', 'text-number-normalizer.js'));
+const esEncliticNormalizer = require(path.join(__dirname, 'modules', 'es-enclitic-normalizer.js'));
 const piperEngine = require(path.join(__dirname, 'modules', 'ai', 'piper-engine.js'));
 
 // --- TELEMETRÍA MASTER ---
@@ -2539,6 +2540,12 @@ async function initServer() {
         correctedText = correctedText.replace(regex, String(entry.to));
       });
 
+      // [v60.FASE4] REFUERZO ESPAÑOL: Normalizador morfológico de enclíticos y mapa fonético OOV (Vosk small-es)
+      const baseDictLang = (lang || 'es').toString().trim().toLowerCase().split(/[-_]/)[0];
+      if (baseDictLang === 'es' && esEncliticNormalizer && typeof esEncliticNormalizer.normalizeSpanishEnclitics === 'function') {
+        correctedText = esEncliticNormalizer.normalizeSpanishEnclitics(correctedText);
+      }
+
       // [v60.8] REFUERZO EUSKERA: Correcciones fonéticas y de concordancia para Whisper
       if (lang === 'eu') {
         const euMap = {
@@ -2802,9 +2809,9 @@ async function initServer() {
     return clean;
   }
 
-  // --- ⚡ Mejora V59.10: Desactivar Caché para JS en Desarrollo/Fixing ---
+  // --- ⚡ Mejora V60.113: Desactivar Caché HTTP para JS, CSS y JSON (soporta ?v= query strings) ---
   app.use((req, res, next) => {
-    if (req.url.endsWith('.js')) {
+    if (/\.(js|css|json)$/i.test(req.path)) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
@@ -2816,7 +2823,7 @@ async function initServer() {
 
 
   app.use('/uploads/triggers', express.static(TRIGGERS_UPLOADS_DIR));
-  app.use(express.static(path.join(__dirname, 'public')));
+  app.use(express.static(path.join(__dirname, 'public'), { etag: false, lastModified: false }));
 
   // --- 🔒 [v60.QR-ACCESS] Endpoints de Descarga de Certificado CA y QRs Vectoriales Offline ---
   app.get('/cert', (req, res) => {
@@ -5258,10 +5265,14 @@ async function initServer() {
       if (aiWorkerReady && textToTranslate.length > 0) {
         const targetLangs = new Set();
 
+        const baseSourceLang = (sourceLang || '').toString().trim().toLowerCase().split(/[-_]/)[0];
+
         // Filtro de Inteligencia Selectiva: Solo traducir si hay alguien que no entienda el idioma original y tenga auto-translate
         users.forEach(u => {
           console.log(`   - Usuario: ${u.username} | Lang: ${u.lang} | Auto: ${u.aiSettings?.autoTranslate || false}`);
-          if (u.lang && u.lang !== sourceLang && u.aiSettings?.autoTranslate) {
+          const baseUserLang = (u.lang || '').toString().trim().toLowerCase().split(/[-_]/)[0];
+          const isSameBaseLang = baseUserLang && baseSourceLang && baseSourceLang !== 'auto' && baseUserLang === baseSourceLang;
+          if (u.lang && !isSameBaseLang && u.aiSettings?.autoTranslate) {
             targetLangs.add(u.lang);
           }
         });
@@ -5273,7 +5284,9 @@ async function initServer() {
 
           // Activar Humo de Carga solo para los destinatarios reales
           users.forEach(u => {
-            if (u.id !== socket.id && u.lang !== sourceLang && u.aiSettings?.autoTranslate) {
+            const baseUserLang = (u.lang || '').toString().trim().toLowerCase().split(/[-_]/)[0];
+            const isSameBaseLang = baseUserLang && baseSourceLang && baseSourceLang !== 'auto' && baseUserLang === baseSourceLang;
+            if (u.id !== socket.id && !isSameBaseLang && u.aiSettings?.autoTranslate) {
               io.to(u.id).emit('translation-started', { _msgId: messageData._msgId });
             }
           });

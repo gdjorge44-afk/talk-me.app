@@ -76,3 +76,9 @@
 
 
 
+
+## 14. Seguridad en Cadena de Suministro npm (`npm ci`)
+- **Prohibición de `pnpm` en Electron (`asar: false`)**: No usar `pnpm` en `talk-me.app_electron` ni `app_build/`, ya que sus symlinks/hard links rompen `electron-builder` y módulos nativos (`ffi-napi`, `vosk`).
+- **Instalación Reproducible Obligatoria**:
+  - En `dashboard/`: usar `npm ci --ignore-scripts` (bloquea scripts `postinstall` maliciosos de terceros).
+  - En `talk-me.app_electron` / `app_build/`: usar `npm ci` (respeta los hashes exactos de `package-lock.json` permitiendo la compilación nativa de `ffi-napi` / `vosk`) y validar con `npm audit` antes de empaquetar.

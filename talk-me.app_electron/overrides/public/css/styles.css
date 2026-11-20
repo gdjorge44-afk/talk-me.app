@@ -3621,9 +3621,9 @@ body.modal-active .global-toast,
 
 .protocol-badge.protocol-smpte {
     font-family: 'Roboto Mono', monospace !important;
-    font-size: 9.5px !important;
+    font-size: 11px !important;
     font-weight: 700 !important;
-    letter-spacing: 0.5px !important;
+    letter-spacing: 1px !important;
     color: #00ff88 !important;
     background: rgba(0, 255, 136, 0.08) !important;
     border: 1px solid rgba(0, 255, 136, 0.35) !important;
