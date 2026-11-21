@@ -48,7 +48,10 @@
       "category": "public.app-category.business",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "identity": "-"
+      "identity": "-",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Talk.me necesita acceso al micrófono para transcribir y transmitir voz en tiempo real."
+      }
     },
     "pkg": {
       "scripts": "build/pkg-scripts",

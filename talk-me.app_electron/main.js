@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, ipcMain, dialog, Menu, shell } = require('electron');
+const { app, BrowserWindow, session, ipcMain, dialog, Menu, shell, systemPreferences } = require('electron');
 const { spawn, fork } = require('child_process');
 const path = require('path');
 const net = require('net');
@@ -291,6 +291,7 @@ function createWindow() {
         width: 1280,
         height: 720,
         frame: false, // Sin marcos nativos para permitir la cabecera HTML
+        ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
         show: false, // Ocultar al iniciar hasta que el contenido esté listo
         icon: process.platform === 'win32' 
             ? path.join(__dirname, 'icon.ico') 
@@ -445,6 +446,12 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+    // [v60.MAC-MIC] Solicitar permiso de micrófono a nivel de SO (TCC) en macOS
+    if (process.platform === 'darwin' && systemPreferences && typeof systemPreferences.askForMediaAccess === 'function') {
+        try {
+            await systemPreferences.askForMediaAccess('microphone');
+        } catch (_) { }
+    }
     try {
         await session.defaultSession.clearCache();
         console.log('🧹 [ELECTRON] Caché HTTP de Chromium purgada al arrancar.');

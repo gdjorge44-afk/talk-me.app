@@ -1085,18 +1085,36 @@ app.get('/api/check-models', async (req, res) => {
 });
 
 
-// 6.5b. Endpoint para abrir el diálogo nativo de selección de carpeta (Windows FolderBrowserDialog)
+// 6.5b. Endpoint para abrir el diálogo nativo de selección de carpeta (Multiplataforma: Windows / macOS / Linux)
 app.post('/api/select-folder', requireActiveLicense, (req, res) => {
     const { exec } = require('child_process');
-    // Using Shell.Application COM object is much more reliable for popup dialogs from Node.js
-    // than assembly loading which requires strict STA threading. We do not use -NonInteractive here.
-    const psCommand = `powershell -Command "$s=New-Object -ComObject Shell.Application; $f=$s.BrowseForFolder(0, 'Selecciona la carpeta para guardar los modelos de voz', 0, 17); if($f){Write-Output $f.Self.Path}"`;
+    const platform = process.platform;
+    let cmd;
 
-    exec(psCommand, { timeout: 60000 }, (err, stdout) => {
+    if (platform === 'win32') {
+        // Using Shell.Application COM object is much more reliable for popup dialogs from Node.js
+        // than assembly loading which requires strict STA threading. We do not use -NonInteractive here.
+        cmd = `powershell -Command "$s=New-Object -ComObject Shell.Application; $f=$s.BrowseForFolder(0, 'Selecciona la carpeta para guardar los modelos de voz', 0, 17); if($f){Write-Output $f.Self.Path}"`;
+    } else if (platform === 'darwin') {
+        cmd = `osascript -e 'POSIX path of (choose folder with prompt "Selecciona la carpeta para guardar los modelos")'`;
+    } else {
+        cmd = `zenity --file-selection --directory --title="Selecciona la carpeta para guardar los modelos" 2>/dev/null || kdialog --getexistingdirectory ~ 2>/dev/null`;
+    }
+
+    exec(cmd, { timeout: 60000 }, (err, stdout, stderr) => {
         if (err) {
+            const msg = `${err.message || ''} ${stderr || ''}`.toLowerCase();
+            // En macOS (-128) o Linux (exit 1 de zenity/kdialog) cuando el usuario pulsa Cancelar
+            if (msg.includes('user canceled') || msg.includes('(-128)') || err.code === 1) {
+                return res.json({ success: false, cancelled: true });
+            }
             return res.json({ success: false, error: err.message });
         }
-        const selected = stdout.trim();
+        let selected = (stdout || '').trim();
+        // En macOS POSIX path añade '/' al final salvo en '/' raíz; normalizar sin trailing slash
+        if (platform !== 'win32' && selected.length > 1 && selected.endsWith('/')) {
+            selected = selected.slice(0, -1);
+        }
         if (selected) {
             res.json({ success: true, path: selected });
         } else {
