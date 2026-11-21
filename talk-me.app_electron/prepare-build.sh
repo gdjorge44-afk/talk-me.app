@@ -156,7 +156,11 @@ cd app_build
 npm install --omit=dev
 if [ ! -d "node_modules/vosk" ]; then
     echo "  ⚠️ vosk no quedó instalado tras optionalDependencies; instalando explícitamente..."
-    npm install vosk@^0.3.39 --no-save
+    npm install vosk@0.3.39 --no-save --foreground-scripts
+fi
+if [ ! -f "node_modules/vosk/package.json" ]; then
+    echo "❌ ERROR: vosk@0.3.39 no se instaló en app_build/node_modules/vosk"
+    exit 1
 fi
 cd ..
 echo "  [OK] Dependencias limpias de producción listas en staging."
