@@ -111,7 +111,7 @@ if [ "$OS" = "Darwin" ]; then
   echo ""
   echo "[MACOS] Aplicando xattr -cr y codesign ad-hoc a binarios nativos..."
   xattr -cr bin/translate/Release bin/whisper/Release bin/tts/Release || true
-  find bin/translate/Release bin/whisper/Release bin/tts/Release -type f \( -name "*.dylib" -o -name "*.so" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
+  find bin/translate/Release bin/whisper/Release bin/tts/Release -type f \( -name "*.dylib" -o -name "*.so" -o -name "Python" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
   codesign --force --sign - bin/translate/Release/madlad-translator
   codesign --force --sign - bin/whisper/Release/whisper-server
   codesign --force --sign - bin/tts/Release/piper

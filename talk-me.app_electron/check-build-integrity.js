@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 
 console.log('🔍 [INTEGRITY-CHECK] Iniciando auditoría pre-empaquetado...');
 
@@ -47,6 +48,31 @@ if (isWin) {
             }
         } else {
             console.log(`✔️ [OK] Archivo verificado: ${path.basename(binPath)}`);
+        }
+    }
+
+    // Verificar runtime PyInstaller completo (_internal/base_library.zip + smoke test --help) en staging
+    const madladBin = path.join(__dirname, 'app_build', 'bin', 'translate', 'Release', 'madlad-translator');
+    const baseLibZip = path.join(__dirname, 'app_build', 'bin', 'translate', 'Release', '_internal', 'base_library.zip');
+    if (fs.existsSync(madladBin)) {
+        let baseLibOk = false;
+        try {
+            baseLibOk = fs.existsSync(baseLibZip) && fs.statSync(baseLibZip).size > 0;
+        } catch (_) {
+            baseLibOk = false;
+        }
+        if (!baseLibOk) {
+            console.error(`❌ [ERROR] Falta _internal/base_library.zip de PyInstaller en staging: ${baseLibZip}`);
+            hasErrors = true;
+        } else {
+            try {
+                execFileSync(madladBin, ['--help'], { timeout: 15000, stdio: 'pipe' });
+                console.log('✔️ [OK] Runtime PyInstaller (base_library.zip + smoke test --help) verificado en staging.');
+            } catch (smokeErr) {
+                const detail = (smokeErr && smokeErr.stderr) ? smokeErr.stderr.toString().trim() : (smokeErr && smokeErr.message ? smokeErr.message : String(smokeErr));
+                console.error(`❌ [ERROR] Smoke test de madlad-translator (--help) falló en staging: ${detail}`);
+                hasErrors = true;
+            }
         }
     }
 }

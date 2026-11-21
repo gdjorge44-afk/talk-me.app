@@ -58,13 +58,25 @@ def main():
     sp = spm.SentencePieceProcessor()
     sp.load(sp_model_path)
 
-    translator = ctranslate2.Translator(
-        model_dir,
-        device="cpu",
-        compute_type="int8",
-        intra_threads=args.threads,
-        inter_threads=1
-    )
+    # Murphy: en CPUs x64 antiguas sin AVX2/VNNI int8 puede fallar; degradar a auto
+    try:
+        translator = ctranslate2.Translator(
+            model_dir,
+            device="cpu",
+            compute_type="int8",
+            intra_threads=args.threads,
+            inter_threads=1
+        )
+    except Exception as e:
+        sys.stderr.write(f"WARN: compute_type=int8 failed ({e}), falling back to compute_type=auto\n")
+        sys.stderr.flush()
+        translator = ctranslate2.Translator(
+            model_dir,
+            device="cpu",
+            compute_type="auto",
+            intra_threads=args.threads,
+            inter_threads=1
+        )
 
     sys.stdout.write("READY\n")
     sys.stdout.flush()

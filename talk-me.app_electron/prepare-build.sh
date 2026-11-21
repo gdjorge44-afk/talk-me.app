@@ -81,7 +81,13 @@ case "$(uname -s)" in
     CYGWIN*|MINGW*|MSYS*) IS_WIN=true ;;
 esac
 
-BIN_EXCLUDE=("${EXCLUDE_ARGS[@]}")
+# Exclusiones específicas para bin/ (NO heredar --exclude="*.zip": PyInstaller requiere _internal/base_library.zip)
+BIN_EXCLUDE=(
+    --exclude=".DS_Store"
+    --exclude="._*"
+    --exclude="*.tmp"
+    --exclude="*.bak"
+)
 if [ "$IS_WIN" = false ]; then
     BIN_EXCLUDE+=(--exclude="*.exe" --exclude="*.dll" --exclude="*.pdb" --exclude="*.lib" --exclude="*.exp")
 fi
@@ -106,7 +112,7 @@ if [ "$IS_WIN" = false ]; then
     [ -f "app_build/bin/whisper/Release/whisper-server" ] && chmod +x app_build/bin/whisper/Release/whisper-server
     if [ "$(uname -s)" = "Darwin" ]; then
         xattr -cr app_build/bin 2>/dev/null || true
-        find app_build/bin -type f \( -name "*.dylib" -o -name "*.so" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
+        find app_build/bin -type f \( -name "*.dylib" -o -name "*.so" -o -name "Python" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
         [ -f "app_build/bin/translate/Release/madlad-translator" ] && codesign --force --sign - app_build/bin/translate/Release/madlad-translator || true
         [ -f "app_build/bin/tts/Release/piper" ] && codesign --force --sign - app_build/bin/tts/Release/piper || true
         [ -f "app_build/bin/whisper/Release/whisper-server" ] && codesign --force --sign - app_build/bin/whisper/Release/whisper-server || true
