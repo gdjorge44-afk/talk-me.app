@@ -11,18 +11,45 @@ class SMPTECapture {
         this.audioContext = null;
         this.stream = null;
         this.processor = null;
+        this.smpteNode = null;
+        this.silentGain = null;
         this.isActive = false;
-        this.sampleRate = 44100;
+        this.sampleRate = 48000;
         this.bufferSize = 1024; 
         this.currentChannelIndex = 0; // [v60.Elite] Trackeo de canal activo
         this.currentDeviceId = null; // [v60.Elite] Trackeo de dispositivo activo
         this.isMonitoringOnly = false; // [v60.Elite] Si es true, recibe tiempo pero NO envía audio
         this._listenersBound = false;
+        this._startSeq = 0;
+        this._ownsStream = false;
         
         // [v60.Elite] Blindaje Defensivo: Evitar crash si el socket no está listo
         if (this.socket) {
             this._setupSocketListeners();
         }
+    }
+
+    /**
+     * Comprueba si el stream está compartido con el Master, caché o Sub-usuarios.
+     */
+    _isStreamShared(stream) {
+        if (!stream) return false;
+        if (window.mediaStream === stream) return true;
+        if (window._deviceStreamCache) {
+            for (const devId of Object.keys(window._deviceStreamCache)) {
+                if (window._deviceStreamCache[devId] && window._deviceStreamCache[devId].stream === stream) {
+                    return true;
+                }
+            }
+        }
+        if (window._subUserPipelines) {
+            for (const subId of Object.keys(window._subUserPipelines)) {
+                if (window._subUserPipelines[subId] && window._subUserPipelines[subId].stream === stream) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -51,56 +78,101 @@ class SMPTECapture {
         });
     }
 
-    async start(deviceId = null, channelIndex = 0) {
-        if (this.isActive) await this.stop();
-        
+    async start(deviceId = null, channelIndex = 0, deviceLabel = '') {
+        const mySeq = ++this._startSeq;
+
+        if (this.isActive || this.audioContext || this.smpteNode || this.silentGain || this.stream) {
+            await this.stop();
+        }
+        if (mySeq !== this._startSeq) return false;
+
         // [v60.Elite] CASTING CRÍTICO: Asegurar que el canal sea un número para evitar fallos de ruteo
         this.currentChannelIndex = parseInt(channelIndex, 10) || 0;
-        this.currentDeviceId = deviceId;
+        this.currentDeviceId = deviceId || 'default';
         this.isMonitoringOnly = false; // Reset al empezar
         let chanIdx = this.currentChannelIndex;
 
+        let resolvedLabel = deviceLabel || '';
+        if (!resolvedLabel && this.currentDeviceId && window.lastAudioDevices) {
+            const dev = window.lastAudioDevices.find(d => d.deviceId === this.currentDeviceId);
+            if (dev && dev.label) resolvedLabel = dev.label;
+        }
+
         try {
-            const constraints = { 
-                audio: {
-                    echoCancellation: false,
-                    noiseSuppression: false,
-                    autoGainControl: false
-                } 
-            };
-            
-            if (deviceId && deviceId !== 'default') {
-                constraints.audio.deviceId = { exact: deviceId };
+            let acquiredStream = null;
+            let ownsStream = false;
+
+            if (typeof window.getDeviceStream === 'function') {
+                try {
+                    acquiredStream = await window.getDeviceStream(this.currentDeviceId, {
+                        force: false,
+                        requiredChannel: chanIdx,
+                        label: resolvedLabel
+                    });
+                    ownsStream = false;
+                } catch (sharedErr) {
+                    console.warn('⚠️ [SMPTE] getDeviceStream falló, usando fallback getUserMedia directo:', sharedErr.message);
+                    acquiredStream = null;
+                }
             }
 
-            const requestedChannels = Math.max(2, chanIdx + 1);
-            constraints.audio.channelCount = { ideal: requestedChannels };
+            if (!acquiredStream) {
+                const constraints = (typeof window.getEliteConstraints === 'function')
+                    ? { audio: window.getEliteConstraints(this.currentDeviceId, resolvedLabel, chanIdx) }
+                    : {
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false,
+                            channelCount: { ideal: Math.max(2, chanIdx + 1) }
+                        }
+                    };
+                if (!window.getEliteConstraints && this.currentDeviceId && this.currentDeviceId !== 'default') {
+                    constraints.audio.deviceId = { exact: this.currentDeviceId };
+                }
+                acquiredStream = await navigator.mediaDevices.getUserMedia(constraints);
+                ownsStream = true;
+            }
 
-            this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+            if (mySeq !== this._startSeq) {
+                if (ownsStream && acquiredStream && !this._isStreamShared(acquiredStream)) {
+                    try { acquiredStream.getTracks().forEach(t => t.stop()); } catch (_) { }
+                }
+                return false;
+            }
 
-            this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
+            this.stream = acquiredStream;
+            this._ownsStream = ownsStream;
+
+            const localCtx = new (window.AudioContext || window.webkitAudioContext)({
                 latencyHint: 'interactive'
             });
+            this.audioContext = localCtx;
 
             // [v60.Elite] Auto-Recuperación de Contexto
             // Evita que el reloj se pare si el navegador suspende el audio al reproducir otros sonidos.
-            this.audioContext.onstatechange = () => {
-                if (this.audioContext && this.audioContext.state === 'suspended' && this.isActive) {
+            localCtx.onstatechange = () => {
+                if (this.audioContext === localCtx && localCtx.state === 'suspended' && this.isActive) {
                     console.warn('⚠️ [SMPTE] AudioContext suspendido. Intentando reanudar...');
-                    this.audioContext.resume();
+                    localCtx.resume().catch(() => { });
                 }
             };
-            this.sampleRate = this.audioContext.sampleRate;
+            this.sampleRate = localCtx.sampleRate;
 
             // [v60.Elite] Carga del Procesador "Tanque Ágil" (AudioWorklet)
             try {
                 // Cada AudioContext necesita su propia carga del módulo
-                if (!this.audioContext._smpteLoaded) {
-                    this.audioContext._smpteLoaded = this.audioContext.audioWorklet.addModule('/js/workers/smpte-processor.js');
+                if (!localCtx._smpteLoaded) {
+                    localCtx._smpteLoaded = localCtx.audioWorklet.addModule('/js/workers/smpte-processor.js');
                 }
-                await this.audioContext._smpteLoaded;
+                await localCtx._smpteLoaded;
 
-                this.smpteNode = new AudioWorkletNode(this.audioContext, 'smpte-processor');
+                if (mySeq !== this._startSeq || this.audioContext !== localCtx) {
+                    try { await localCtx.close(); } catch (_) { }
+                    return false;
+                }
+
+                this.smpteNode = new AudioWorkletNode(localCtx, 'smpte-processor');
                 
                 this.smpteNode.port.onmessage = (event) => {
                     if (!this.isActive || this.isMonitoringOnly) return;
@@ -143,7 +215,7 @@ class SMPTECapture {
                     }
                 };
 
-                const source = this.audioContext.createMediaStreamSource(this.stream);
+                const source = localCtx.createMediaStreamSource(this.stream);
                 const track = this.stream.getAudioTracks()[0];
                 const settings = track ? track.getSettings() : {};
                 const actualChannels = settings.channelCount || source.channelCount || 1;
@@ -154,24 +226,39 @@ class SMPTECapture {
                 }
 
                 const splitterChannels = Math.max(actualChannels, chanIdx + 1, 2);
-                const splitter = this.audioContext.createChannelSplitter(splitterChannels);
+                const splitter = localCtx.createChannelSplitter(splitterChannels);
                 source.connect(splitter);
                 
                 // Conectamos el canal seleccionado al procesador (input 0)
                 splitter.connect(this.smpteNode, chanIdx, 0);
 
+                // [v60.Murphy-CoreAudio] En macOS CoreAudio/WebKit/Chromium un AudioWorklet desconectado
+                // en salida puede quedar sin bombeo de render quantum. Sumidero silencioso (gain=0) obligatorio.
+                const silentGain = localCtx.createGain();
+                silentGain.gain.value = 0;
+                this.smpteNode.connect(silentGain);
+                silentGain.connect(localCtx.destination);
+                this.silentGain = silentGain;
+
                 // Forzar activación proactiva (Safari/Chrome/Firefox)
-                if (this.audioContext.state === 'suspended') {
-                    await this.audioContext.resume();
+                if (localCtx.state === 'suspended') {
+                    await localCtx.resume();
+                }
+
+                if (mySeq !== this._startSeq) {
+                    await this.stop();
+                    return false;
                 }
 
                 this.isActive = true;
-                console.log(`🚀 [SMPTE] Tanque Ágil Activado (Local Decoding, Canal: ${chanIdx + 1})`);
+                if (window.AudioStateManager) window.AudioStateManager.set('smpteChannelError', false);
+                console.log(`🚀 [SMPTE] Tanque Ágil Activado (Local Decoding, Dev: ${resolvedLabel || this.currentDeviceId}, Canal: ${chanIdx + 1}/${actualChannels})`);
                 return true;
 
             } catch (workletErr) {
                 console.error('❌ [SMPTE] Fallo al cargar AudioWorklet:', workletErr);
-                // Fallback a ScriptProcessor (Opcional, pero para Talk.me v60 preferimos error limpio)
+                try { await localCtx.close(); } catch (_) { }
+                if (this.audioContext === localCtx) this.audioContext = null;
                 return false;
             }
 
@@ -183,25 +270,37 @@ class SMPTECapture {
     }
 
     async stop() {
-        if (!this.isActive) return;
+        const hadResources = this.isActive || this.audioContext || this.smpteNode || this.silentGain || this.stream;
+        if (!hadResources) return;
 
         this.isActive = false;
 
         if (this.smpteNode) {
-            this.smpteNode.disconnect();
+            try { this.smpteNode.disconnect(); } catch (_) { }
             this.smpteNode = null;
         }
 
+        if (this.silentGain) {
+            try { this.silentGain.disconnect(); } catch (_) { }
+            this.silentGain = null;
+        }
+
         if (this.audioContext) {
-            try {
-                await this.audioContext.close();
-            } catch(e) {}
+            const ctx = this.audioContext;
             this.audioContext = null;
+            try {
+                await ctx.close();
+            } catch (e) {}
         }
 
         if (this.stream) {
-            this.stream.getTracks().forEach(track => track.stop());
+            const streamToRelease = this.stream;
+            const owned = this._ownsStream;
             this.stream = null;
+            this._ownsStream = false;
+            if (owned && !this._isStreamShared(streamToRelease)) {
+                try { streamToRelease.getTracks().forEach(track => track.stop()); } catch (_) { }
+            }
         }
 
         console.log('🛑 [SMPTE] Captura de audio detenida');

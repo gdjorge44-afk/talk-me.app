@@ -201,11 +201,10 @@ class TriggerManager extends EventEmitter {
             let sStr = this.isValidTimecode(r.start) ? r.start.trim() : '00:00:00:00';
             let eStr = this.isValidTimecode(r.end) ? r.end.trim() : sStr;
 
-            // Blindaje Murphy #2: Si TC Fin se dejó en 00:00:00:00 pero TC Inicio tiene valor, igualar Fin = Inicio
+            // Blindaje Murphy #2: Solo si TC Fin quedó en 00:00:00:00 pero TC Inicio tiene valor, igualar Fin = Inicio.
+            // Respeta 00:00:00:00 como inicio válido cuando TC Fin es mayor.
             if (eStr === '00:00:00:00' && sStr !== '00:00:00:00') {
                 eStr = sStr;
-            } else if (sStr === '00:00:00:00' && eStr !== '00:00:00:00') {
-                sStr = eStr;
             }
 
             let tStart = this.tcToSeconds(sStr, fps);

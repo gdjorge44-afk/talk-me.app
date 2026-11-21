@@ -23,13 +23,14 @@ router.get('/devices', async (req, res) => {
 });
 
 // 2. Get detailed channel list for a specific device
-// Supports ?label=... query param for better matching of browser-detected hardware
+// Supports ?label=...&type=input|output query params to prevent IN/OUT collisions on CoreAudio
 router.get('/channels/:deviceId', async (req, res) => {
     try {
         const { deviceId } = req.params;
-        const { label } = req.query;
+        const { label, type } = req.query;
+        const direction = (type === 'output') ? 'output' : 'input';
         const clientKey = req.ip || (req.connection && req.connection.remoteAddress) || 'global';
-        const channels = await audioManager.getDeviceChannels(deviceId, label, clientKey);
+        const channels = await audioManager.getDeviceChannels(deviceId, label, clientKey, direction);
         res.json({
             success: true,
             data: channels
@@ -45,16 +46,18 @@ router.post('/channels/:deviceId/capabilities', async (req, res) => {
         const { deviceId } = req.params;
         const capabilitiesSchema = Joi.object({
             channels: Joi.number().integer().min(1).required(),
-            label: Joi.string().allow('').optional()
+            label: Joi.string().allow('').optional(),
+            type: Joi.string().valid('input', 'output').optional()
         });
         const { error, value } = capabilitiesSchema.validate(req.body);
         if (error) {
             return res.status(400).json({ success: false, error: error.details[0].message });
         }
-        const { channels, label } = value;
+        const { channels, label, type } = value;
+        const direction = (type === 'output') ? 'output' : 'input';
         const clientKey = req.ip || (req.connection && req.connection.remoteAddress) || 'global';
         if (channels > 0) {
-            audioManager.setDeviceChannels(deviceId, channels, label, clientKey);
+            audioManager.setDeviceChannels(deviceId, channels, label, clientKey, direction);
         }
         res.json({ success: true });
     } catch (err) {

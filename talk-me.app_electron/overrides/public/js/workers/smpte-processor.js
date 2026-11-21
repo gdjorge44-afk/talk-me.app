@@ -9,7 +9,7 @@ class SMPTEProcessor extends AudioWorkletProcessor {
     constructor() {
         super();
         this.buffer = new Float32Array(128);
-        this.sampleRate = 44100;
+        this.sampleRate = globalThis.sampleRate || 48000;
         
         // Estado del decodificador
         this.lastState = false;
@@ -20,6 +20,8 @@ class SMPTEProcessor extends AudioWorkletProcessor {
         // Parámetros adaptativos
         this.samplesPerBit = 0;
         this.peak = 0;
+        this.smoothedPeak = 0;
+        this._telemetryBlocks = 0;
         
         // Frame actual en construcción
         this.frameBits = new Uint8Array(80);
@@ -31,21 +33,25 @@ class SMPTEProcessor extends AudioWorkletProcessor {
         if (!input || !input[0]) return true;
 
         const samples = input[0];
-        this.sampleRate = globalThis.sampleRate || 44100;
+        this.sampleRate = globalThis.sampleRate || 48000;
 
-        const NOISE_THRESHOLD = 0.1; // [v60.Elite] Umbral de histeresis para ignorar hum/ruido
+        // [v60.Murphy-CoreAudio] Histéresis adaptativa: en macOS CoreAudio LTC de línea suele entrar
+        // a -20/-24 dBFS (0.06–0.10), lo que quedaba debajo de NOISE_THRESHOLD=0.1 fijo.
+        const MIN_NOISE_FLOOR = 0.015;
 
         for (let i = 0; i < samples.length; i++) {
             const sample = samples[i];
             const absSample = Math.abs(sample);
             if (absSample > this.peak) this.peak = absSample;
+            this.smoothedPeak = Math.max(absSample, this.smoothedPeak * 0.9995);
 
-            // [v60.Elite] TRIGGER DE SCHMIDT (Histeresis)
-            // Solo cambiamos de estado si la señal cruza con fuerza los umbrales
+            const threshold = Math.max(MIN_NOISE_FLOOR, Math.min(0.12, this.smoothedPeak * 0.25));
+
+            // [v60.Elite] TRIGGER DE SCHMIDT (Histeresis adaptativa)
             let currentState = this.lastState;
-            if (sample > NOISE_THRESHOLD) {
+            if (sample > threshold) {
                 currentState = true;
-            } else if (sample < -NOISE_THRESHOLD) {
+            } else if (sample < -threshold) {
                 currentState = false;
             }
 
@@ -58,11 +64,12 @@ class SMPTEProcessor extends AudioWorkletProcessor {
             }
         }
 
-        // Auto-reset del peak para telemetría
-        if (Math.random() < 0.01) {
+        // Telemetría determinista (~cada 30 bloques ≈ 80ms @ 48kHz)
+        this._telemetryBlocks++;
+        if (this._telemetryBlocks >= 30) {
+            this._telemetryBlocks = 0;
             this.port.postMessage({ type: 'telemetry', peak: this.peak });
-            // Si el pico es demasiado bajo, reseteamos el buffer de bits para evitar fantasmas
-            if (this.peak < NOISE_THRESHOLD) {
+            if (this.peak < MIN_NOISE_FLOOR) {
                 this.bitBuffer = [];
                 this.isWaitingForSecondHalf = false;
             }
@@ -166,11 +173,11 @@ class SMPTEProcessor extends AudioWorkletProcessor {
             detectedFps = isDropFrame ? '30DF' : (f >= 25 ? 30 : 25);
         }
 
-        // Clasificación de nivel de señal (Peak)
+        // Clasificación de nivel de señal (Peak) compatible con línea CoreAudio (-20/-18 dBFS)
         let level = 'optimal';
-        if (this.peak > 0.90) {
+        if (this.peak > 0.92) {
             level = 'clip';
-        } else if (this.peak < 0.22) {
+        } else if (this.peak < 0.08) {
             level = 'low';
         } else {
             level = 'optimal';

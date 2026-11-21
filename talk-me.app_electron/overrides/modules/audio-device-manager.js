@@ -128,72 +128,101 @@ class AudioDeviceManager {
 
     /**
      * Permite al frontend reportar la capacidad real detectada tras un probe físico,
-     * aislando por clientKey para que el 'default' de Windows no contamine clientes Mac/Linux.
+     * aislando por clientKey y direction ('input' | 'output') para evitar colisiones
+     * entre dispositivos con el mismo nombre en macOS CoreAudio y entre máquinas en LAN.
      */
-    setDeviceChannels(deviceId, channels, label = '', clientKey = 'global') {
+    setDeviceChannels(deviceId, channels, label = '', clientKey = 'global', direction = 'input') {
         if (!deviceId) return;
         const count = parseInt(channels, 10);
         if (!count || count <= 0) return;
 
         const safeClient = clientKey || 'global';
+        const dir = (direction === 'output') ? 'output' : 'input';
         const isGenericId = (deviceId === 'default' || deviceId === 'communications');
 
-        this.channelOverrides.set(`${safeClient}:${deviceId}`, count);
+        this.channelOverrides.set(`${safeClient}:${dir}:${deviceId}`, count);
         if (label) {
-            this.channelOverrides.set(`${safeClient}:${label}`, count);
+            this.channelOverrides.set(`${safeClient}:${dir}:${label}`, count);
         }
 
         if (!isGenericId) {
-            this.channelOverrides.set(deviceId, count);
+            this.channelOverrides.set(`${dir}:${deviceId}`, count);
             if (label && !/^(default|predeterminado|standard|comunicaciones|communications)/i.test(label)) {
-                this.channelOverrides.set(label, count); // Cross-browser sharing para GUID físico específico
+                this.channelOverrides.set(`${dir}:${label}`, count); // Cross-browser sharing aislado por sentido IN/OUT
             }
         }
 
-        console.log(`📡 [AUDIO-HW] Capacidad actualizada [${safeClient}]: ${label || deviceId} -> ${count} canales`);
+        console.log(`📡 [AUDIO-HW] Capacidad actualizada [${safeClient}:${dir}]: ${label || deviceId} -> ${count} canales`);
         this._saveChannelOverrides();
     }
 
     /**
-     * Get specifically the channel list for a device scoped by clientKey
+     * Get specifically the channel list for a device scoped by clientKey and direction
      * @param {string} deviceId 
      * @param {string} deviceLabel - Optional label from frontend to help identification
      * @param {string} clientKey - Client IP/session identifier to isolate overrides across machines
+     * @param {string} direction - 'input' | 'output'
      */
-    async getDeviceChannels(deviceId, deviceLabel = '', clientKey = 'global') {
+    async getDeviceChannels(deviceId, deviceLabel = '', clientKey = 'global', direction = 'input') {
         const safeClient = clientKey || 'global';
+        const dir = (direction === 'output') ? 'output' : 'input';
         const isGenericId = (deviceId === 'default' || deviceId === 'communications');
 
-        // 0. Prioridad absoluta: Sobrescritura dinámica aislada por cliente (reportada tras probe físico)
-        if (deviceId && this.channelOverrides.has(`${safeClient}:${deviceId}`)) {
-            const count = this.channelOverrides.get(`${safeClient}:${deviceId}`);
-            console.log(`📡 [AUDIO-HW] Usando override [${safeClient}] para ID ${deviceId}: ${count} canales`);
+        // 0. Prioridad absoluta: Sobrescritura dinámica aislada por cliente y sentido (input/output)
+        if (deviceId && this.channelOverrides.has(`${safeClient}:${dir}:${deviceId}`)) {
+            const count = this.channelOverrides.get(`${safeClient}:${dir}:${deviceId}`);
+            console.log(`📡 [AUDIO-HW] Usando override [${safeClient}:${dir}] para ID ${deviceId}: ${count} canales`);
             return this._buildChannelList(count);
         }
-        if (deviceLabel && this.channelOverrides.has(`${safeClient}:${deviceLabel}`)) {
-            const count = this.channelOverrides.get(`${safeClient}:${deviceLabel}`);
-            console.log(`📡 [AUDIO-HW] Usando override [${safeClient}] para label '${deviceLabel}': ${count} canales`);
+        if (deviceLabel && this.channelOverrides.has(`${safeClient}:${dir}:${deviceLabel}`)) {
+            const count = this.channelOverrides.get(`${safeClient}:${dir}:${deviceLabel}`);
+            console.log(`📡 [AUDIO-HW] Usando override [${safeClient}:${dir}] para label '${deviceLabel}': ${count} canales`);
             return this._buildChannelList(count);
+        }
+
+        // Retrocompatibilidad segura: solo para 'input' leer claves legadas sin prefijo de dirección (nunca contaminar 'output')
+        if (dir === 'input') {
+            if (deviceId && this.channelOverrides.has(`${safeClient}:${deviceId}`)) {
+                const count = this.channelOverrides.get(`${safeClient}:${deviceId}`);
+                console.log(`📡 [AUDIO-HW] Usando override legado [${safeClient}:input] para ID ${deviceId}: ${count} canales`);
+                return this._buildChannelList(count);
+            }
+            if (deviceLabel && this.channelOverrides.has(`${safeClient}:${deviceLabel}`)) {
+                const count = this.channelOverrides.get(`${safeClient}:${deviceLabel}`);
+                console.log(`📡 [AUDIO-HW] Usando override legado [${safeClient}:input] para label '${deviceLabel}': ${count} canales`);
+                return this._buildChannelList(count);
+            }
         }
 
         // Fallback global sólo para dispositivos no genéricos (nunca propagar 'default'/'communications' entre clientes)
         if (!isGenericId) {
-            if (this.channelOverrides.has(deviceId)) {
-                const count = this.channelOverrides.get(deviceId);
-                console.log(`📡 [AUDIO-HW] Usando override global para ID ${deviceId}: ${count} canales`);
+            if (this.channelOverrides.has(`${dir}:${deviceId}`)) {
+                const count = this.channelOverrides.get(`${dir}:${deviceId}`);
+                console.log(`📡 [AUDIO-HW] Usando override global [${dir}] para ID ${deviceId}: ${count} canales`);
                 return this._buildChannelList(count);
             }
-            if (deviceLabel && this.channelOverrides.has(deviceLabel)) {
-                const count = this.channelOverrides.get(deviceLabel);
-                console.log(`📡 [AUDIO-HW] Usando override global para label '${deviceLabel}': ${count} canales`);
+            if (deviceLabel && this.channelOverrides.has(`${dir}:${deviceLabel}`)) {
+                const count = this.channelOverrides.get(`${dir}:${deviceLabel}`);
+                console.log(`📡 [AUDIO-HW] Usando override global [${dir}] para label '${deviceLabel}': ${count} canales`);
                 return this._buildChannelList(count);
+            }
+            if (dir === 'input') {
+                if (this.channelOverrides.has(deviceId)) {
+                    const count = this.channelOverrides.get(deviceId);
+                    return this._buildChannelList(count);
+                }
+                if (deviceLabel && this.channelOverrides.has(deviceLabel)) {
+                    const count = this.channelOverrides.get(deviceLabel);
+                    return this._buildChannelList(count);
+                }
             }
         }
 
         const all = await this.getDevices();
+        const dirDevices = (dir === 'output') ? all.output : all.input;
         
-        // 1. Intentar coincidencia exacta por ID de backend nativo (ej. "asio:..." o "soundgrid:...")
-        let dev = [...all.input, ...all.output].find(d => d.id === deviceId);
+        // 1. Intentar coincidencia exacta por ID de backend nativo según sentido (ej. "asio:..." o "soundgrid:...")
+        let dev = dirDevices.find(d => d.id === deviceId);
         
         // 2. Si no coincide el ID (caso común de ID dinámico de Chrome), buscar coincidencia por etiqueta 
         // con hardware real activo en el backend
@@ -209,7 +238,7 @@ class AudioDeviceManager {
                 }
             }
             
-            // B. Buscar en dispositivos nativos ASIO activos
+            // B. Buscar en dispositivos nativos ASIO activos respetando canales de entrada vs salida
             if (!dev && /asio/i.test(deviceLabel) && this.asioSupported && this.asioInstance) {
                 try {
                     const asioDevices = this.asioInstance.getDevices();
@@ -218,8 +247,9 @@ class AudioDeviceManager {
                         d.name.toLowerCase().includes(deviceLabel.toLowerCase())
                     );
                     if (matchedAsio) {
-                        dev = { channels: matchedAsio.inputChannels || 8 };
-                        console.log(`🎯 [AUDIO-HW] Driver ASIO nativo activo emparejado: ${matchedAsio.name} -> ${dev.channels} canales`);
+                        const asioCh = (dir === 'output') ? (matchedAsio.outputChannels || 8) : (matchedAsio.inputChannels || 8);
+                        dev = { channels: asioCh };
+                        console.log(`🎯 [AUDIO-HW] Driver ASIO nativo activo emparejado [${dir}]: ${matchedAsio.name} -> ${dev.channels} canales`);
                     }
                 } catch (e) {
                     console.warn('Error emparejando driver ASIO:', e);
@@ -230,7 +260,7 @@ class AudioDeviceManager {
         // Si es un dispositivo genérico del navegador (Micrófono Realtek de portátil, etc) y no encaja en hardware nativo,
         // devolvemos [] para forzar al frontend a realizar el probe físico real con getUserMedia (y el nuevo chequeo de Web Audio).
         if (!dev) {
-            console.log(`📡 [AUDIO-HW] Dispositivo WDM genérico '${deviceLabel || deviceId}'. Retornando [] para forzar probe físico.`);
+            console.log(`📡 [AUDIO-HW] Dispositivo genérico [${dir}] '${deviceLabel || deviceId}'. Retornando [] para probe físico local.`);
             return [];
         }
 

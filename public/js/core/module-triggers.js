@@ -1513,17 +1513,16 @@ class TriggersModule {
     }
 
     /**
-     * [v60.Elite] Normaliza un par { start, end } corrigiendo '00:00:00:00' en fin o inversión start > end.
+     * [v60.Elite] Normaliza un par { start, end } corrigiendo '00:00:00:00' únicamente en fin o inversión start > end.
+     * Respeta '00:00:00:00' como inicio legítimo de show cuando TC Fin es mayor.
      */
     _normalizeSingleSmpteRange(rawStart, rawEnd) {
         let start = this._sanitizeTimecode(rawStart) || '00:00:00:00';
         let end = this._sanitizeTimecode(rawEnd) || '00:00:00:00';
 
-        // Blindaje Murphy #2: Si TC Fin se dejó en 00:00:00:00 pero TC Inicio tiene valor, igualamos Fin = Inicio
+        // Blindaje Murphy #2: Solo si TC Fin quedó en 00:00:00:00 y TC Inicio tiene valor, igualamos Fin = Inicio
         if (end === '00:00:00:00' && start !== '00:00:00:00') {
             end = start;
-        } else if (start === '00:00:00:00' && end !== '00:00:00:00') {
-            start = end;
         }
 
         const startSec = this._tcToSecondsLocal(start);
@@ -1699,9 +1698,9 @@ class TriggersModule {
                     this.smpteCapture.currentDeviceId !== targetDevId ||
                     this.smpteCapture.currentChannelIndex !== (savedChan - 1);
 
-                if (needsRestart) {
+                if (needsRestart && targetDevId) {
                     console.log(`⏱️ [SMPTE] Match Élite: Sincronizando hardware (${savedDevLabel || 'ID: ' + targetDevId})...`);
-                    this.smpteCapture.start(targetDevId, savedChan - 1);
+                    this.smpteCapture.start(targetDevId, savedChan - 1, savedDevLabel || '');
                 }
             }
         }
@@ -1778,9 +1777,16 @@ class TriggersModule {
                 const devSel = document.getElementById('hwSmpteAudioDevIn');
                 if (!devSel) return;
 
-                const preferredDevId = audioInputs.some(d => d.deviceId === cfg.audioDeviceId)
-                    ? cfg.audioDeviceId
-                    : (localStorage.getItem('talkme_smpte_device') || audioInputs[0]?.deviceId || '');
+                const savedDevId = localStorage.getItem('talkme_smpte_device');
+                const savedDevLabel = localStorage.getItem('talkme_smpte_label');
+                const matchByCfg = cfg.audioDeviceId && audioInputs.find(d => d.deviceId === cfg.audioDeviceId);
+                const matchById = savedDevId && audioInputs.find(d => d.deviceId === savedDevId);
+                const matchByLabel = savedDevLabel && audioInputs.find(d => d.label === savedDevLabel);
+                const preferredDevId = (matchByCfg?.deviceId)
+                    || (matchByLabel?.deviceId)
+                    || (matchById?.deviceId)
+                    || audioInputs[0]?.deviceId
+                    || '';
 
                 devSel.innerHTML = audioInputs.map(input =>
                     `<option value="${input.deviceId}" ${preferredDevId === input.deviceId ? 'selected' : ''}>${input.label || 'Micrófono'}</option>`
@@ -1948,22 +1954,25 @@ class TriggersModule {
             const chanSel = document.getElementById('hwSmpteAudioChanIn');
 
             const updateChannels = async () => {
-                const devId = devSel?.value || 'default';
+                const devId = devSel?.value || '';
+                if (!devId) return;
                 const label = devSel?.selectedOptions[0]?.text || '';
+                const preferredChan = parseInt(cfg.audioChannel, 10) || parseInt(localStorage.getItem('talkme_smpte_channel'), 10) || 1;
 
                 if (window.detectChannelsForDevice) {
                     const channels = await window.detectChannelsForDevice(devId, label);
                     if (chanSel) {
                         const channelLabel = localesAlerts.channel || window.localesData?.alerts?.channel || 'Canal';
-                        chanSel.innerHTML = channels.map(ch => `<option value="${ch.index + 1}" ${cfg.audioChannel === (ch.index + 1) ? 'selected' : ''}>${channelLabel} ${ch.index + 1}</option>`).join('');
+                        chanSel.innerHTML = channels.map(ch => `<option value="${ch.index + 1}" ${preferredChan === (ch.index + 1) ? 'selected' : ''}>${channelLabel} ${ch.index + 1}</option>`).join('');
                     }
                 }
                 restartSmpte();
             };
 
             const restartSmpte = () => {
-                const devId = devSel?.value || 'default';
-                const chan = (parseInt(chanSel?.value) || 1);
+                const devId = devSel?.value || '';
+                if (!devId) return;
+                const chan = (parseInt(chanSel?.value, 10) || 1);
                 const devLabel = devSel?.selectedOptions[0]?.text || '';
 
                 // [v60.Elite] Persistencia Robusta: Guardamos el nombre para recuperarlo si el ID cambia
@@ -1972,7 +1981,13 @@ class TriggersModule {
                 localStorage.setItem('talkme_smpte_label', devLabel);
 
                 if (this.smpteCapture) {
-                    this.smpteCapture.start(devId, chan - 1);
+                    const alreadyMatched = this.smpteCapture.isActive &&
+                        this.smpteCapture.currentDeviceId === devId &&
+                        this.smpteCapture.currentChannelIndex === (chan - 1) &&
+                        !(window.AudioStateManager && window.AudioStateManager.get('smpteChannelError'));
+                    if (!alreadyMatched) {
+                        this.smpteCapture.start(devId, chan - 1, devLabel);
+                    }
                 }
 
                 // Actualizar inmediatamente la lista de triggers para reflejar el nuevo hardware
@@ -1981,9 +1996,6 @@ class TriggersModule {
 
             if (devSel) devSel.addEventListener('change', updateChannels);
             if (chanSel) chanSel.addEventListener('change', restartSmpte);
-
-            // Carga inicial de canales
-            updateChannels();
         }
     }
 
@@ -2020,7 +2032,10 @@ class TriggersModule {
         const rawStart = inpStart.value;
         const rawEnd = inpEnd.value;
 
-        if (!this._sanitizeTimecode(rawStart) && !this._sanitizeTimecode(rawEnd)) {
+        const validStart = this._sanitizeTimecode(rawStart);
+        const rawEndTrim = (rawEnd || '').trim();
+        const validEnd = rawEndTrim === '' ? null : this._sanitizeTimecode(rawEnd);
+        if (!validStart || (rawEndTrim !== '' && !validEnd)) {
             showCatFeedback(localesV60.invalid_tc_format || 'Formato de Timecode inválido (use HH:MM:SS:FF)', 'error');
             return;
         }
