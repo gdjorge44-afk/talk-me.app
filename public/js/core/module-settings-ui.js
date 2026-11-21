@@ -719,6 +719,19 @@ export class SettingsUI {
         window.updateTranslationControlsAvailability = updateTranslationControlsAvailability;
         this.updateTranslationControlsAvailability = updateTranslationControlsAvailability;
 
+        const applyShowOriginalState = (show, persistAndEmit = true) => {
+            const boolShow = Boolean(show);
+            if (showOriginal) {
+                showOriginal.checked = boolShow;
+                this.syncBadgeWithCheckbox('btnToggleShowOriginal', 'showOriginalToggle');
+            }
+            document.body.classList.toggle('hide-babel-original', !boolShow);
+            if (persistAndEmit) {
+                localStorage.setItem('talkme_translate_show_orig', String(boolShow));
+                if (window.safeEmit) window.safeEmit('update-ai-settings', { showOriginal: boolShow });
+            }
+        };
+
         const updateShowOriginalState = () => {
             if (showOriginalContainer && translateEnable) {
                 if (translateEnable.checked) {
@@ -728,8 +741,7 @@ export class SettingsUI {
                     showOriginalContainer.style.opacity = '0.4';
                     showOriginalContainer.style.pointerEvents = 'none';
                     if (showOriginal && showOriginal.checked) {
-                        showOriginal.checked = false;
-                        showOriginal.dispatchEvent(new Event('change', { bubbles: true }));
+                        applyShowOriginalState(false, true);
                     }
                 }
             }
@@ -737,16 +749,48 @@ export class SettingsUI {
 
         if (translateEnable) {
             const savedTranslateState = localStorage.getItem('talkme_translate_enabled') === 'true';
-            translateEnable.checked = savedTranslateState; 
-            
-            this.bindTriggerStyleBadge('btnToggleTranslateEnable', 'translateEnableToggle', (checked) => {
-                if (checked) {
-                    if (showOriginal && !showOriginal.checked) {
-                        showOriginal.checked = true;
-                        showOriginal.dispatchEvent(new Event('change', { bubbles: true }));
+            translateEnable.checked = savedTranslateState;
+
+            const buildAiSettingsPayload = (checkedOverride = null) => {
+                const allowedLangs = window.installedLangs || ['es', 'en', 'eu'];
+                let savedLangs = allowedLangs;
+                try {
+                    const raw = localStorage.getItem('talkme_translate_langs');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        savedLangs = parsed.filter(l => allowedLangs.includes(l));
                     }
+                } catch (e) {}
+
+                const isTranslateActive = checkedOverride !== null ? Boolean(checkedOverride) : Boolean(translateEnable.checked);
+                const cnState = convertNumbers ? convertNumbers.checked : (localStorage.getItem('talkme_convert_numbers') === 'true');
+                window.convertNumbersEnabled = Boolean(cnState);
+
+                return {
+                    autoTranslate: isTranslateActive,
+                    showOriginal: showOriginal ? showOriginal.checked : (localStorage.getItem('talkme_translate_show_orig') !== 'false'),
+                    convertNumbers: Boolean(cnState),
+                    enabledLangs: savedLangs,
+                    protectedWords: (document.getElementById('inputTradExclude')?.value || '').split(',').map(s => s.trim()).filter(s => s.length > 0)
+                };
+            };
+
+            const syncInitialState = () => {
+                const aiSettings = buildAiSettingsPayload();
+                if (window.safeEmit) {
+                    window.safeEmit('update-ai-settings', aiSettings);
+                    const savedMsgMode = localStorage.getItem('talkme_msg_mode') || 'both';
+                    window.safeEmit('set-transcription-mode', { transcriptionOnly: (savedMsgMode === 'text') });
                 }
-                localStorage.setItem('talkme_translate_enabled', checked);
+            };
+
+            window.syncUserSettingsWithServer = syncInitialState;
+
+            this.bindTriggerStyleBadge('btnToggleTranslateEnable', 'translateEnableToggle', (checked) => {
+                if (checked && showOriginal && !showOriginal.checked) {
+                    applyShowOriginalState(true, true);
+                }
+                localStorage.setItem('talkme_translate_enabled', String(Boolean(checked)));
                 updateSuboptionsState();
                 updateShowOriginalState();
             });
@@ -755,28 +799,6 @@ export class SettingsUI {
             updateShowOriginalState();
             updateTranslationControlsAvailability(window.isTranslationAvailable !== false);
 
-            // Sincronizar estado inicial y re-conexiones con el servidor
-            const syncInitialState = () => {
-                const allowedLangs = window.installedLangs || ['es', 'en', 'eu'];
-                let savedLangs = allowedLangs;
-                try {
-                    const raw = localStorage.getItem('talkme_translate_langs');
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        savedLangs = parsed.filter(l => allowedLangs.includes(l));
-                    }
-                } catch(e) {}
-
-                const aiSettings = {
-                    autoTranslate: translateEnable.checked,
-                    showOriginal: showOriginal ? showOriginal.checked : false,
-                    convertNumbers: convertNumbers ? convertNumbers.checked : (localStorage.getItem('talkme_convert_numbers') === 'true'),
-                    enabledLangs: savedLangs,
-                    protectedWords: (document.getElementById('inputTradExclude')?.value || '').split(',').map(s => s.trim()).filter(s => s.length > 0)
-                };
-                if (window.safeEmit) window.safeEmit('update-ai-settings', aiSettings);
-            };
-            
             setTimeout(() => {
                 syncInitialState();
                 if (window.socket && typeof window.socket.on === 'function') {
@@ -785,36 +807,17 @@ export class SettingsUI {
             }, 1000);
 
             translateEnable.addEventListener('change', (e) => {
-                const checked = e.target.checked;
-                if (checked) {
-                    // Si se activa la traducción, también activamos el Mensaje Original
-                    if (showOriginal && !showOriginal.checked) {
-                        showOriginal.checked = true;
-                        showOriginal.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
+                const checked = Boolean(e.target.checked);
+                if (checked && showOriginal && !showOriginal.checked) {
+                    applyShowOriginalState(true, true);
                 }
 
-                const allowedLangs = window.installedLangs || ['es', 'en', 'eu'];
-                let savedLangs = allowedLangs;
-                try {
-                    const raw = localStorage.getItem('talkme_translate_langs');
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        savedLangs = parsed.filter(l => allowedLangs.includes(l));
-                    }
-                } catch(e) {}
-
-                const aiSettings = {
-                    autoTranslate: checked,
-                    showOriginal: showOriginal ? showOriginal.checked : false,
-                    convertNumbers: convertNumbers ? convertNumbers.checked : (localStorage.getItem('talkme_convert_numbers') === 'true'),
-                    enabledLangs: savedLangs,
-                    protectedWords: (document.getElementById('inputTradExclude')?.value || '').split(',').map(s => s.trim()).filter(s => s.length > 0)
-                };
+                const aiSettings = buildAiSettingsPayload(checked);
                 if (typeof window.safeEmit === 'function') {
                     window.safeEmit('update-ai-settings', aiSettings);
                 }
-                localStorage.setItem('talkme_translate_enabled', checked);
+                localStorage.setItem('talkme_translate_enabled', String(checked));
+                this.syncBadgeWithCheckbox('btnToggleTranslateEnable', 'translateEnableToggle');
                 updateSuboptionsState();
                 updateShowOriginalState();
             });
@@ -971,6 +974,16 @@ export class SettingsUI {
         }
     }
 
+    syncBadgeWithCheckbox(badgeId, checkboxId) {
+        const badge = document.getElementById(badgeId);
+        const cb = document.getElementById(checkboxId);
+        if (!badge || !cb) return;
+        const isChecked = !!cb.checked;
+        badge.classList.toggle('tgl-on', isChecked);
+        badge.classList.toggle('tgl-off', !isChecked);
+        badge.innerText = isChecked ? 'ON' : 'OFF';
+    }
+
     bindTriggerStyleBadge(badgeId, checkboxId, onChangeCallback) {
         const badge = document.getElementById(badgeId);
         const cb = document.getElementById(checkboxId);
@@ -1031,7 +1044,7 @@ export class SettingsUI {
                                 } catch (err) {
                                     console.warn("🔦 [ALERTS] Permiso de cámara denegado:", err);
                                     el.checked = false;
-                                    this.bindTriggerStyleBadge(t.badgeId, t.id);
+                                    this.syncBadgeWithCheckbox(t.badgeId, t.id);
                                     this.audio.setState({ [t.state]: false });
                                     localStorage.setItem(t.storage, 'false');
                                     
@@ -1045,7 +1058,7 @@ export class SettingsUI {
                             } else {
                                 console.warn("🔦 [ALERTS] navigator.mediaDevices o getUserMedia no disponibles.");
                                 el.checked = false;
-                                this.bindTriggerStyleBadge(t.badgeId, t.id);
+                                this.syncBadgeWithCheckbox(t.badgeId, t.id);
                                 this.audio.setState({ [t.state]: false });
                                 localStorage.setItem(t.storage, 'false');
                                 return;
@@ -1339,6 +1352,9 @@ export class SettingsUI {
             if (flashlightToggleAlt) {
                 flashlightToggleAlt.disabled = true;
                 flashlightToggleAlt.checked = false;
+                localStorage.setItem('talkme_flashlight_alerts', 'false');
+                if (this.audio) this.audio.setState({ isFlashlightEnabled: false });
+                this.syncBadgeWithCheckbox('btnToggleFlashlightAlerts', 'flashlightToggleAlt');
                 flashlightToggleAlt.dispatchEvent(new Event('change', { bubbles: true }));
                 const parent = flashlightToggleAlt.closest('.compact-toggle');
                 if (parent) parent.classList.add('disabled-capability');
@@ -1470,7 +1486,9 @@ export class SettingsUI {
         const savedMsgMode = localStorage.getItem('talkme_msg_mode') || 'both';
         const msgSelect = document.getElementById('messagesModeSelectAlt');
         if (msgSelect) msgSelect.value = savedMsgMode;
-        this.audio.setState({ transcriptionOnly: (savedMsgMode === 'text') });
+        const isTranscriptionOnly = (savedMsgMode === 'text');
+        this.audio.setState({ transcriptionOnly: isTranscriptionOnly });
+        if (window.safeEmit) window.safeEmit('set-transcription-mode', { transcriptionOnly: isTranscriptionOnly });
 
         // Autoplay recepción
         const savedRecMode = localStorage.getItem('talkme_reception_mode') || 'auto';
@@ -1494,7 +1512,7 @@ export class SettingsUI {
         // [Hermes TTS] Restaurar preferencias del usuario
         if (window.hermesTTS) {
             const toggle = document.getElementById('hermesToggle');
-            if (toggle) toggle.checked = window.hermesTTS.readTextMessages;
+            if (toggle) toggle.checked = Boolean(window.hermesTTS.masterEnabled);
 
             const modeSelect = document.getElementById('hermesModeSelect');
             if (modeSelect) {
@@ -1518,6 +1536,52 @@ export class SettingsUI {
 
             this.populateHermesVoices();
             this.syncHermesUIState();
+        }
+
+        // [v60.STATE-SYNC] Sincronizar estado visual ON/OFF de todos los toggles y preferencias con localStorage y servidor
+        const cnToggle = document.getElementById('convertNumbersToggle');
+        if (cnToggle) {
+            const cnSaved = localStorage.getItem('talkme_convert_numbers') === 'true';
+            cnToggle.checked = cnSaved;
+            window.convertNumbersEnabled = cnSaved;
+            this.syncBadgeWithCheckbox('btnToggleConvertNumbers', 'convertNumbersToggle');
+        }
+        const teToggle = document.getElementById('translateEnableToggle');
+        const teEnabled = localStorage.getItem('talkme_translate_enabled') === 'true';
+        if (teToggle) {
+            teToggle.checked = teEnabled;
+            this.syncBadgeWithCheckbox('btnToggleTranslateEnable', 'translateEnableToggle');
+            const suboptions = document.getElementById('translationSuboptions');
+            if (suboptions) suboptions.classList.toggle('disabled', !teEnabled);
+        }
+        const soToggle = document.getElementById('showOriginalToggle');
+        if (soToggle) {
+            const soSaved = teEnabled && (localStorage.getItem('talkme_translate_show_orig') !== 'false');
+            soToggle.checked = soSaved;
+            document.body.classList.toggle('hide-babel-original', !soSaved);
+            this.syncBadgeWithCheckbox('btnToggleShowOriginal', 'showOriginalToggle');
+            const soContainer = document.getElementById('showOriginalContainer');
+            if (soContainer) {
+                soContainer.style.opacity = teEnabled ? '1' : '0.4';
+                soContainer.style.pointerEvents = teEnabled ? 'auto' : 'none';
+            }
+        }
+        [
+            { id: 'screenAlertsToggle', badgeId: 'btnToggleScreenAlerts', storage: 'talkme_screen_alerts', state: 'isScreenAlertEnabled', def: true },
+            { id: 'flashlightToggleAlt', badgeId: 'btnToggleFlashlightAlerts', storage: 'talkme_flashlight_alerts', state: 'isFlashlightEnabled', def: false },
+            { id: 'vibrationToggleAlt', badgeId: 'btnToggleVibrationAlerts', storage: 'talkme_vibration_alerts', state: 'isVibrationEnabled', def: true }
+        ].forEach(t => {
+            const el = document.getElementById(t.id);
+            if (el) {
+                const raw = localStorage.getItem(t.storage);
+                const val = el.disabled ? false : (raw !== null ? raw === 'true' : t.def);
+                el.checked = val;
+                this.audio.setState({ [t.state]: val });
+                this.syncBadgeWithCheckbox(t.badgeId, t.id);
+            }
+        });
+        if (typeof window.syncUserSettingsWithServer === 'function') {
+            window.syncUserSettingsWithServer();
         }
     }
 

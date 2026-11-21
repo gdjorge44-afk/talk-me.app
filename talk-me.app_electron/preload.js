@@ -247,9 +247,11 @@ window.addEventListener('DOMContentLoaded', () => {
             top: -29px; /* Ocultar barra dejando 1px para el trigger de hover */
             background-color: #0b0914 !important; /* Fondo oscuro sólido al desplegarse */
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            -webkit-app-region: no-drag !important; /* Permite disparar hover y clics en macOS sin bloqueo drag */
         }
-        .electron-fullscreen #electron-title-bar:hover {
-            top: 0px;
+        .electron-fullscreen #electron-title-bar:hover,
+        .electron-fullscreen #electron-title-bar.titlebar-reveal {
+            top: 0px !important;
         }
         
         /* Restaurar posiciones originales en pantalla completa */
@@ -286,6 +288,19 @@ window.addEventListener('DOMContentLoaded', () => {
     titleBar.querySelector('.btn-min').addEventListener('click', () => ipcRenderer.send('window-minimize'));
     titleBar.querySelector('.btn-max').addEventListener('click', () => ipcRenderer.send('window-maximize-cycle'));
     titleBar.querySelector('.btn-close').addEventListener('click', () => ipcRenderer.send('window-close'));
+
+    // [v60.MAC-FULLSCREEN] Mostrar barra superior al subir el ratón en pantalla completa (Windows + macOS + Linux)
+    document.addEventListener('mousemove', (e) => {
+        if (!document.body.classList.contains('electron-fullscreen')) {
+            titleBar.classList.remove('titlebar-reveal');
+            return;
+        }
+        if (e.clientY <= 14) {
+            titleBar.classList.add('titlebar-reveal');
+        } else if (e.clientY > 42) {
+            titleBar.classList.remove('titlebar-reveal');
+        }
+    }, { passive: true });
 
     // Colocar la IP en su contenedor del DOM inicial
     setupIpDomParent(document.body.classList.contains('electron-fullscreen'));

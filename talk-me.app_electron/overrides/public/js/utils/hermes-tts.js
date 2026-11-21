@@ -27,6 +27,11 @@ export class HermesTTS {
         localStorage.setItem(`talkme_hermes_master_enabled${userSuffix}`, boolVal ? 'true' : 'false');
         localStorage.setItem(`talkme_hermes_read_text${userSuffix}`, boolVal ? 'true' : 'false');
         localStorage.setItem(`talkme_hermes_enabled${userSuffix}`, boolVal ? 'true' : 'false');
+        if (userSuffix) {
+            localStorage.setItem('talkme_hermes_master_enabled', boolVal ? 'true' : 'false');
+            localStorage.setItem('talkme_hermes_read_text', boolVal ? 'true' : 'false');
+            localStorage.setItem('talkme_hermes_enabled', boolVal ? 'true' : 'false');
+        }
         if (!boolVal && this.synth) {
             try { this.synth.cancel(); } catch (_) { }
         }
@@ -132,6 +137,7 @@ export class HermesTTS {
     set genderFilter(val) {
         const userSuffix = window.currentUsername ? `_${window.currentUsername}` : '';
         localStorage.setItem(`talkme_hermes_gender${userSuffix}`, val);
+        if (userSuffix) localStorage.setItem('talkme_hermes_gender', val);
     }
 
     get rate() {
@@ -144,6 +150,7 @@ export class HermesTTS {
     set rate(val) {
         const userSuffix = window.currentUsername ? `_${window.currentUsername}` : '';
         localStorage.setItem(`talkme_hermes_rate${userSuffix}`, val.toString());
+        if (userSuffix) localStorage.setItem('talkme_hermes_rate', val.toString());
     }
 
     get readForeignAudio() {
@@ -158,6 +165,7 @@ export class HermesTTS {
     set readForeignAudio(val) {
         const userSuffix = window.currentUsername ? `_${window.currentUsername}` : '';
         localStorage.setItem(`talkme_hermes_read_foreign_audio${userSuffix}`, val ? 'true' : 'false');
+        if (userSuffix) localStorage.setItem('talkme_hermes_read_foreign_audio', val ? 'true' : 'false');
     }
 
     get filterForeignAudio() {
@@ -180,6 +188,7 @@ export class HermesTTS {
     set foreignAudioMode(val) {
         const userSuffix = window.currentUsername ? `_${window.currentUsername}` : '';
         localStorage.setItem(`talkme_hermes_foreign_audio_mode${userSuffix}`, val);
+        if (userSuffix) localStorage.setItem('talkme_hermes_foreign_audio_mode', val);
     }
 
     /**

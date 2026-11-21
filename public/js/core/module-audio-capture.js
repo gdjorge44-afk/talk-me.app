@@ -740,7 +740,9 @@ class AudioCapture {
             mimeType: mimeType || 'audio/wav',
             streamId: streamId,
             category: category || 'General',
-            subUserId: subUserId || null
+            subUserId: subUserId || null,
+            isVoice: true,
+            convertNumbers: localStorage.getItem('talkme_convert_numbers') === 'true'
         };
 
         window.safeEmit('send-message', payload);

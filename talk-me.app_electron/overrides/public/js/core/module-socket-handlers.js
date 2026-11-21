@@ -371,6 +371,9 @@ class SocketHandlers {
         if (typeof window.setCurrentUsername === 'function') {
             window.setCurrentUsername(data.username);
         }
+        if (window.SettingsUIInstance && typeof window.SettingsUIInstance.restoreUserPreferences === 'function') {
+            window.SettingsUIInstance.restoreUserPreferences();
+        }
 
         // Guardar PIN actual si se ingresó uno
         const pinInput = this.dom.get('controls', 'pinInput') || document.getElementById('pinInput');
@@ -420,6 +423,18 @@ class SocketHandlers {
 
         // 🛡️ [Anti-Murphy] Notificación en chat e inserción en ToastQueue si la traducción está deshabilitada
         window.isTranslationAvailable = Boolean(data && data.isTranslationAvailable);
+        // [v60.Mac] Si el usuario activó Traducción en Pre-Launch (http://) y entra por primera vez al Chat (https://),
+        // heredar la activación inicial una única vez sin pisar preferencias explícitas del chat.
+        if (window.isTranslationAvailable && data && data.globalSettings && data.globalSettings.translateEnabled === true) {
+            try {
+                if (localStorage.getItem('talkme_translate_enabled') === null) {
+                    localStorage.setItem('talkme_translate_enabled', 'true');
+                }
+            } catch (_) {}
+        }
+        if (window.SettingsUIInstance && typeof window.SettingsUIInstance.restoreUserPreferences === 'function') {
+            window.SettingsUIInstance.restoreUserPreferences();
+        }
         if (typeof window.updateTranslationControlsAvailability === 'function') {
             window.updateTranslationControlsAvailability(window.isTranslationAvailable);
         }

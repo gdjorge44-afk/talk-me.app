@@ -110,6 +110,84 @@ function resolvePrelaunchWritablePath(filename) {
 }
 
 const PRICING_CACHE_PATH = resolvePrelaunchWritablePath('cache_licenses_master.json');
+const REMOTE_MODELS_MANIFEST_URL = 'https://www.talk-me.app/models_manifest.json';
+
+let currentManifestMeta = {
+    source: 'embedded_fallback',
+    base_models_url: BASE_MODELS_URL,
+    updated_at: null
+};
+
+/**
+ * Aplica en caliente el manifiesto remoto del FTP sobre MODELS_CONFIG.
+ */
+function applyModelsManifest(manifest, sourceLabel = 'ftp_manifest') {
+    if (!manifest || typeof manifest !== 'object' || !manifest.models || typeof manifest.models !== 'object') {
+        return false;
+    }
+    const baseUrl = (typeof manifest.base_models_url === 'string' && manifest.base_models_url.trim())
+        ? manifest.base_models_url.trim().replace(/\/+$/, '')
+        : BASE_MODELS_URL;
+    const fallbackBaseUrl = (typeof manifest.fallback_base_url === 'string' && manifest.fallback_base_url.trim())
+        ? manifest.fallback_base_url.trim().replace(/\/+$/, '')
+        : null;
+
+    Object.entries(manifest.models).forEach(([key, entry]) => {
+        if (!entry || typeof entry !== 'object') return;
+        const filePart = entry.file || (entry.type === 'zip' && entry.folder ? `${path.basename(entry.folder)}.zip` : null);
+        const resolvedUrl = entry.url || (filePart ? `${baseUrl}/${filePart}` : null);
+        const resolvedFallback = entry.fallbackUrl || (fallbackBaseUrl && filePart ? `${fallbackBaseUrl}/${filePart}` : null);
+
+        if (MODELS_CONFIG[key]) {
+            if (resolvedUrl) MODELS_CONFIG[key].url = resolvedUrl;
+            if (resolvedFallback) MODELS_CONFIG[key].fallbackUrl = resolvedFallback;
+            if (entry.folder) MODELS_CONFIG[key].folder = entry.folder;
+            if (entry.file) MODELS_CONFIG[key].file = entry.file;
+            if (entry.type) MODELS_CONFIG[key].type = entry.type;
+            if (entry.size) MODELS_CONFIG[key].size = entry.size;
+        } else if (resolvedUrl) {
+            MODELS_CONFIG[key] = {
+                type: entry.type || 'zip',
+                folder: entry.folder,
+                file: entry.file,
+                url: resolvedUrl,
+                fallbackUrl: resolvedFallback,
+                size: entry.size || '40 MB'
+            };
+        }
+    });
+
+    currentManifestMeta = {
+        source: sourceLabel,
+        base_models_url: baseUrl,
+        updated_at: manifest.updated_at || new Date().toISOString()
+    };
+    return true;
+}
+
+/**
+ * [v60.REMOTE-MANIFEST] Lee en directo models_manifest.json desde el FTP cuando hay internet.
+ * Si está offline o el JSON remoto falla (Ley de Murphy), conserva el fallback embebido en MODELS_CONFIG.
+ */
+async function syncRemoteModelsManifest() {
+    try {
+        const res = await axios.get(`${REMOTE_MODELS_MANIFEST_URL}?_t=${Date.now()}`, {
+            timeout: 3500,
+            headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+        });
+        if (res.data && res.data.models && applyModelsManifest(res.data, 'ftp_manifest')) {
+            console.log(`🌐 [MODELS-MANIFEST] Sincronizado desde FTP: ${currentManifestMeta.base_models_url}`);
+            return { success: true, ...currentManifestMeta };
+        }
+    } catch (_) { }
+
+    return { success: true, ...currentManifestMeta };
+}
+
+app.get('/api/models-manifest', async (req, res) => {
+    await syncRemoteModelsManifest();
+    res.json({ success: true, manifest: currentManifestMeta, models: MODELS_CONFIG });
+});
 
 const DEFAULT_PRICING_PAYLOAD = {
     success: true,
@@ -409,33 +487,6 @@ app.post('/api/verify-checkout-session', async (req, res) => {
     }
 });
 
-const SPEECH_MODELS_REGISTRY = {
-    'es': { type: 'zip', folder: 'vosk-model-small-es-0.42', url: `${BASE_MODELS_URL}/vosk-model-small-es-0.42.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip' },
-    'en': { type: 'zip', folder: 'vosk-model-small-en-us-0.15', url: `${BASE_MODELS_URL}/vosk-model-small-en-us-0.15.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip' },
-    'eu': { type: 'bin', file: 'ggml-base-eu.bin', url: `${BASE_MODELS_URL}/ggml-base-eu.bin`, fallbackUrl: 'https://talk-me.app/models/v1/ggml-base-eu.bin' },
-    'de': { type: 'zip', folder: 'vosk-model-small-de-0.15', url: `${BASE_MODELS_URL}/vosk-model-small-de-0.15.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip' },
-    'fr': { type: 'zip', folder: 'vosk-model-small-fr-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-fr-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip' },
-    'it': { type: 'zip', folder: 'vosk-model-small-it-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-it-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip' },
-    'ja': { type: 'zip', folder: 'vosk-model-small-ja-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-ja-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip' },
-    'pt': { type: 'zip', folder: 'vosk-model-small-pt-0.3', url: `${BASE_MODELS_URL}/vosk-model-small-pt-0.3.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip' },
-    'ru': { type: 'zip', folder: 'vosk-model-small-ru-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-ru-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip' },
-    'zh': { type: 'zip', folder: 'vosk-model-small-cn-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-cn-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip' },
-    'tr': { type: 'zip', folder: 'vosk-model-small-tr-0.3', url: `${BASE_MODELS_URL}/vosk-model-small-tr-0.3.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip' },
-    'ca': { type: 'zip', folder: 'vosk-model-small-ca-0.4', url: `${BASE_MODELS_URL}/vosk-model-small-ca-0.4.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-ca-0.4.zip' },
-    'ar': { type: 'zip', folder: 'vosk-model-small-ar-0.3', url: `${BASE_MODELS_URL}/vosk-model-small-ar-0.3.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-ar-0.3.zip' },
-    'fa': { type: 'zip', folder: 'vosk-model-small-fa-0.4', url: `${BASE_MODELS_URL}/vosk-model-small-fa-0.4.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-fa-0.4.zip' },
-    'uk': { type: 'zip', folder: 'vosk-model-small-uk-v3-nano', url: `${BASE_MODELS_URL}/vosk-model-small-uk-v3-nano.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-uk-v3-nano.zip' },
-    'sv': { type: 'zip', folder: 'vosk-model-small-sv-rhasspy-0.15', url: `${BASE_MODELS_URL}/vosk-model-small-sv-rhasspy-0.15.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-sv-rhasspy-0.15.zip' },
-    'vi': { type: 'zip', folder: 'vosk-model-small-vn-0.4', url: `${BASE_MODELS_URL}/vosk-model-small-vn-0.4.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip' },
-    'ko': { type: 'zip', folder: 'vosk-model-small-ko-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-ko-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip' },
-    'nl': { type: 'zip', folder: 'vosk-model-small-nl-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-nl-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip' },
-    'uz': { type: 'zip', folder: 'vosk-model-small-uz-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-uz-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-uz-0.22.zip' },
-    'kk': { type: 'zip', folder: 'vosk-model-small-kz-0.42', url: `${BASE_MODELS_URL}/vosk-model-small-kz-0.42.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-kz-0.42.zip' },
-    'pl': { type: 'zip', folder: 'vosk-model-small-pl-0.22', url: `${BASE_MODELS_URL}/vosk-model-small-pl-0.22.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip' },
-    'gl': { type: 'bin', file: 'ggml-base-gl.bin', url: `${BASE_MODELS_URL}/ggml-base-gl.bin`, fallbackUrl: 'https://talk-me.app/models/v1/ggml-base-gl.bin' },
-    'eo': { type: 'zip', folder: 'vosk-model-small-eo-0.42', url: `${BASE_MODELS_URL}/vosk-model-small-eo-0.42.zip`, fallbackUrl: 'https://alphacephei.com/vosk/models/vosk-model-small-eo-0.42.zip' }
-};
-
 function downloadFile(url, dest, fallbackUrl = null) {
     return new Promise((resolve, reject) => {
         const attemptDownload = (currentUrl, isFallback = false) => {
@@ -480,21 +531,39 @@ function downloadFile(url, dest, fallbackUrl = null) {
     });
 }
 
+function normalizeModelsPathForPlatform(p) {
+    if (!p || typeof p !== 'string') return '';
+    const trimmed = p.trim();
+    if (!trimmed) return '';
+    if (process.platform !== 'win32' && /^[a-zA-Z]:[\\/]/.test(trimmed)) return '';
+    return trimmed;
+}
+
 function getTargetModelsDir() {
-    try {
-        const configPath = path.join(__dirname, '..', 'config', 'data', 'models-path.json');
-        if (fs.existsSync(configPath)) {
-            const data = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-            if (data && data.modelsPath && fs.existsSync(data.modelsPath)) return data.modelsPath;
-        }
-    } catch (e) { }
+    const candidateFiles = [];
+    if (process.env.USER_DATA_PATH) {
+        candidateFiles.push(path.join(process.env.USER_DATA_PATH, 'config', 'data', 'models-path.json'));
+    }
+    candidateFiles.push(path.join(__dirname, '..', 'config', 'data', 'models-path.json'));
+
+    for (const configPath of candidateFiles) {
+        try {
+            if (fs.existsSync(configPath)) {
+                const data = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+                const cleanPath = normalizeModelsPathForPlatform(data && data.modelsPath);
+                if (cleanPath && fs.existsSync(cleanPath)) return cleanPath;
+            }
+        } catch (e) { }
+    }
 
     // Fallback defensivo anti-EACCES: evitar siempre Program Files
     const os = require('os');
     const isWin = process.platform === 'win32';
     const appData = process.env.APPDATA || (isWin
         ? path.join(os.homedir(), 'AppData', 'Roaming')
-        : path.join(os.homedir(), 'Library', 'Application Support'));
+        : (process.platform === 'darwin'
+            ? path.join(os.homedir(), 'Library', 'Application Support')
+            : path.join(os.homedir(), '.config')));
     const defaultModelsDir = path.join(appData, 'Talk-me', 'models');
     try {
         if (!fs.existsSync(defaultModelsDir)) {
@@ -888,16 +957,26 @@ app.get('/api/check-models', async (req, res) => {
 
         await Promise.all(langCodes.map(async (code) => {
             const config = MODELS_CONFIG[code];
+            const isWin = process.platform === 'win32';
+            const nativeAppData = process.env.APPDATA || (isWin
+                ? path.join(require('os').homedir(), 'AppData', 'Roaming')
+                : (process.platform === 'darwin'
+                    ? path.join(require('os').homedir(), 'Library', 'Application Support')
+                    : path.join(require('os').homedir(), '.config')));
+            const nativeModelsAppData = path.join(nativeAppData, 'Talk-me', 'models');
+            const userDataModels = process.env.USER_DATA_PATH ? path.join(process.env.USER_DATA_PATH, 'models') : null;
+            const effectiveBaseDir = normalizeModelsPathForPlatform(baseDir) || getTargetModelsDir();
+
             if (config.type === 'bin') {
-                const primaryPath = customPath
-                    ? path.join(customPath, config.file)
+                const primaryPath = normalizeModelsPathForPlatform(customPath)
+                    ? path.join(normalizeModelsPathForPlatform(customPath), config.file)
                     : path.join(__dirname, '..', 'storage', 'models', 'whisper', config.file);
                 let binFound = false;
                 try {
                     await fsPromises.access(primaryPath);
                     binFound = true;
                 } catch {
-                    const whisperBases = [baseDir];
+                    const whisperBases = [effectiveBaseDir];
                     const pDir = process.env.PORTABLE_DIR || process.env.PORTABLE_EXECUTABLE_DIR;
                     if (pDir) {
                         whisperBases.push(pDir);
@@ -905,9 +984,9 @@ app.get('/api/check-models', async (req, res) => {
                         whisperBases.push(path.join(pDir, 'models'));
                     }
                     whisperBases.push(path.join(__dirname, '..', 'storage', 'models', 'whisper'));
-                    whisperBases.push('C:\\TalkMe\\Models');
-                    const aData = process.env.APPDATA || (process.platform === 'win32' ? path.join(require('os').homedir(), 'AppData', 'Roaming') : require('os').homedir());
-                    whisperBases.push(path.join(aData, 'Talk-me', 'models'));
+                    if (isWin) whisperBases.push('C:\\TalkMe\\Models');
+                    whisperBases.push(nativeModelsAppData);
+                    if (userDataModels) whisperBases.push(userDataModels);
 
                     const sRoots = [__dirname, path.join(__dirname, '..'), process.cwd()];
                     if (pDir) sRoots.push(pDir);
@@ -938,16 +1017,16 @@ app.get('/api/check-models', async (req, res) => {
                 let found = false;
 
                 // Directorios candidatos para comprobar la existencia del modelo Vosk
-                const checkBases = [baseDir];
+                const checkBases = [effectiveBaseDir];
                 const portableDir = process.env.PORTABLE_DIR || process.env.PORTABLE_EXECUTABLE_DIR;
                 if (portableDir) {
                     checkBases.push(portableDir);
                     checkBases.push(path.join(portableDir, 'models'));
                 }
                 checkBases.push(path.join(__dirname, '..'));
-                checkBases.push('C:\\TalkMe\\Models');
-                const appData = process.env.APPDATA || (process.platform === 'win32' ? path.join(require('os').homedir(), 'AppData', 'Roaming') : require('os').homedir());
-                checkBases.push(path.join(appData, 'Talk-me', 'models'));
+                if (isWin) checkBases.push('C:\\TalkMe\\Models');
+                checkBases.push(nativeModelsAppData);
+                if (userDataModels) checkBases.push(userDataModels);
 
                 // Escaneo ascendente de hasta 6 niveles
                 const scanRoots = [__dirname, path.join(__dirname, '..'), process.cwd()];
@@ -997,25 +1076,32 @@ app.get('/api/check-models', async (req, res) => {
                 // Blindaje Murphy: Verificación estricta para motor de traducción neuronal (MADLAD-400)
                 if (code === 'translate') {
                     let translateReady = false;
-                    const portableDir = process.env.PORTABLE_DIR || process.env.PORTABLE_EXECUTABLE_DIR;
-                    const appData = process.env.APPDATA || (process.platform === 'win32' ? path.join(require('os').homedir(), 'AppData', 'Roaming') : require('os').homedir());
-                    const appDataDir = path.join(appData, 'Talk-me', 'models');
-
                     const modelCandidates = [
-                        path.join(baseDir, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
-                        path.join(baseDir, 'translate', 'madlad400-3b-int8', 'model.bin'),
-                        path.join(baseDir, 'translate', 'model.bin'),
-                        path.join(baseDir, 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
-                        path.join(baseDir, 'madlad400-3b-int8', 'model.bin'),
-                        path.join(appDataDir, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
-                        path.join(appDataDir, 'translate', 'madlad400-3b-int8', 'model.bin'),
-                        path.join(appDataDir, 'translate', 'model.bin'),
-                        'C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\madlad400-3b-int8\\model.bin',
-                        'C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\model.bin',
-                        'C:\\TalkMe\\Models\\translate\\model.bin',
+                        path.join(effectiveBaseDir, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
+                        path.join(effectiveBaseDir, 'translate', 'madlad400-3b-int8', 'model.bin'),
+                        path.join(effectiveBaseDir, 'translate', 'model.bin'),
+                        path.join(effectiveBaseDir, 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
+                        path.join(effectiveBaseDir, 'madlad400-3b-int8', 'model.bin'),
+                        path.join(nativeModelsAppData, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
+                        path.join(nativeModelsAppData, 'translate', 'madlad400-3b-int8', 'model.bin'),
+                        path.join(nativeModelsAppData, 'translate', 'model.bin'),
                         path.join(__dirname, '..', 'storage', 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
                         path.join(__dirname, '..', 'storage', 'models', 'translate', 'madlad400-3b-int8', 'model.bin')
                     ];
+                    if (userDataModels) {
+                        modelCandidates.push(
+                            path.join(userDataModels, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
+                            path.join(userDataModels, 'translate', 'madlad400-3b-int8', 'model.bin'),
+                            path.join(userDataModels, 'translate', 'model.bin')
+                        );
+                    }
+                    if (isWin) {
+                        modelCandidates.push(
+                            'C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\madlad400-3b-int8\\model.bin',
+                            'C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\model.bin',
+                            'C:\\TalkMe\\Models\\translate\\model.bin'
+                        );
+                    }
                     if (portableDir) {
                         modelCandidates.unshift(
                             path.join(portableDir, 'storage', 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8', 'model.bin'),
@@ -1024,7 +1110,7 @@ app.get('/api/check-models', async (req, res) => {
                     }
 
                     // Escaneo defensivo de unidades de disco (C:, D:, E:, F:, G:, H:, etc.)
-                    if (process.platform === 'win32') {
+                    if (isWin) {
                         const driveLetters = ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
                         for (const drive of driveLetters) {
                             modelCandidates.push(
@@ -1061,7 +1147,7 @@ app.get('/api/check-models', async (req, res) => {
 
                     for (const cand of modelCandidates) {
                         try {
-                            if (fs.existsSync(cand) && fs.statSync(cand).size >= 2600000000) {
+                            if (fs.existsSync(cand) && fs.statSync(cand).size >= 2000000000) {
                                 translateReady = true;
                                 break;
                             }
@@ -1220,52 +1306,46 @@ app.get('/api/license-info', async (req, res) => {
 app.post('/api/start-main-server', requireActiveLicense, async (req, res) => {
     const { modelsPath, lang, translateEnabled } = req.body;
     const userLang = (lang || 'es').toLowerCase();
-    const config = SPEECH_MODELS_REGISTRY[userLang] || SPEECH_MODELS_REGISTRY['es'];
+    const config = MODELS_CONFIG[userLang] || MODELS_CONFIG['es'];
     const isTranslateOn = translateEnabled !== false;
+    const effectiveModelsPath = normalizeModelsPathForPlatform(modelsPath) || getTargetModelsDir();
 
-    // Persistencia síncrona del idioma y estado de traducción para el Servidor Principal
-    try {
-        const configDir = path.join(__dirname, '..', 'config', 'data');
-        if (!fs.existsSync(configDir)) {
-            try { fs.mkdirSync(configDir, { recursive: true }); } catch (_) { }
-        }
+    // Persistencia síncrona del idioma y estado de traducción (priorizando USER_DATA_PATH contra EROFS en macOS)
+    const bundledConfigDir = path.join(__dirname, '..', 'config', 'data');
+    const userConfigDir = process.env.USER_DATA_PATH ? path.join(process.env.USER_DATA_PATH, 'config', 'data') : null;
 
-        const globalSettingsPath = path.join(configDir, 'global-settings.json');
-        let globalConfig = {};
-        if (fs.existsSync(globalSettingsPath)) {
-            globalConfig = JSON.parse(fs.readFileSync(globalSettingsPath, 'utf8'));
-        }
-        globalConfig.language = userLang;
-        globalConfig.translateEnabled = isTranslateOn;
-        fs.writeFileSync(globalSettingsPath, JSON.stringify(globalConfig, null, 2), 'utf8');
-
-        // Si existe USER_DATA_PATH (Electron), sincronizar también en AppData
-        if (process.env.USER_DATA_PATH) {
-            try {
-                const userConfigDir = path.join(process.env.USER_DATA_PATH, 'config', 'data');
-                if (!fs.existsSync(userConfigDir)) {
-                    fs.mkdirSync(userConfigDir, { recursive: true });
-                }
-                fs.writeFileSync(path.join(userConfigDir, 'global-settings.json'), JSON.stringify(globalConfig, null, 2), 'utf8');
-            } catch (_) { }
-        }
-
-        const modelsPathFile = path.join(configDir, 'models-path.json');
-        let modelsConfigData = {};
-        if (fs.existsSync(modelsPathFile)) {
-            modelsConfigData = JSON.parse(fs.readFileSync(modelsPathFile, 'utf8'));
-        }
-        modelsConfigData.defaultLang = userLang;
-        modelsConfigData.translateEnabled = isTranslateOn;
-        fs.writeFileSync(modelsPathFile, JSON.stringify(modelsConfigData, null, 2), 'utf8');
-
-        console.log(`🌐 [PRE-LAUNCH HANDOFF] Idioma [${userLang.toUpperCase()}] y Traducción [${isTranslateOn ? 'ON' : 'OFF'}] guardados en global-settings.json.`);
-    } catch (saveErr) {
-        console.warn("⚠️ [PRE-LAUNCH HANDOFF] No se pudo guardar configuración en global-settings.json:", saveErr.message);
+    let globalConfig = {};
+    for (const dir of [userConfigDir, bundledConfigDir]) {
+        if (!dir) continue;
+        try {
+            const p = path.join(dir, 'global-settings.json');
+            if (fs.existsSync(p)) {
+                globalConfig = JSON.parse(fs.readFileSync(p, 'utf8'));
+                break;
+            }
+        } catch (_) { }
     }
+    globalConfig.language = userLang;
+    globalConfig.translateEnabled = isTranslateOn;
+    const globalConfigStr = JSON.stringify(globalConfig, null, 2);
+
+    if (userConfigDir) {
+        try {
+            if (!fs.existsSync(userConfigDir)) fs.mkdirSync(userConfigDir, { recursive: true });
+            fs.writeFileSync(path.join(userConfigDir, 'global-settings.json'), globalConfigStr, 'utf8');
+        } catch (e) {
+            console.warn("⚠️ [PRE-LAUNCH HANDOFF] No se pudo escribir global-settings.json en USER_DATA_PATH:", e.message);
+        }
+    }
+    try {
+        if (!fs.existsSync(bundledConfigDir)) fs.mkdirSync(bundledConfigDir, { recursive: true });
+        fs.writeFileSync(path.join(bundledConfigDir, 'global-settings.json'), globalConfigStr, 'utf8');
+    } catch (_) { /* En macOS dentro de .app puede ser EROFS/EACCES; USER_DATA_PATH ya persistió la config */ }
+
+    console.log(`🌐 [PRE-LAUNCH HANDOFF] Idioma [${userLang.toUpperCase()}] y Traducción [${isTranslateOn ? 'ON' : 'OFF'}] persistidos.`);
 
     // Asegurar presencia del modelo de voz para el idioma principal en segundo plano
-    runAsyncDownload(userLang, getTargetModelsDir()).catch(e => {
+    runAsyncDownload(userLang, effectiveModelsPath).catch(e => {
         console.warn(`⚠️ [AULMP] Error asegurando modelo para [${userLang}]:`, e.message);
     });
 
@@ -1274,36 +1354,27 @@ app.post('/api/start-main-server', requireActiveLicense, async (req, res) => {
 
     const { exec, execSync } = require('child_process');
 
-    // Guardar la ruta de modelos en config/data/models-path.json
-    try {
-        const configDir = path.join(__dirname, '..', 'config', 'data');
-        if (!fs.existsSync(configDir)) {
-            try { fs.mkdirSync(configDir, { recursive: true }); } catch (_) { }
-        }
-        const payloadStr = JSON.stringify({
-            modelsPath: modelsPath || 'C:\\TalkMe\\Models',
-            defaultLang: userLang,
-            translateEnabled: isTranslateOn
-        }, null, 2);
+    // Guardar la ruta de modelos en config/data/models-path.json (aislando USER_DATA_PATH de errores EROFS)
+    const payloadStr = JSON.stringify({
+        modelsPath: effectiveModelsPath,
+        defaultLang: userLang,
+        translateEnabled: isTranslateOn
+    }, null, 2);
 
+    if (userConfigDir) {
         try {
-            fs.writeFileSync(path.join(configDir, 'models-path.json'), payloadStr, 'utf8');
-        } catch (_) { }
-
-        if (process.env.USER_DATA_PATH) {
-            try {
-                const userConfigDir = path.join(process.env.USER_DATA_PATH, 'config', 'data');
-                if (!fs.existsSync(userConfigDir)) {
-                    fs.mkdirSync(userConfigDir, { recursive: true });
-                }
-                fs.writeFileSync(path.join(userConfigDir, 'models-path.json'), payloadStr, 'utf8');
-            } catch (_) { }
+            if (!fs.existsSync(userConfigDir)) fs.mkdirSync(userConfigDir, { recursive: true });
+            fs.writeFileSync(path.join(userConfigDir, 'models-path.json'), payloadStr, 'utf8');
+        } catch (e) {
+            console.error("❌ Error guardando models-path.json en USER_DATA_PATH:", e.message);
         }
-        console.log(`✅ Ruta de modelos guardada en models-path.json: ${modelsPath} (idioma: ${userLang}, traducción: ${isTranslateOn ? 'ON' : 'OFF'})`);
-
-    } catch (e) {
-        console.error("❌ Error guardando models-path.json:", e.message);
     }
+    try {
+        if (!fs.existsSync(bundledConfigDir)) fs.mkdirSync(bundledConfigDir, { recursive: true });
+        fs.writeFileSync(path.join(bundledConfigDir, 'models-path.json'), payloadStr, 'utf8');
+    } catch (_) { /* Ignorar si el paquete .app es de solo lectura */ }
+
+    console.log(`✅ Ruta de modelos guardada en models-path.json: ${effectiveModelsPath} (idioma: ${userLang}, traducción: ${isTranslateOn ? 'ON' : 'OFF'})`);
 
     // Ejecutamos limpieza del estabilizador antes de salir
     console.log("[STABILIZER] Limpiando sesiones previas y procesos Whisper...");
@@ -1503,7 +1574,7 @@ app.post('/api/download-model', (req, res) => {
     const config = MODELS_CONFIG[model];
     if (!config) return res.status(400).json({ success: false, error: "Modelo no soportado" });
 
-    const targetDir = customPath || getTargetModelsDir();
+    const targetDir = normalizeModelsPathForPlatform(customPath) || getTargetModelsDir();
 
     // M1 Pre-Flight Write Probe: Verificar permisos reales de escritura en disco
     try {
@@ -1529,7 +1600,7 @@ app.post('/api/download-model', (req, res) => {
         total: config.size
     };
 
-    runAsyncDownload(model, customPath);
+    runAsyncDownload(model, targetDir);
     res.json({ success: true, message: "Proceso de descarga elástica iniciado." });
 });
 
@@ -1538,7 +1609,10 @@ app.get('/api/download-progress', (req, res) => {
 });
 
 async function runAsyncDownload(model, customPath) {
-    const baseDir = customPath || getTargetModelsDir();
+    // Refrescar manifiesto remoto FTP justo antes de descargar para tomar cualquier cambio de CDN/servidor al vuelo
+    try { await syncRemoteModelsManifest(); } catch (_) { }
+
+    const baseDir = normalizeModelsPathForPlatform(customPath) || getTargetModelsDir();
     const config = MODELS_CONFIG[model];
     if (!config) return;
 
@@ -1756,6 +1830,24 @@ async function runAsyncDownload(model, customPath) {
                 activeDownloads[model].downloaded = activeDownloads[model].total || '2.75 GB';
             }
 
+            // Persistir inmediatamente la ruta efectiva en USER_DATA_PATH/config/data/models-path.json
+            if (process.env.USER_DATA_PATH && baseDir) {
+                try {
+                    const userCfgDir = path.join(process.env.USER_DATA_PATH, 'config', 'data');
+                    if (!fs.existsSync(userCfgDir)) fs.mkdirSync(userCfgDir, { recursive: true });
+                    const mFile = path.join(userCfgDir, 'models-path.json');
+                    let existing = {};
+                    if (fs.existsSync(mFile)) {
+                        try { existing = JSON.parse(fs.readFileSync(mFile, 'utf8')); } catch (_) { }
+                    }
+                    existing.modelsPath = baseDir;
+                    if (model === 'translate' && existing.translateEnabled === undefined) {
+                        existing.translateEnabled = true;
+                    }
+                    fs.writeFileSync(mFile, JSON.stringify(existing, null, 2), 'utf8');
+                } catch (_) { }
+            }
+
             success = true;
             break; // Salir del bucle de urls al tener éxito
         } catch (attemptErr) {
@@ -1911,6 +2003,8 @@ app.get('/api/license-expiry', async (req, res) => {
 const PORT = process.env.PORT || 3000;
 const serverInstance = app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🚀 Servidor de Launchpad independiente en http://localhost:${PORT}`);
+    // Cargar cache/manifiesto remoto de modelos sin bloquear el arranque
+    syncRemoteModelsManifest().catch(() => { });
     try {
         const hwId = generateHardwareFingerprint();
         const TOKEN_PATH = resolvePrelaunchWritablePath('local_license.tok');

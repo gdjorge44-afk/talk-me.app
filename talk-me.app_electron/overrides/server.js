@@ -434,36 +434,59 @@ function isTranslationModelInstalled() {
   try {
     const candidateDirs = [];
     const portableDir = process.env.PORTABLE_DIR || process.env.PORTABLE_EXECUTABLE_DIR;
+    const isWin = process.platform === 'win32';
+    const isValidNativePath = (p) => p && typeof p === 'string' && (isWin || !/^[a-zA-Z]:[\\/]/.test(p));
+
     if (portableDir) {
       candidateDirs.push(path.join(portableDir, 'storage', 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
       candidateDirs.push(path.join(portableDir, 'storage', 'models', 'translate', 'madlad400-3b-int8'));
       candidateDirs.push(path.join(portableDir, 'models', 'translate', 'madlad400-3b-int8'));
     }
 
-    try {
-      const baseConfigDir = process.env.USER_DATA_PATH || path.join(__dirname, '..', '..');
-      const pathFile = path.join(baseConfigDir, 'config', 'data', 'models-path.json');
-      if (fs.existsSync(pathFile)) {
-        const data = JSON.parse(fs.readFileSync(pathFile, 'utf8'));
-        if (data && data.modelsPath) {
-          candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
-          candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8'));
-          candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8', 'madlad400-3b-int8'));
-          candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8'));
-        }
-      }
-    } catch (_) {}
+    const configPathFiles = [];
+    if (process.env.USER_DATA_PATH) {
+      configPathFiles.push(path.join(process.env.USER_DATA_PATH, 'config', 'data', 'models-path.json'));
+    }
+    configPathFiles.push(path.join(__dirname, 'config', 'data', 'models-path.json'));
 
-    candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\madlad400-3b-int8');
-    candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8');
+    for (const pathFile of configPathFiles) {
+      try {
+        if (fs.existsSync(pathFile)) {
+          const data = JSON.parse(fs.readFileSync(pathFile, 'utf8'));
+          if (data && isValidNativePath(data.modelsPath)) {
+            candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
+            candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8'));
+            candidateDirs.push(path.join(data.modelsPath, 'translate'));
+            candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8', 'madlad400-3b-int8'));
+            candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8'));
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (isWin) {
+      candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\madlad400-3b-int8');
+      candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8');
+    }
     candidateDirs.push(path.join(__dirname, 'storage', 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
     candidateDirs.push(path.join(__dirname, 'storage', 'models', 'translate', 'madlad400-3b-int8'));
 
-    const appData = process.env.APPDATA || (process.platform === 'win32' ? path.join(os.homedir(), 'AppData', 'Roaming') : os.homedir());
+    const appData = process.env.APPDATA || (isWin
+      ? path.join(os.homedir(), 'AppData', 'Roaming')
+      : (process.platform === 'darwin'
+        ? path.join(os.homedir(), 'Library', 'Application Support')
+        : path.join(os.homedir(), '.config')));
     candidateDirs.push(path.join(appData, 'Talk-me', 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
     candidateDirs.push(path.join(appData, 'Talk-me', 'models', 'translate', 'madlad400-3b-int8'));
+    candidateDirs.push(path.join(appData, 'Talk-me', 'models', 'translate'));
 
-    if (process.platform === 'win32') {
+    if (process.env.USER_DATA_PATH) {
+      candidateDirs.push(path.join(process.env.USER_DATA_PATH, 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
+      candidateDirs.push(path.join(process.env.USER_DATA_PATH, 'models', 'translate', 'madlad400-3b-int8'));
+      candidateDirs.push(path.join(process.env.USER_DATA_PATH, 'models', 'translate'));
+    }
+
+    if (isWin) {
       const driveLetters = ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
       for (const drive of driveLetters) {
         candidateDirs.push(`${drive}:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\madlad400-3b-int8`);
@@ -492,7 +515,7 @@ function isTranslationModelInstalled() {
     }
 
     for (const dir of candidateDirs) {
-      if (fs.existsSync(dir)) {
+      if (dir && fs.existsSync(dir)) {
         const binFile = path.join(dir, 'model.bin');
         if (fs.existsSync(binFile)) {
           const stat = fs.statSync(binFile);
@@ -509,33 +532,48 @@ function isTranslationModelInstalled() {
 // 🛡️ [Anti-Murphy] Comprobar si la traducción fue desactivada deliberadamente por el usuario en Pre-Launch o Global Settings
 function isTranslationGloballyEnabled() {
   try {
-    const baseConfigDir = process.env.USER_DATA_PATH || path.join(__dirname);
-    // 1. Comprobar en global-settings.json
-    const globalPath = path.join(baseConfigDir, 'config', 'data', 'global-settings.json');
-    if (fs.existsSync(globalPath)) {
-      const gData = JSON.parse(fs.readFileSync(globalPath, 'utf8'));
-      if (gData && gData.translateEnabled === false) return false;
+    // 1. Fuente de verdad soberana: USER_DATA_PATH (escritura persistente desde Pre-Launch)
+    if (process.env.USER_DATA_PATH) {
+      const userGlobalPath = path.join(process.env.USER_DATA_PATH, 'config', 'data', 'global-settings.json');
+      if (fs.existsSync(userGlobalPath)) {
+        try {
+          const gData = JSON.parse(fs.readFileSync(userGlobalPath, 'utf8'));
+          if (gData && typeof gData.translateEnabled === 'boolean') {
+            return gData.translateEnabled;
+          }
+        } catch (_) {}
+      }
+
+      const userModelsPathFile = path.join(process.env.USER_DATA_PATH, 'config', 'data', 'models-path.json');
+      if (fs.existsSync(userModelsPathFile)) {
+        try {
+          const mData = JSON.parse(fs.readFileSync(userModelsPathFile, 'utf8'));
+          if (mData && typeof mData.translateEnabled === 'boolean') {
+            return mData.translateEnabled;
+          }
+        } catch (_) {}
+      }
     }
 
-    // 2. Comprobar en models-path.json
-    const modelsPathFile = path.join(baseConfigDir, 'config', 'data', 'models-path.json');
-    if (fs.existsSync(modelsPathFile)) {
-      const mData = JSON.parse(fs.readFileSync(modelsPathFile, 'utf8'));
-      if (mData && mData.translateEnabled === false) return false;
-    }
-
-    // 3. Salvaguarda en __dirname si USER_DATA_PATH apuntaba a otra ruta
-    if (baseConfigDir !== path.join(__dirname)) {
-      const fallbackGlobal = path.join(__dirname, 'config', 'data', 'global-settings.json');
-      if (fs.existsSync(fallbackGlobal)) {
+    // 2. Fallback para ejecución fuera de Electron o sin overrides en USER_DATA_PATH
+    const fallbackGlobal = path.join(__dirname, 'config', 'data', 'global-settings.json');
+    if (fs.existsSync(fallbackGlobal)) {
+      try {
         const gData = JSON.parse(fs.readFileSync(fallbackGlobal, 'utf8'));
-        if (gData && gData.translateEnabled === false) return false;
-      }
-      const fallbackModels = path.join(__dirname, 'config', 'data', 'models-path.json');
-      if (fs.existsSync(fallbackModels)) {
+        if (gData && typeof gData.translateEnabled === 'boolean') {
+          return gData.translateEnabled;
+        }
+      } catch (_) {}
+    }
+
+    const fallbackModels = path.join(__dirname, 'config', 'data', 'models-path.json');
+    if (fs.existsSync(fallbackModels)) {
+      try {
         const mData = JSON.parse(fs.readFileSync(fallbackModels, 'utf8'));
-        if (mData && mData.translateEnabled === false) return false;
-      }
+        if (mData && typeof mData.translateEnabled === 'boolean') {
+          return mData.translateEnabled;
+        }
+      } catch (_) {}
     }
   } catch (e) {
     console.warn("⚠️ Error en isTranslationGloballyEnabled:", e.message);
@@ -579,6 +617,12 @@ function initAiEngine() {
         console.log('✅ [AI-ENGINE] MOTOR NEURAL SINCRONIZADO');
         console.log('🎙️ Euskera Puro (whisper.cpp) y Babel (Traducción) LISTOS');
         console.log('========================================\n');
+        if (typeof io !== 'undefined' && io) {
+          try {
+            const activeNow = Boolean(isTranslationModelInstalled() && isTranslationGloballyEnabled());
+            io.emit('translation-engine-status', { available: activeNow });
+          } catch (_) {}
+        }
       }
       if (msg.type === 'translation-result') {
         handleTranslationResult(msg);
@@ -3174,9 +3218,12 @@ async function initServer() {
   io.on('connection', (socket) => {
     // === INICIO PATCH SOLO TRANSCRIPCIÓN ===
     socket.on('set-transcription-mode', (data) => {
+      const enabled = !!(data && data.transcriptionOnly);
       const user = users.get(socket.id);
       if (user) {
-        user.transcriptionOnly = !!data.transcriptionOnly;
+        user.transcriptionOnly = enabled;
+      } else {
+        socket._pendingTranscriptionOnly = enabled;
       }
     });
     // === FIN PATCH SOLO TRANSCRIPCIÓN ===
@@ -3627,6 +3674,11 @@ async function initServer() {
       // Ya no forzamos category-authority-sync entre las pestañas del mismo Token.
       // Así los usuarios pueden tener Tab 1: Sonido, Tab 2: General sin interferirse mutuamente.
 
+      const incomingAi = { ...(socket._pendingAiSettings || {}), ...((data && data.aiSettings) || {}) };
+      delete socket._pendingAiSettings;
+      const pendingTranscriptionOnly = Boolean(socket._pendingTranscriptionOnly);
+      delete socket._pendingTranscriptionOnly;
+
       users.set(socket.id, {
         id: socket.id,
         username: cleanUsername,
@@ -3640,10 +3692,13 @@ async function initServer() {
         sessionToken: sessionToken,
         tabToken: clientTabToken,
         ip: cleanIp,
+        transcriptionOnly: pendingTranscriptionOnly,
         aiSettings: {
-          autoTranslate: (data.aiSettings && data.aiSettings.autoTranslate === true),
-          showOriginal: (data.aiSettings && data.aiSettings.showOriginal === true),
-          protectedWords: (data.aiSettings && data.aiSettings.protectedWords) || []
+          autoTranslate: Boolean(incomingAi.autoTranslate === true),
+          showOriginal: incomingAi.showOriginal !== undefined ? Boolean(incomingAi.showOriginal) : false,
+          convertNumbers: Boolean(incomingAi.convertNumbers === true),
+          enabledLangs: Array.isArray(incomingAi.enabledLangs) ? incomingAi.enabledLangs : null,
+          protectedWords: incomingAi.protectedWords || []
         }
       });
 
@@ -3702,9 +3757,11 @@ async function initServer() {
       }
 
       // 🛡️ Notificar disponibilidad de motor de traducción neuronal al cliente
+      // El worker corre en modo hibernación bajo demanda y despierta al recibir 'warm-up' / 'translate'.
+      // No bloquear la disponibilidad al cliente por el handshake inicial del Worker al arrancar.
       const translationModelOnDisk = isTranslationModelInstalled();
       const translationGloballyEnabled = isTranslationGloballyEnabled();
-      const realTranslationActive = Boolean(aiWorkerReady && translationModelOnDisk && translationGloballyEnabled);
+      const realTranslationActive = Boolean(translationModelOnDisk && translationGloballyEnabled);
       socket.emit('translation-engine-status', { available: realTranslationActive });
       if (!realTranslationActive) {
         socket.emit('system-warning-translation-disabled', { active: false });
@@ -4012,6 +4069,7 @@ async function initServer() {
     });
 
     socket.on('update-ai-settings', (data) => {
+      if (!data || typeof data !== 'object') return;
       const user = users.get(socket.id);
       if (user) {
         user.aiSettings = { ...(user.aiSettings || {}), ...data };
@@ -4021,6 +4079,9 @@ async function initServer() {
         if (aiWorkerReady && data.autoTranslate === true) {
           aiWorker.postMessage({ type: 'warm-up', taskId: 'settings-warmup' });
         }
+      } else {
+        // [v60.STATE-SYNC] Si llegó antes de join-chat, encolar para fusionar al unirse
+        socket._pendingAiSettings = { ...(socket._pendingAiSettings || {}), ...data };
       }
     });
 

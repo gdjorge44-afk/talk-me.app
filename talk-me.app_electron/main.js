@@ -283,6 +283,26 @@ function startChatServer(targetLang = '') {
     loadUrlWhenReady(`https://localhost:${allocatedPort}/?lang=${encodeURIComponent(selectedLang)}&transitioning=true&hostToken=${encodeURIComponent(electronHostToken)}`);
 }
 
+function isWindowFullScreen(win) {
+    if (!win || win.isDestroyed()) return false;
+    return win.isFullScreen() || (process.platform === 'darwin' && typeof win.isSimpleFullScreen === 'function' && win.isSimpleFullScreen());
+}
+
+function setWindowFullScreen(win, flag) {
+    if (!win || win.isDestroyed()) return;
+    if (process.platform === 'darwin' && typeof win.setSimpleFullScreen === 'function') {
+        win.setSimpleFullScreen(Boolean(flag));
+        if (!win.isDestroyed() && win.webContents) {
+            win.webContents.send('fullscreen-change', Boolean(flag));
+            if (!flag) {
+                win.webContents.send('maximize-change', win.isMaximized());
+            }
+        }
+    } else {
+        win.setFullScreen(Boolean(flag));
+    }
+}
+
 function createWindow() {
     // Abortar lanzamiento si el antivirus tiene bloqueada la carpeta AppData
     if (!testWritePermissions()) return;
@@ -290,8 +310,7 @@ function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1280,
         height: 720,
-        frame: false, // Sin marcos nativos para permitir la cabecera HTML
-        ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
+        frame: false, // Sin marcos nativos (ni semáforos macOS) para usar exclusivamente la cabecera HTML personalizada
         show: false, // Ocultar al iniciar hasta que el contenido esté listo
         icon: process.platform === 'win32' 
             ? path.join(__dirname, 'icon.ico') 
@@ -372,11 +391,11 @@ function createWindow() {
     });
     ipcMain.on('window-maximize-cycle', () => {
         if (mainWindow) {
-            if (mainWindow.isFullScreen()) {
-                mainWindow.setFullScreen(false);
+            if (isWindowFullScreen(mainWindow)) {
+                setWindowFullScreen(mainWindow, false);
                 mainWindow.unmaximize();
             } else if (mainWindow.isMaximized()) {
-                mainWindow.setFullScreen(true);
+                setWindowFullScreen(mainWindow, true);
             } else {
                 mainWindow.maximize();
             }
@@ -384,8 +403,7 @@ function createWindow() {
     });
     ipcMain.on('window-fullscreen', () => {
         if (mainWindow) {
-            const isFullScreen = mainWindow.isFullScreen();
-            mainWindow.setFullScreen(!isFullScreen);
+            setWindowFullScreen(mainWindow, !isWindowFullScreen(mainWindow));
         }
     });
     ipcMain.on('window-close', () => {
@@ -395,11 +413,13 @@ function createWindow() {
         require('electron').clipboard.writeText(text);
     });
 
-    // Soporte para tecla F11 de pantalla completa
+    // Soporte para tecla F11 y Escape en pantalla completa
     mainWindow.webContents.on('before-input-event', (event, input) => {
-        if (input.key === 'F11' && input.type === 'keyDown') {
-            const isFullScreen = mainWindow.isFullScreen();
-            mainWindow.setFullScreen(!isFullScreen);
+        if (input.type === 'keyDown' && input.key === 'F11') {
+            setWindowFullScreen(mainWindow, !isWindowFullScreen(mainWindow));
+            event.preventDefault();
+        } else if (input.type === 'keyDown' && input.key === 'Escape' && isWindowFullScreen(mainWindow)) {
+            setWindowFullScreen(mainWindow, false);
             event.preventDefault();
         }
     });

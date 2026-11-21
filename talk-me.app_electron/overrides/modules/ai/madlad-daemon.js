@@ -41,6 +41,8 @@ function isValidModelDir(dirPath) {
 
 function resolveModelDir() {
     const candidateDirs = [];
+    const isWin = process.platform === 'win32';
+    const isValidNativePath = (p) => p && typeof p === 'string' && (isWin || !/^[a-zA-Z]:[\\/]/.test(p));
 
     // 0. Entorno Portable (PORTABLE_DIR inyectado por Electron o PORTABLE_EXECUTABLE_DIR de electron-builder)
     const portableDir = process.env.PORTABLE_DIR || process.env.PORTABLE_EXECUTABLE_DIR;
@@ -50,24 +52,47 @@ function resolveModelDir() {
         candidateDirs.push(path.join(portableDir, 'models', 'translate', 'madlad400-3b-int8'));
     }
 
-    // 1. models-path.json en USER_DATA_PATH (configurado por usuario)
-    try {
-        const baseConfigDir = process.env.USER_DATA_PATH || path.join(__dirname, '..', '..');
-        const pathFile = path.join(baseConfigDir, 'config', 'data', 'models-path.json');
-        if (fs.existsSync(pathFile)) {
-            const data = JSON.parse(fs.readFileSync(pathFile, 'utf8'));
-            if (data && data.modelsPath) {
-                candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
-                candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8'));
-                candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8', 'madlad400-3b-int8'));
-                candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8'));
-            }
-        }
-    } catch (_) { }
+    // 1. models-path.json en USER_DATA_PATH y en la raíz del proyecto (configurado por usuario)
+    const pathFiles = [];
+    if (process.env.USER_DATA_PATH) {
+        pathFiles.push(path.join(process.env.USER_DATA_PATH, 'config', 'data', 'models-path.json'));
+    }
+    pathFiles.push(path.join(__dirname, '..', '..', 'config', 'data', 'models-path.json'));
 
-    // 2. Ruta estándar de instalación industrial en Windows
-    candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\madlad400-3b-int8');
-    candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8');
+    for (const pathFile of pathFiles) {
+        try {
+            if (fs.existsSync(pathFile)) {
+                const data = JSON.parse(fs.readFileSync(pathFile, 'utf8'));
+                if (data && isValidNativePath(data.modelsPath)) {
+                    candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
+                    candidateDirs.push(path.join(data.modelsPath, 'translate', 'madlad400-3b-int8'));
+                    candidateDirs.push(path.join(data.modelsPath, 'translate'));
+                    candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8', 'madlad400-3b-int8'));
+                    candidateDirs.push(path.join(data.modelsPath, 'madlad400-3b-int8'));
+                }
+            }
+        } catch (_) { }
+    }
+
+    // 2. Ruta estándar de instalación multiplataforma (AppData / macOS Application Support / Linux .config + USER_DATA_PATH)
+    if (isWin) {
+        candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8\\madlad400-3b-int8');
+        candidateDirs.push('C:\\TalkMe\\Models\\translate\\madlad400-3b-int8');
+    }
+    const appData = process.env.APPDATA || (isWin
+        ? path.join(os.homedir(), 'AppData', 'Roaming')
+        : (process.platform === 'darwin'
+            ? path.join(os.homedir(), 'Library', 'Application Support')
+            : path.join(os.homedir(), '.config')));
+    candidateDirs.push(path.join(appData, 'Talk-me', 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
+    candidateDirs.push(path.join(appData, 'Talk-me', 'models', 'translate', 'madlad400-3b-int8'));
+    candidateDirs.push(path.join(appData, 'Talk-me', 'models', 'translate'));
+
+    if (process.env.USER_DATA_PATH) {
+        candidateDirs.push(path.join(process.env.USER_DATA_PATH, 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));
+        candidateDirs.push(path.join(process.env.USER_DATA_PATH, 'models', 'translate', 'madlad400-3b-int8'));
+        candidateDirs.push(path.join(process.env.USER_DATA_PATH, 'models', 'translate'));
+    }
 
     // 3. Ruta relativa interna local (con y sin anidación)
     candidateDirs.push(path.resolve(__dirname, '..', '..', 'storage', 'models', 'translate', 'madlad400-3b-int8', 'madlad400-3b-int8'));

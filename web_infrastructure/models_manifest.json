@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-11-21T14:35:00Z",
+  "base_models_url": "https://www.talk-me.app/models/v1",
+  "fallback_base_url": "http://talk-me.app/models/v1",
+  "models": {
+    "es": { "type": "zip", "folder": "vosk-model-small-es-0.42", "file": "vosk-model-small-es-0.42.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip", "size": "40 MB" },
+    "en": { "type": "zip", "folder": "vosk-model-small-en-us-0.15", "file": "vosk-model-small-en-us-0.15.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", "size": "40 MB" },
+    "eu": { "type": "bin", "file": "ggml-base-eu.bin", "fallbackUrl": "https://talk-me.app/models/v1/ggml-base-eu.bin", "size": "140 MB" },
+    "de": { "type": "zip", "folder": "vosk-model-small-de-0.15", "file": "vosk-model-small-de-0.15.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip", "size": "40 MB" },
+    "fr": { "type": "zip", "folder": "vosk-model-small-fr-0.22", "file": "vosk-model-small-fr-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip", "size": "40 MB" },
+    "it": { "type": "zip", "folder": "vosk-model-small-it-0.22", "file": "vosk-model-small-it-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip", "size": "40 MB" },
+    "ja": { "type": "zip", "folder": "vosk-model-small-ja-0.22", "file": "vosk-model-small-ja-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip", "size": "40 MB" },
+    "pt": { "type": "zip", "folder": "vosk-model-small-pt-0.3", "file": "vosk-model-small-pt-0.3.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip", "size": "40 MB" },
+    "ru": { "type": "zip", "folder": "vosk-model-small-ru-0.22", "file": "vosk-model-small-ru-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip", "size": "40 MB" },
+    "zh": { "type": "zip", "folder": "vosk-model-small-cn-0.22", "file": "vosk-model-small-cn-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip", "size": "40 MB" },
+    "tr": { "type": "zip", "folder": "vosk-model-small-tr-0.3", "file": "vosk-model-small-tr-0.3.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip", "size": "40 MB" },
+    "ca": { "type": "zip", "folder": "vosk-model-small-ca-0.4", "file": "vosk-model-small-ca-0.4.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-ca-0.4.zip", "size": "40 MB" },
+    "ar": { "type": "zip", "folder": "vosk-model-small-ar-0.3", "file": "vosk-model-small-ar-0.3.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-ar-0.3.zip", "size": "40 MB" },
+    "fa": { "type": "zip", "folder": "vosk-model-small-fa-0.4", "file": "vosk-model-small-fa-0.4.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.4.zip", "size": "40 MB" },
+    "uk": { "type": "zip", "folder": "vosk-model-small-uk-v3-nano", "file": "vosk-model-small-uk-v3-nano.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-uk-v3-nano.zip", "size": "40 MB" },
+    "sv": { "type": "zip", "folder": "vosk-model-small-sv-rhasspy-0.15", "file": "vosk-model-small-sv-rhasspy-0.15.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-sv-rhasspy-0.15.zip", "size": "40 MB" },
+    "vi": { "type": "zip", "folder": "vosk-model-small-vn-0.4", "file": "vosk-model-small-vn-0.4.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip", "size": "40 MB" },
+    "ko": { "type": "zip", "folder": "vosk-model-small-ko-0.22", "file": "vosk-model-small-ko-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip", "size": "40 MB" },
+    "nl": { "type": "zip", "folder": "vosk-model-small-nl-0.22", "file": "vosk-model-small-nl-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip", "size": "40 MB" },
+    "uz": { "type": "zip", "folder": "vosk-model-small-uz-0.22", "file": "vosk-model-small-uz-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-uz-0.22.zip", "size": "40 MB" },
+    "kk": { "type": "zip", "folder": "vosk-model-small-kz-0.42", "file": "vosk-model-small-kz-0.42.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-kz-0.42.zip", "size": "40 MB" },
+    "pl": { "type": "zip", "folder": "vosk-model-small-pl-0.22", "file": "vosk-model-small-pl-0.22.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip", "size": "40 MB" },
+    "gl": { "type": "bin", "file": "ggml-base-gl.bin", "fallbackUrl": "https://talk-me.app/models/v1/ggml-base-gl.bin", "size": "140 MB" },
+    "eo": { "type": "zip", "folder": "vosk-model-small-eo-0.42", "file": "vosk-model-small-eo-0.42.zip", "fallbackUrl": "https://alphacephei.com/vosk/models/vosk-model-small-eo-0.42.zip", "size": "40 MB" },
+    "translate": { "type": "zip", "folder": "translate/madlad400-3b-int8", "file": "madlad400-3b-int8.zip", "fallbackUrl": "http://talk-me.app/models/v1/madlad400-3b-int8.zip", "size": "2.75 GB" }
+  }
+}

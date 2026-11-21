@@ -884,6 +884,7 @@ async function performJoinChat(reason = 'unknown') {
         aiSettings: {
             autoTranslate: localStorage.getItem('talkme_translate_enabled') === 'true',
             showOriginal: isShowOrig,
+            convertNumbers: localStorage.getItem('talkme_convert_numbers') === 'true',
             enabledLangs: savedLangs,
             protectedWords: (localStorage.getItem('talkme_translate_exclude') || '').split(',').map(s => s.trim()).filter(s => s.length > 0)
         },
@@ -892,6 +893,11 @@ async function performJoinChat(reason = 'unknown') {
 
     if (window.socket && window.socket.connected) {
         window.socket.emit('join-chat', payload);
+        if (window.SettingsUIInstance && typeof window.SettingsUIInstance.restoreUserPreferences === 'function') {
+            window.SettingsUIInstance.restoreUserPreferences();
+        } else if (typeof window.syncUserSettingsWithServer === 'function') {
+            window.syncUserSettingsWithServer();
+        }
         window.socket.emit('get-messages');
 
         // [v60.Elite] MASTER HANDSHAKE: Asegurar que el micro y cámara se activen al entrar (Interacción garantizada)
@@ -3803,7 +3809,8 @@ function sendImageMessage(base64Data) {
     const data = {
         imageData: base64Data,
         category: messageCategory,
-        text: text
+        text: text,
+        convertNumbers: localStorage.getItem('talkme_convert_numbers') === 'true'
     };
     safeEmit('send-message', data);
     triggerVibration(60);
@@ -5789,7 +5796,8 @@ function sendMessage() {
     const messageCategory = selectedCategories[0] || 'General';
     const data = {
         text: text,
-        category: messageCategory
+        category: messageCategory,
+        convertNumbers: localStorage.getItem('talkme_convert_numbers') === 'true'
     };
 
     // Limpiar rastro de audio previo para evitar false-positives en recepcion

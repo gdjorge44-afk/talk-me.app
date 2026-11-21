@@ -112,3 +112,17 @@ git push origin main
    * `Build Linux Installer (AppImage & deb)` (`build-linux.yml`)
 2. En **macOS real**, verificar que el paquete instalado contenga `Contents/Resources/app/bin/node`, supere el *handoff* del Pre-Launch hasta `#userModal` sin pantalla negra, permita guardar diccionario/Babel sin error `EROFS` y descargue/extraiga `madlad400-3b-int8` sin fallar por `tar.exe`.
 3. En **Windows + Mac con tarjetas multipista (Waves SoundGrid / CoreAudio)**, comprobar flujo continuo en tiempo real de subusuarios y conmutación dinámica de canales de entrada/salida 1–32.
+
+---
+
+## 5. Actualización Forense (21/11/2026): Selector de Carpeta de Modelos en Pre-Launch (`darwin` / `linux`)
+
+### Diagnóstico
+- **Síntoma en macOS:** Al abrir Pre-Launch (`launch.html`), ni la ruta de almacenamiento de **modelos de voz** ni la de **modelos de traducción** abrían el selector de carpetas.
+- **Causa raíz:** El endpoint `POST /api/select-folder` en `pre-launch/launcher-server.js` ejecutaba incondicionalmente `powershell -Command ...` (`Shell.Application`), binario inexistente en macOS y Linux.
+
+### Solución Implementada
+- **`pre-launch/launcher-server.js` (+ espejo `talk-me.app_electron/overrides/pre-launch/launcher-server.js`):**
+  - `win32`: mantiene `powershell` (`Shell.Application`).
+  - `darwin` (macOS): ejecuta `osascript -e 'POSIX path of (choose folder with prompt "Selecciona la carpeta para guardar los modelos")'`, gestionando la cancelación del usuario (`-128` / `User canceled`) y normalizando la barra final.
+  - `linux`: ejecuta `zenity --file-selection --directory` con fallback a `kdialog --getexistingdirectory`.
