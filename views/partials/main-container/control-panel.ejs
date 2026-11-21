@@ -361,13 +361,16 @@
             // Sincronizar visibilidad del contenedor de canales en el modal de sub-usuarios
             const modalContainer = channelSelect.closest('.channel-select-container');
             if (modalContainer) {
-                const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|apollo|apogee|ssl|midas|allen|heath|hi-fi|usb|coreaudio|external|pro/i;
-                const isProInterface =
-                    channels.length > 2 ||
-                    deviceId.startsWith('asio:') ||
-                    deviceId.startsWith('soundgrid') ||
-                    deviceId.startsWith('talkme') ||
-                    proRegex.test(deviceLabel);
+                const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|salida múltiple|dispositivo agregado|apollo|apogee|ssl|midas|allen|heath|hi-fi|usb|coreaudio|external/i;
+                const isProInterface = typeof window.isProAudioDevice === 'function'
+                    ? window.isProAudioDevice(deviceId, deviceLabel, channels.length)
+                    : (
+                        channels.length > 2 ||
+                        deviceId.startsWith('asio:') ||
+                        deviceId.startsWith('soundgrid') ||
+                        deviceId.startsWith('talkme') ||
+                        proRegex.test(deviceLabel)
+                    );
 
                 const shouldShow = channels.length > 1 && isProInterface;
                 modalContainer.style.display = shouldShow ? 'block' : 'none';

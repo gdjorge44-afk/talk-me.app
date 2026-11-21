@@ -78,6 +78,27 @@ class SMPTECapture {
         });
     }
 
+    async _loadWorkletModule(localCtx) {
+        let blobUrl = null;
+        try {
+            const resp = await fetch('/js/workers/smpte-processor.js', { cache: 'no-store' });
+            if (resp.ok) {
+                const code = await resp.text();
+                const blob = new Blob([code], { type: 'application/javascript' });
+                blobUrl = URL.createObjectURL(blob);
+                await localCtx.audioWorklet.addModule(blobUrl);
+                return;
+            }
+        } catch (fetchErr) {
+            console.warn('⚠️ [SMPTE] Fallback carga directa AudioWorklet:', fetchErr.message || fetchErr);
+        } finally {
+            if (blobUrl) {
+                try { URL.revokeObjectURL(blobUrl); } catch (_) { }
+            }
+        }
+        await localCtx.audioWorklet.addModule('/js/workers/smpte-processor.js');
+    }
+
     async start(deviceId = null, channelIndex = 0, deviceLabel = '') {
         const mySeq = ++this._startSeq;
 
@@ -118,7 +139,7 @@ class SMPTECapture {
 
             if (!acquiredStream) {
                 const constraints = (typeof window.getEliteConstraints === 'function')
-                    ? { audio: window.getEliteConstraints(this.currentDeviceId, resolvedLabel, chanIdx) }
+                    ? window.getEliteConstraints(this.currentDeviceId, resolvedLabel, chanIdx)
                     : {
                         audio: {
                             echoCancellation: false,
@@ -163,7 +184,7 @@ class SMPTECapture {
             try {
                 // Cada AudioContext necesita su propia carga del módulo
                 if (!localCtx._smpteLoaded) {
-                    localCtx._smpteLoaded = localCtx.audioWorklet.addModule('/js/workers/smpte-processor.js');
+                    localCtx._smpteLoaded = this._loadWorkletModule(localCtx);
                 }
                 await localCtx._smpteLoaded;
 
@@ -257,6 +278,7 @@ class SMPTECapture {
 
             } catch (workletErr) {
                 console.error('❌ [SMPTE] Fallo al cargar AudioWorklet:', workletErr);
+                if (window.AudioStateManager) window.AudioStateManager.set('smpteChannelError', true);
                 try { await localCtx.close(); } catch (_) { }
                 if (this.audioContext === localCtx) this.audioContext = null;
                 return false;

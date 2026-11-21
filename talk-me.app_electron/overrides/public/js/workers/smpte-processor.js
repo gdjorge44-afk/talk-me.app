@@ -21,6 +21,7 @@ class SMPTEProcessor extends AudioWorkletProcessor {
         this.samplesPerBit = 0;
         this.peak = 0;
         this.smoothedPeak = 0;
+        this.dcOffset = 0;
         this._telemetryBlocks = 0;
         
         // Frame actual en construcción
@@ -35,12 +36,13 @@ class SMPTEProcessor extends AudioWorkletProcessor {
         const samples = input[0];
         this.sampleRate = globalThis.sampleRate || 48000;
 
-        // [v60.Murphy-CoreAudio] Histéresis adaptativa: en macOS CoreAudio LTC de línea suele entrar
-        // a -20/-24 dBFS (0.06–0.10), lo que quedaba debajo de NOISE_THRESHOLD=0.1 fijo.
-        const MIN_NOISE_FLOOR = 0.015;
+        // [v60.Murphy-CoreAudio] Histéresis adaptativa + DC-blocker (elimina deriva DC en interfaces CoreAudio)
+        const MIN_NOISE_FLOOR = 0.008;
 
         for (let i = 0; i < samples.length; i++) {
-            const sample = samples[i];
+            const rawSample = samples[i];
+            this.dcOffset = (this.dcOffset * 0.995) + (rawSample * 0.005);
+            const sample = rawSample - this.dcOffset;
             const absSample = Math.abs(sample);
             if (absSample > this.peak) this.peak = absSample;
             this.smoothedPeak = Math.max(absSample, this.smoothedPeak * 0.9995);

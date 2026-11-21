@@ -446,6 +446,13 @@ function createWindow() {
         }
     });
 
+    session.defaultSession.setCertificateVerifyProc((request, callback) => {
+        if (request && (request.hostname === 'localhost' || request.hostname === '127.0.0.1')) {
+            return callback(0); // Aceptar certificado local auto-firmado en todos los subrecursos (AudioWorklet, Worker, WS)
+        }
+        return callback(-3); // Verificación estándar de Chromium para hosts externos
+    });
+
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
         const allowed = ['media', 'midi', 'midiSysex', 'notifications', 'pointerLock'];
         if (allowed.includes(permission)) return callback(true);

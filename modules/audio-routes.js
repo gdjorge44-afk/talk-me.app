@@ -30,10 +30,11 @@ router.get('/channels/:deviceId', async (req, res) => {
         const { label, type } = req.query;
         const direction = (type === 'output') ? 'output' : 'input';
         const clientKey = req.ip || (req.connection && req.connection.remoteAddress) || 'global';
-        const channels = await audioManager.getDeviceChannels(deviceId, label, clientKey, direction);
+        const result = await audioManager.getDeviceChannelInfo(deviceId, label, clientKey, direction);
         res.json({
             success: true,
-            data: channels
+            data: result.channels,
+            meta: result.meta
         });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });

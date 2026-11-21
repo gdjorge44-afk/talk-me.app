@@ -1,5 +1,8 @@
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+const execFileAsync = promisify(execFile);
 const soundgrid = require('./soundgrid-client');
 
 /**
@@ -13,6 +16,8 @@ class AudioDeviceManager {
         this.asioSupported = false;
         this.asioInstance = null;
         this.channelOverrides = new Map(); // [v60.ELITE] Mapa para capacidades reales reportadas por el frontend
+        this._coreAudioCache = { ts: 0, devices: [] };
+        this._coreAudioPromise = null;
         this._loadChannelOverrides();
         this._initAsio();
     }
@@ -37,8 +42,179 @@ class AudioDeviceManager {
         console.log('🔄 [AUDIO] Refreshing professional hardware list...');
         // Al sincronizar hardware, limpiamos los overrides dinámicos para forzar una nueva medición física real
         this.channelOverrides.clear();
+        this._coreAudioCache = { ts: 0, devices: [] };
         this._saveChannelOverrides();
         return await soundgrid.discoverNodes();
+    }
+
+    _isLocalClient(clientKey) {
+        const key = String(clientKey || '').trim().toLowerCase();
+        return key === '127.0.0.1' || key === '::1' || key === '::ffff:127.0.0.1' || key === 'localhost';
+    }
+
+    _normalizeDeviceName(name) {
+        if (!name || typeof name !== 'string') return '';
+        return name
+            .toLowerCase()
+            .replace(/^(predeterminado|default|standard|comunicaciones|communications)\s*-\s*/i, '')
+            .replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '')
+            .replace(/\s*\((built-in|integrado|integrada|virtual|usb)\)\s*$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    async _execSystemProfilerJson() {
+        const { stdout } = await execFileAsync('/usr/sbin/system_profiler', ['SPAudioDataType', '-json'], {
+            timeout: 3000,
+            maxBuffer: 2 * 1024 * 1024
+        });
+        return JSON.parse(stdout || '{}');
+    }
+
+    async _getMacCoreAudioDevices() {
+        if (process.platform !== 'darwin') return [];
+        if (this._coreAudioCache && (Date.now() - this._coreAudioCache.ts) < 10000 && Array.isArray(this._coreAudioCache.devices)) {
+            return this._coreAudioCache.devices;
+        }
+        if (this._coreAudioPromise) {
+            return await this._coreAudioPromise;
+        }
+
+        this._coreAudioPromise = (async () => {
+            try {
+                const parsed = await this._execSystemProfilerJson();
+                const sections = Array.isArray(parsed && parsed.SPAudioDataType) ? parsed.SPAudioDataType : [];
+                const rawItems = [];
+                const collectItems = (arr) => {
+                    for (const item of arr) {
+                        if (!item || typeof item !== 'object') continue;
+                        if (Array.isArray(item._items)) {
+                            collectItems(item._items);
+                        }
+                        if (item._name) {
+                            rawItems.push(item);
+                        }
+                    }
+                };
+                collectItems(sections);
+
+                const byNormName = new Map();
+                for (const item of rawItems) {
+                    const name = String(item._name || '').trim();
+                    const normName = this._normalizeDeviceName(name);
+                    if (!normName) continue;
+                    const inputChannels = parseInt(item.coreaudio_device_input, 10) || 0;
+                    const outputChannels = parseInt(item.coreaudio_device_output, 10) || 0;
+                    const transport = String(item.coreaudio_device_transport || '');
+                    const isBuiltin = /builtin/i.test(transport);
+
+                    if (byNormName.has(normName)) {
+                        const existing = byNormName.get(normName);
+                        existing.inputChannels = Math.max(existing.inputChannels, inputChannels);
+                        existing.outputChannels = Math.max(existing.outputChannels, outputChannels);
+                        existing.isBuiltin = existing.isBuiltin || isBuiltin;
+                        if (!existing.transport && transport) existing.transport = transport;
+                    } else {
+                        byNormName.set(normName, {
+                            name,
+                            normName,
+                            inputChannels,
+                            outputChannels,
+                            transport,
+                            isBuiltin
+                        });
+                    }
+                }
+
+                const devices = Array.from(byNormName.values());
+                this._coreAudioCache = { ts: Date.now(), devices };
+                return devices;
+            } catch (err) {
+                console.warn('⚠️ [AUDIO-HW] CoreAudio system_profiler fallback:', err.message);
+                return [];
+            } finally {
+                this._coreAudioPromise = null;
+            }
+        })();
+
+        return await this._coreAudioPromise;
+    }
+
+    _matchCoreAudioDevice(coreDevices, deviceLabel, direction = 'input') {
+        if (!Array.isArray(coreDevices) || coreDevices.length === 0) return null;
+        const normLabel = this._normalizeDeviceName(deviceLabel);
+        if (!normLabel || /^(default|por defecto del sistema|predeterminado|standard|mute)$/i.test(normLabel)) {
+            return null;
+        }
+
+        const dirPool = coreDevices.filter(d => (direction === 'output' ? d.outputChannels : d.inputChannels) > 0);
+        const searchPool = dirPool.length > 0 ? dirPool : coreDevices;
+
+        const exact = searchPool.find(d => d.normName === normLabel);
+        if (exact) return exact;
+
+        let bestSub = null;
+        let bestLen = 0;
+        for (const d of searchPool) {
+            if (!d.normName) continue;
+            if (normLabel.includes(d.normName) || d.normName.includes(normLabel)) {
+                if (d.normName.length > bestLen) {
+                    bestLen = d.normName.length;
+                    bestSub = d;
+                }
+            }
+        }
+        if (bestSub) return bestSub;
+
+        const rawLower = String(deviceLabel || '').toLowerCase();
+        const looksBuiltinLabel = /\b(built-in|macbook|imac|mac mini|mac studio|mac pro|internal|integrado|integrada)\b/i.test(rawLower);
+        if (looksBuiltinLabel) {
+            const builtinCandidates = searchPool.filter(d => d.isBuiltin);
+            if (builtinCandidates.length === 1) {
+                return builtinCandidates[0];
+            }
+            if (builtinCandidates.length > 1) {
+                const labelTokens = normLabel.split(/[^a-z0-9]+/).filter(t => t.length >= 3);
+                let bestBuilt = null;
+                let bestScore = -1;
+                for (const d of builtinCandidates) {
+                    const score = labelTokens.filter(t => d.normName.includes(t)).length;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestBuilt = d;
+                    }
+                }
+                if (bestBuilt) return bestBuilt;
+            }
+        }
+
+        return null;
+    }
+
+    async getDeviceChannelInfo(deviceId, deviceLabel = '', clientKey = 'global', direction = 'input') {
+        const dir = (direction === 'output') ? 'output' : 'input';
+        if (process.platform === 'darwin' && this._isLocalClient(clientKey) && deviceLabel) {
+            const coreDevices = await this._getMacCoreAudioDevices();
+            const matched = this._matchCoreAudioDevice(coreDevices, deviceLabel, dir);
+            if (matched) {
+                const chCount = (dir === 'output') ? matched.outputChannels : matched.inputChannels;
+                if (chCount > 0) {
+                    console.log(`🍎 [COREAUDIO-HAL] ${matched.name} (${matched.transport}, ${dir}) -> ${chCount} canales`);
+                    return {
+                        channels: this._buildChannelList(chCount),
+                        meta: {
+                            source: 'coreaudio',
+                            isBuiltin: !!matched.isBuiltin,
+                            transport: matched.transport,
+                            name: matched.name
+                        }
+                    };
+                }
+            }
+        }
+
+        const channels = await this.getDeviceChannels(deviceId, deviceLabel, clientKey, dir);
+        return { channels, meta: null };
     }
 
     /**

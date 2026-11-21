@@ -205,7 +205,24 @@ window.audioState = audioState;
  * [v60.ELITE] Regex unificado para hardware de audio profesional, interfaces multicanal y buses virtuales
  * (Windows ASIO/Waves SoundGrid/WDM + macOS CoreAudio/Aggregate/Multi-Output/Loopback/BlackHole + Linux ALSA/JACK)
  */
-window.PRO_AUDIO_REGEX = /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|digico|ravenna|motu|rme|presonus|audiobox|steinberg|behringer|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|virtual|vb-audio|cable|vac|voicemeeter|blackhole|loopback|aggregate|multi-output|salida múltiple|dispositivo agregado|hi-fi|usb|coreaudio|external|pro/i;
+window.PRO_AUDIO_REGEX = /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|digico|ravenna|motu|rme|presonus|audiobox|steinberg|behringer|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|virtual|vb-audio|cable|vac|voicemeeter|blackhole|loopback|aggregate|multi-output|salida múltiple|dispositivo agregado|audient|m-audio|arturia|tascam|zoom|mackie|soundcraft|avid|digidesign|lynx|merging|rode|komplete|hi-fi|usb|coreaudio|external/i;
+
+window.BUILTIN_AUDIO_REGEX = /\b(built-in|macbook|imac|mac mini|mac studio|mac pro|airpods|earpods|iphone|ipad|internal|integrado|integrada|realtek|conexant|high definition audio|intel smart sound|amd high definition|nvidia high definition|webcam|camera|cámara|facetime|bluetooth|hands-free|headset|auriculares)\b/i;
+
+window.isProAudioDevice = function (deviceId = '', deviceLabel = '', channelCount = 1) {
+    if (channelCount > 2) return true;
+    const idStr = String(deviceId || '');
+    if (idStr.startsWith('asio:') || idStr.startsWith('soundgrid') || idStr.startsWith('talkme')) return true;
+    const cleanLbl = String(deviceLabel || '')
+        .replace(/^(predeterminado|default|standard|comunicaciones|communications)\s*-\s*/i, '')
+        .trim();
+    if (!cleanLbl || /^(default|system default|por defecto del sistema|por defecto|predeterminado|standard|comunicaciones|communications|mute|silencio)$/i.test(cleanLbl)) {
+        return false;
+    }
+    if (window.BUILTIN_AUDIO_REGEX && window.BUILTIN_AUDIO_REGEX.test(cleanLbl)) return false;
+    if (window.PRO_AUDIO_REGEX && window.PRO_AUDIO_REGEX.test(cleanLbl)) return true;
+    return channelCount >= 2;
+};
 
 /**
  * [v60.ELITE] Generador Síncrono de Restricciones para Hardware Profesional
@@ -243,7 +260,8 @@ window.getEliteConstraints = function (deviceId, label = '', requiredChannel = n
         ? parseInt(requiredChannel, 10)
         : ((window.audioState && typeof window.audioState.get === 'function') ? (parseInt(window.audioState.get('inputChannel'), 10) || 0) : 0);
 
-    const isPro = !isIOS && (!label || window.PRO_AUDIO_REGEX.test(label) || selectedChannel > 0 || requiredChannel !== null);
+    const isBuiltin = !!(label && window.BUILTIN_AUDIO_REGEX && window.BUILTIN_AUDIO_REGEX.test(label));
+    const isPro = !isIOS && (!label || window.isProAudioDevice(deviceId, label, selectedChannel + 1) || selectedChannel > 0 || (requiredChannel !== null && !isBuiltin));
 
     const baseConstraints = {
         deviceId: (deviceId && deviceId !== 'default') ? { exact: deviceId } : (deviceId ? { exact: deviceId } : undefined)
@@ -282,7 +300,7 @@ window.getEliteConstraints = function (deviceId, label = '', requiredChannel = n
                 autoGainControl: true
             });
         } else {
-            baseConstraints.channelCount = { ideal: Math.max(2, selectedChannel + 1) };
+            baseConstraints.channelCount = { ideal: isBuiltin && selectedChannel === 0 ? 1 : Math.max(2, selectedChannel + 1) };
             Object.assign(baseConstraints, {
                 echoCancellation: true,
                 noiseSuppression: true,
@@ -1841,7 +1859,7 @@ window.getDeviceStream = async function (deviceId, options = {}) {
         try {
             stream = await navigator.mediaDevices.getUserMedia(constraints);
         } catch (err) {
-            const isPro = (window.PRO_AUDIO_REGEX && window.PRO_AUDIO_REGEX.test(deviceLabel || '')) || (reqCh !== null && reqCh > 0);
+            const isPro = (typeof window.isProAudioDevice === 'function' ? window.isProAudioDevice(deviceId, deviceLabel, (reqCh || 0) + 1) : false) || (reqCh !== null && reqCh > 0);
             if (isPro) {
                 console.warn('⚠️ [AUDIO-HW] getUserMedia falló con constraints Pro. Intentando recuperación automática...', err);
                 const fallbackConstraints = {
@@ -2263,14 +2281,16 @@ async function updateChannelSelectors(type, deviceId) {
             return;
         }
 
-        // 1. Intentar obtener canales del Backend aislados por sentido (ASIO/SoundGrid/Virtual)
+        // 1. Intentar obtener canales del Backend aislados por sentido (ASIO/SoundGrid/CoreAudio HAL/Virtual)
         let channels = [];
+        let backendMeta = null;
         const deviceLabel = deviceSelect.selectedOptions[0]?.text || '';
         const resp = await fetch(`/api/audio/channels/${encodeURIComponent(deviceId || 'default')}?label=${encodeURIComponent(deviceLabel)}&type=${encodeURIComponent(direction)}`);
         if (resp.ok) {
             const json = await resp.json();
             if (json.success && json.data && json.data.length > 0) {
                 channels = json.data;
+                backendMeta = json.meta || null;
                 // [v60.ELITE] CRÍTICO: Si el backend nos da los canales (ej. de Firefox a Chrome),
                 // DEBEMOS guardarlos en localStorage para que getEliteConstraints pueda forzar {exact: N} en Chrome.
                 if (direction === 'input' && deviceId) {
@@ -2283,7 +2303,7 @@ async function updateChannelSelectors(type, deviceId) {
         // 2. Fallback: Si no hay datos del backend, intentar detectar mediante Web Audio / MediaDevices
         if (channels.length === 0) {
             let count = 1;
-            const isProbablyPro = window.PRO_AUDIO_REGEX ? window.PRO_AUDIO_REGEX.test(deviceLabel) : /soundgrid|waves|asio|focusrite|scarlett|dante|antelope|madi|digico|ravenna|motu|rme|presonus|audiobox|steinberg|behringer|roland|yamaha|uaudio|apollo|apogee|ssl|midas|allen|heath|volt|virtual|vb-audio|cable|vac|voicemeeter|blackhole|loopback|aggregate|multi-output|hi-fi|usb|coreaudio|external|pro/i.test(deviceLabel);
+            const isProbablyPro = typeof window.isProAudioDevice === 'function' ? window.isProAudioDevice(deviceId, deviceLabel, 1) : false;
 
             if (direction === 'output') {
                 let activeOutCtx = (typeof audioCtx !== 'undefined' && audioCtx) ? audioCtx : window.audioContext;
@@ -2351,6 +2371,10 @@ async function updateChannelSelectors(type, deviceId) {
                             // Solo consideramos intoxicado si es un protocolo de red ultra-denso que reporta <= 2 canales por WDM
                             const isNetworkPoisoned = (count <= 2 && isUltraHighDensity);
 
+                            if (direction === 'input' && window.BUILTIN_AUDIO_REGEX && window.BUILTIN_AUDIO_REGEX.test(deviceLabel || '') && count <= 2) {
+                                count = 1;
+                            }
+
                             if (count > 0 && !isNetworkPoisoned) {
                                 const lastSent = localStorage.getItem(cacheKey);
                                 if (lastSent !== String(count)) {
@@ -2399,16 +2423,24 @@ async function updateChannelSelectors(type, deviceId) {
             select.appendChild(opt);
         });
 
-        // [v59.31] Lgica de visibilidad mejorada para SoundGrid/ASIO
+        // [v59.31] Lgica de visibilidad mejorada para SoundGrid/ASIO/CoreAudio HAL
         const container = select.closest('.channel-select-container');
         if (container) {
-            // Heurstica de Identificacin de Hardware Profesional/Virtual (RJ45 detectado)
-            const isProInterface =
-                channels.length > 2 ||
-                deviceId.startsWith('asio:') ||
-                deviceId.startsWith('soundgrid') ||
-                deviceId.startsWith('talkme') ||
-                (window.PRO_AUDIO_REGEX ? window.PRO_AUDIO_REGEX.test(deviceLabel) : /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|volt|antelope|virtual|soundgrid|vac|hi-fi|blackhole|loopback|aggregate|apollo|apogee|dante/i.test(deviceLabel));
+            // Heurstica de Identificacin de Hardware Profesional/Virtual (RJ45 / CoreAudio HAL)
+            let isProInterface;
+            if (backendMeta && backendMeta.source === 'coreaudio') {
+                if (backendMeta.isBuiltin && channels.length <= 2) {
+                    isProInterface = false;
+                } else if (!backendMeta.isBuiltin && channels.length > 1) {
+                    isProInterface = true;
+                } else {
+                    isProInterface = channels.length > 2;
+                }
+            } else {
+                isProInterface = typeof window.isProAudioDevice === 'function'
+                    ? window.isProAudioDevice(deviceId, deviceLabel, channels.length)
+                    : (channels.length > 2 || deviceId.startsWith('asio:') || deviceId.startsWith('soundgrid') || deviceId.startsWith('talkme'));
+            }
 
             // IMPORTANTE: Para SoundGrid, siempre mostramos el selector si tenemos canales, 
             // ya que suele ser una fuente digital multicanal por RJ45.
@@ -2623,11 +2655,13 @@ window.detectChannelsForDevice = async function (deviceId, deviceLabel, forceRef
             return window._detectedDeviceChannels[deviceId];
         }
         let channels = [];
+        let backendMeta = null;
         const resp = await fetch(`/api/audio/channels/${encodeURIComponent(deviceId || 'default')}?label=${encodeURIComponent(deviceLabel || '')}&type=input`);
         if (resp.ok) {
             const json = await resp.json();
             if (json.success && Array.isArray(json.data) && json.data.length > 0) {
                 channels = json.data;
+                backendMeta = json.meta || null;
                 if (deviceId) {
                     localStorage.setItem(`talkme_caps_${deviceId}`, channels.length);
                 }
@@ -2636,8 +2670,10 @@ window.detectChannelsForDevice = async function (deviceId, deviceLabel, forceRef
         // If backend didn't return anything, fall back to saved caps / WebAudio + descending probe
         if (!Array.isArray(channels) || channels.length === 0) {
             let count = 1;
-            const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|hi-fi|usb|coreaudio|external|pro/i;
-            const looksPro = proRegex.test(deviceLabel || '');
+            const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|salida múltiple|dispositivo agregado|hi-fi|usb|coreaudio|external/i;
+            const looksPro = typeof window.isProAudioDevice === 'function'
+                ? window.isProAudioDevice(deviceId, deviceLabel, 1)
+                : proRegex.test(deviceLabel || '');
             const savedCaps = deviceId ? parseInt(localStorage.getItem(`talkme_caps_${deviceId}`), 10) : 0;
 
             if (!forceRefresh && savedCaps > 2) {
@@ -2718,14 +2754,31 @@ window.detectChannelsForDevice = async function (deviceId, deviceLabel, forceRef
                 }
             }
 
+            if (window.BUILTIN_AUDIO_REGEX && window.BUILTIN_AUDIO_REGEX.test(deviceLabel || '') && count <= 2) {
+                count = 1;
+            }
+
             channels = [];
             for (let i = 0; i < count; i++) channels.push({ index: i, label: `Ch ${i + 1}` });
         }
 
         // Save to cache and return
         try {
-            const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|hi-fi|usb|coreaudio|external|pro/i;
-            const isProInterface = (channels.length > 2) || (deviceId && (String(deviceId).startsWith('asio:') || String(deviceId).startsWith('soundgrid') || String(deviceId).startsWith('talkme'))) || proRegex.test(deviceLabel || '');
+            let isProInterface;
+            if (backendMeta && backendMeta.source === 'coreaudio') {
+                if (backendMeta.isBuiltin && channels.length <= 2) {
+                    isProInterface = false;
+                } else if (!backendMeta.isBuiltin && channels.length > 1) {
+                    isProInterface = true;
+                } else {
+                    isProInterface = channels.length > 2;
+                }
+            } else {
+                const proRegex = window.PRO_AUDIO_REGEX || /audiobox|presonus|focusrite|scarlett|behringer|motu|rme|steinberg|roland|yamaha|uaudio|universal audio|apollo|apogee|ssl|midas|allen|heath|volt|antelope|virtual|soundgrid|waves|dante|madi|digico|ravenna|vac|voicemeeter|vb-audio|cable|asio|blackhole|loopback|aggregate|multi-output|salida múltiple|dispositivo agregado|hi-fi|usb|coreaudio|external/i;
+                isProInterface = typeof window.isProAudioDevice === 'function'
+                    ? window.isProAudioDevice(deviceId, deviceLabel, channels.length)
+                    : ((channels.length > 2) || (deviceId && (String(deviceId).startsWith('asio:') || String(deviceId).startsWith('soundgrid') || String(deviceId).startsWith('talkme'))) || proRegex.test(deviceLabel || ''));
+            }
             if (!isProInterface && channels.length <= 2) {
                 // Collapse to single channel for non-pro devices to match panel behavior
                 channels = [{ index: 0, label: 'Ch 1' }];
