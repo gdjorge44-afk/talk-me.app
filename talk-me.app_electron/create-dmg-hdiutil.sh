@@ -91,13 +91,28 @@ APP_VERSION="${APP_VERSION#v}"
 DMG_OUTPUT="dist_final/Talk-me.app_${APP_VERSION}_Setup.dmg"
 rm -f "$DMG_OUTPUT" 2>/dev/null || true
 
-# Creación mediante hdiutil UDZO Ultra Compressed (exactamente como el 1 de Noviembre)
-hdiutil create \
-    -volname "Talk-me" \
-    -srcfolder "$DMG_STAGING" \
-    -ov \
-    -format UDZO \
-    "$DMG_OUTPUT"
+# Creación mediante hdiutil UDZO Ultra Compressed (con reintentos ante "Resource busy" de Spotlight en CI)
+sync
+DMG_OK=false
+for ATTEMPT in 1 2 3 4 5; do
+    echo "  -> hdiutil create (intento $ATTEMPT/5)..."
+    rm -f "$DMG_OUTPUT" 2>/dev/null || true
+    if hdiutil create \
+        -volname "Talk-me" \
+        -srcfolder "$DMG_STAGING" \
+        -ov \
+        -format UDZO \
+        "$DMG_OUTPUT"; then
+        DMG_OK=true
+        break
+    fi
+    echo "  ⚠️ hdiutil ocupado (Resource busy), reintentando en 4s..."
+    sleep 4
+done
+if [ "$DMG_OK" != "true" ]; then
+    echo "❌ Error crítico: hdiutil create falló tras 5 intentos."
+    exit 1
+fi
 
 rm -rf "$DMG_STAGING" 2>/dev/null || true
 
