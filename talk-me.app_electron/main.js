@@ -480,6 +480,14 @@ app.whenReady().then(async () => {
         } catch (_) { }
     }
     try {
+        // [v60.HSTS-HEAL] Purgar estado HSTS persistido para evitar que Chromium fuerce HTTPS sobre el Launcher HTTP (localhost)
+        const hstsFile = path.join(app.getPath('userData'), 'TransportSecurity');
+        if (fs.existsSync(hstsFile)) {
+            fs.unlinkSync(hstsFile);
+            console.log('🧹 [ELECTRON] Archivo TransportSecurity (HSTS) purgado al arrancar.');
+        }
+    } catch (_) { }
+    try {
         await session.defaultSession.clearCache();
         console.log('🧹 [ELECTRON] Caché HTTP de Chromium purgada al arrancar.');
     } catch (e) {

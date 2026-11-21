@@ -12,6 +12,8 @@ class SMPTECapture {
         this.stream = null;
         this.processor = null;
         this.smpteNode = null;
+        this.sourceNode = null;
+        this.splitterNode = null;
         this.silentGain = null;
         this.isActive = false;
         this.sampleRate = 48000;
@@ -22,6 +24,7 @@ class SMPTECapture {
         this._listenersBound = false;
         this._startSeq = 0;
         this._ownsStream = false;
+        this._ownsContext = false;
         
         // [v60.Elite] Blindaje Defensivo: Evitar crash si el socket no está listo
         if (this.socket) {
@@ -165,19 +168,22 @@ class SMPTECapture {
             this.stream = acquiredStream;
             this._ownsStream = ownsStream;
 
-            const localCtx = new (window.AudioContext || window.webkitAudioContext)({
+            const sharedCtx = (window.audioContext && window.audioContext.state !== 'closed') ? window.audioContext : null;
+            const localCtx = sharedCtx || new (window.AudioContext || window.webkitAudioContext)({
                 latencyHint: 'interactive'
             });
+            this._ownsContext = !sharedCtx;
             this.audioContext = localCtx;
 
-            // [v60.Elite] Auto-Recuperación de Contexto
-            // Evita que el reloj se pare si el navegador suspende el audio al reproducir otros sonidos.
-            localCtx.onstatechange = () => {
-                if (this.audioContext === localCtx && localCtx.state === 'suspended' && this.isActive) {
-                    console.warn('⚠️ [SMPTE] AudioContext suspendido. Intentando reanudar...');
-                    localCtx.resume().catch(() => { });
-                }
-            };
+            // [v60.Elite] Auto-Recuperación de Contexto (solo si somos dueños del contexto)
+            if (this._ownsContext) {
+                localCtx.onstatechange = () => {
+                    if (this.audioContext === localCtx && localCtx.state === 'suspended' && this.isActive) {
+                        console.warn('⚠️ [SMPTE] AudioContext suspendido. Intentando reanudar...');
+                        localCtx.resume().catch(() => { });
+                    }
+                };
+            }
             this.sampleRate = localCtx.sampleRate;
 
             // [v60.Elite] Carga del Procesador "Tanque Ágil" (AudioWorklet)
@@ -189,7 +195,9 @@ class SMPTECapture {
                 await localCtx._smpteLoaded;
 
                 if (mySeq !== this._startSeq || this.audioContext !== localCtx) {
-                    try { await localCtx.close(); } catch (_) { }
+                    if (this._ownsContext) {
+                        try { await localCtx.close(); } catch (_) { }
+                    }
                     return false;
                 }
 
@@ -237,7 +245,11 @@ class SMPTECapture {
                 };
 
                 const source = localCtx.createMediaStreamSource(this.stream);
+                this.sourceNode = source;
                 const track = this.stream.getAudioTracks()[0];
+                if (track && !this._isStreamShared(this.stream)) {
+                    track.enabled = true;
+                }
                 const settings = track ? track.getSettings() : {};
                 const actualChannels = settings.channelCount || source.channelCount || 1;
                 
@@ -248,6 +260,7 @@ class SMPTECapture {
 
                 const splitterChannels = Math.max(actualChannels, chanIdx + 1, 2);
                 const splitter = localCtx.createChannelSplitter(splitterChannels);
+                this.splitterNode = splitter;
                 source.connect(splitter);
                 
                 // Conectamos el canal seleccionado al procesador (input 0)
@@ -279,8 +292,13 @@ class SMPTECapture {
             } catch (workletErr) {
                 console.error('❌ [SMPTE] Fallo al cargar AudioWorklet:', workletErr);
                 if (window.AudioStateManager) window.AudioStateManager.set('smpteChannelError', true);
-                try { await localCtx.close(); } catch (_) { }
-                if (this.audioContext === localCtx) this.audioContext = null;
+                if (this._ownsContext) {
+                    try { await localCtx.close(); } catch (_) { }
+                }
+                if (this.audioContext === localCtx) {
+                    this.audioContext = null;
+                    this._ownsContext = false;
+                }
                 return false;
             }
 
@@ -292,10 +310,20 @@ class SMPTECapture {
     }
 
     async stop() {
-        const hadResources = this.isActive || this.audioContext || this.smpteNode || this.silentGain || this.stream;
+        const hadResources = this.isActive || this.audioContext || this.sourceNode || this.splitterNode || this.smpteNode || this.silentGain || this.stream;
         if (!hadResources) return;
 
         this.isActive = false;
+
+        if (this.sourceNode) {
+            try { this.sourceNode.disconnect(); } catch (_) { }
+            this.sourceNode = null;
+        }
+
+        if (this.splitterNode) {
+            try { this.splitterNode.disconnect(); } catch (_) { }
+            this.splitterNode = null;
+        }
 
         if (this.smpteNode) {
             try { this.smpteNode.disconnect(); } catch (_) { }
@@ -309,10 +337,14 @@ class SMPTECapture {
 
         if (this.audioContext) {
             const ctx = this.audioContext;
+            const ownsCtx = this._ownsContext;
             this.audioContext = null;
-            try {
-                await ctx.close();
-            } catch (e) {}
+            this._ownsContext = false;
+            if (ownsCtx) {
+                try {
+                    await ctx.close();
+                } catch (e) {}
+            }
         }
 
         if (this.stream) {

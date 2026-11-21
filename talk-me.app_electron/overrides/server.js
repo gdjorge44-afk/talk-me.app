@@ -2046,6 +2046,7 @@ app.locals.langNames = LANG_NAMES;
 // --- 🛡️ ELITE SECURITY SHIELD (Hallazgo 001, 002) ---
 // Content Security Policy (CSP) & Defense-in-Depth
 app.use(helmet({
+  hsts: false, // Evita que Chromium cachee HSTS en localhost y rompa el Launcher HTTP al reabrir la app
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'", "blob:"],

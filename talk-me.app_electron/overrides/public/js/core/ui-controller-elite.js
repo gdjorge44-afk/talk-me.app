@@ -255,6 +255,7 @@ window.getEliteConstraints = function (deviceId, label = '', requiredChannel = n
     // Sólo iOS sufre colisión kernel AVAudioSession con speechSynthesis; macOS Desktop debe tener Bypass DSP total
     // para no activar Apple VoiceProcessingIO (auto-ducking/filtering/fluctuación de volumen).
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isMacDesktop = !isIOS && /Mac/i.test(navigator.platform || navigator.userAgent);
 
     const selectedChannel = (requiredChannel !== null && requiredChannel !== undefined && !isNaN(parseInt(requiredChannel, 10)))
         ? parseInt(requiredChannel, 10)
@@ -302,9 +303,9 @@ window.getEliteConstraints = function (deviceId, label = '', requiredChannel = n
         } else {
             baseConstraints.channelCount = { ideal: isBuiltin && selectedChannel === 0 ? 1 : Math.max(2, selectedChannel + 1) };
             Object.assign(baseConstraints, {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true
+                echoCancellation: !isMacDesktop,
+                noiseSuppression: !isMacDesktop,
+                autoGainControl: !isMacDesktop
             });
         }
     }
