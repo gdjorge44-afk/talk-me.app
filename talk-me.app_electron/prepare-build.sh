@@ -154,6 +154,10 @@ echo " [5/6] Instalando dependencias limpias de producción en staging..."
 echo "========================================================"
 cd app_build
 npm install --omit=dev
+if [ ! -d "node_modules/vosk" ]; then
+    echo "  ⚠️ vosk no quedó instalado tras optionalDependencies; instalando explícitamente..."
+    npm install vosk@^0.3.39 --no-save
+fi
 cd ..
 echo "  [OK] Dependencias limpias de producción listas en staging."
 
