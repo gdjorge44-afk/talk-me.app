@@ -155,8 +155,24 @@ echo "========================================================"
 cd app_build
 npm install --omit=dev
 if [ ! -d "node_modules/vosk" ]; then
-    echo "  ⚠️ vosk no quedó instalado tras optionalDependencies; instalando explícitamente..."
-    npm install vosk@0.3.39 --no-save --foreground-scripts
+    echo "  ⚠️ vosk no quedó instalado tras optionalDependencies; instalando y parcheando ffi-napi para Node 22..."
+    npm install vosk@0.3.39 --no-save --ignore-scripts
+    node -e "
+      const fs = require('fs');
+      const g = 'node_modules/get-uv-event-loop-napi-h/include/get-uv-event-loop-napi.h';
+      if (fs.existsSync(g)) {
+        fs.writeFileSync(g, fs.readFileSync(g, 'utf8').replace('= &napi_get_uv_event_loop;', '= (get_uv_event_loop_fn)&napi_get_uv_event_loop;'));
+      }
+      for (const p of [
+        'node_modules/ffi-napi/node_modules/node-addon-api/napi-inl.h',
+        'node_modules/node-addon-api/napi-inl.h'
+      ]) {
+        if (fs.existsSync(p)) {
+          fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/napi_add_finalizer\\(env,\\s*obj,\\s*data,\\s*finalizer,/g, 'napi_add_finalizer(env, obj, data, (node_api_basic_finalize)finalizer,'));
+        }
+      }
+    "
+    npm rebuild ffi-napi ref-napi --foreground-scripts
 fi
 if [ ! -f "node_modules/vosk/package.json" ]; then
     echo "❌ ERROR: vosk@0.3.39 no se instaló en app_build/node_modules/vosk"
