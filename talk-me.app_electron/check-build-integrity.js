@@ -22,7 +22,8 @@ const requiredFiles = [
     path.join(__dirname, 'app_build', 'preload.js'),
     path.join(__dirname, 'app_build', 'server.js'),
     path.join(__dirname, 'app_build', 'wifi-detector.js'),
-    path.join(__dirname, 'app_build', 'cert-manager.js')
+    path.join(__dirname, 'app_build', 'cert-manager.js'),
+    path.join(__dirname, 'app_build', 'node_modules', 'vosk', 'package.json')
 ];
 
 if (isWin) {
