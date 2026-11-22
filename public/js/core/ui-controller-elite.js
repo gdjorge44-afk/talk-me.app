@@ -1754,21 +1754,41 @@ window._deviceStreamCacheTTL = window._deviceStreamCacheTTL || (5 * 60 * 1000); 
 
 window._deviceStreamCacheCleanup = function () {
     try {
+        const isStreamInUse = (stream) => {
+            if (!stream) return false;
+            if (window.mediaStream === stream) return true;
+            if (window.smpteCapture && window.smpteCapture.stream === stream) return true;
+            if (window._subUserPipelines) {
+                for (const subId of Object.keys(window._subUserPipelines)) {
+                    const p = window._subUserPipelines[subId];
+                    if (p && p.stream === stream) return true;
+                }
+            }
+            return false;
+        };
+
         const entries = Object.keys(window._deviceStreamCache).map(k => ({ id: k, ts: window._deviceStreamCache[k].createdAt || 0 }));
         const now = Date.now();
-        // Remove expired
+        // Remove expired (protegiendo streams activos en directo: Master, SMPTE y Sub-usuarios)
         entries.forEach(e => {
             if (now - e.ts > window._deviceStreamCacheTTL) {
-                try { const s = window._deviceStreamCache[e.id]; if (s && s.stream && s.stream.getTracks) s.stream.getTracks().forEach(t => t.stop()); } catch (_) { }
+                const s = window._deviceStreamCache[e.id];
+                if (s && isStreamInUse(s.stream)) {
+                    s.createdAt = now;
+                    return;
+                }
+                try { if (s && s.stream && s.stream.getTracks) s.stream.getTracks().forEach(t => t.stop()); } catch (_) { }
                 try { delete window._deviceStreamCache[e.id]; } catch (_) { }
                 console.debug(' deviceStreamCache: removed expired', e.id);
             }
         });
-        // Enforce max size (LRU by createdAt)
-        const remaining = Object.keys(window._deviceStreamCache).map(k => ({ id: k, ts: window._deviceStreamCache[k].createdAt || 0 }));
+        // Enforce max size (LRU by createdAt, nunca expulsando streams activos)
+        const remaining = Object.keys(window._deviceStreamCache)
+            .map(k => ({ id: k, ts: window._deviceStreamCache[k].createdAt || 0, inUse: isStreamInUse(window._deviceStreamCache[k].stream) }));
         if (remaining.length > window._deviceStreamCacheMax) {
-            remaining.sort((a, b) => a.ts - b.ts); // oldest first
-            const toRemove = remaining.slice(0, remaining.length - window._deviceStreamCacheMax);
+            const evictable = remaining.filter(r => !r.inUse).sort((a, b) => a.ts - b.ts);
+            const excess = remaining.length - window._deviceStreamCacheMax;
+            const toRemove = evictable.slice(0, excess);
             toRemove.forEach(r => {
                 try { const s = window._deviceStreamCache[r.id]; if (s && s.stream && s.stream.getTracks) s.stream.getTracks().forEach(t => t.stop()); } catch (_) { }
                 try { delete window._deviceStreamCache[r.id]; } catch (_) { }
@@ -2025,6 +2045,27 @@ window.switchMic = async function (deviceId) {
         // [v60.Phase 2] Auditoría de Integridad post-cambio
         if (window.settingsUI && typeof window.settingsUI.verifyHardwareIntegrity === 'function') {
             await window.settingsUI.verifyHardwareIntegrity();
+        }
+
+        // [v60.Murphy-SMPTE] Auto-reenganche de SMPTE si estaba activo y compartía dispositivo o perdió track
+        try {
+            if (window.smpteCapture && window.smpteCapture.isActive) {
+                const smpteTrack = window.smpteCapture.stream && window.smpteCapture.stream.getAudioTracks
+                    ? window.smpteCapture.stream.getAudioTracks()[0]
+                    : null;
+                const smpteEnded = !smpteTrack || smpteTrack.readyState === 'ended';
+                const smpteMatchesNew = window.smpteCapture.currentDeviceId === deviceId ||
+                    (window.areDevicesIdentical && window.areDevicesIdentical(window.smpteCapture.currentDeviceId, deviceId));
+                if (smpteEnded || smpteMatchesNew || (window.smpteCapture.lastPeak || 0) === 0) {
+                    const smpteDev = window.smpteCapture.currentDeviceId;
+                    const smpteChan = window.smpteCapture.currentChannelIndex || 0;
+                    const smpteLabel = localStorage.getItem('talkme_smpte_label') || '';
+                    console.log(`🔄 [SMPTE] Re-enganchando tras switchMic (${smpteLabel || smpteDev}, Ch ${smpteChan + 1})...`);
+                    window.smpteCapture.start(smpteDev, smpteChan, smpteLabel);
+                }
+            }
+        } catch (smpteRehookErr) {
+            console.warn('⚠️ [SMPTE] Error en auto-reenganche pos-switchMic:', smpteRehookErr.message || smpteRehookErr);
         }
     } catch (error) {
         console.error(' [AUDIO] Error al cambiar micrófono:', error);
@@ -3302,13 +3343,8 @@ document.addEventListener('DOMContentLoaded', function () {
         initTriggerWorker();
         initSocket();
 
-        // [v60.Elite] Auto-inicio de captura SMPTE en segundo plano (Background Service)
-        const savedSmpteDev = localStorage.getItem('talkme_smpte_device');
-        const savedSmpteChan = parseInt(localStorage.getItem('talkme_smpte_channel')) || 1;
-        if (savedSmpteDev && savedSmpteDev !== 'default' && window.smpteCapture) {
-            console.log('🕒 [v60.Elite] Activando Escucha SMPTE Global desde persistencia...');
-            window.smpteCapture.start(savedSmpteDev, savedSmpteChan - 1);
-        }
+        // [v60.Murphy-SMPTE] La auto-ignición SMPTE corre de forma determinista en getAudioDevices() -> autoIgniteSmpte(),
+        // cuando window.lastAudioDevices ya tiene etiquetas y deviceIds reales (evita carrera en frío con initSocket).
 
         if (window.initWakeLockSystem) window.initWakeLockSystem();
         initVoiceWave();

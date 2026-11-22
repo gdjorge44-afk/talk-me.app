@@ -14,8 +14,10 @@ class SMPTECapture {
         this.smpteNode = null;
         this.sourceNode = null;
         this.splitterNode = null;
+        this.analyserNode = null;
         this.silentGain = null;
         this.isActive = false;
+        this.lastPeak = 0;
         this.sampleRate = 48000;
         this.bufferSize = 1024; 
         this.currentChannelIndex = 0; // [v60.Elite] Trackeo de canal activo
@@ -25,6 +27,7 @@ class SMPTECapture {
         this._startSeq = 0;
         this._ownsStream = false;
         this._ownsContext = false;
+        this._diagTimer = null;
         
         // [v60.Elite] Blindaje Defensivo: Evitar crash si el socket no está listo
         if (this.socket) {
@@ -81,6 +84,36 @@ class SMPTECapture {
         });
     }
 
+    _matchesActiveMaster(deviceId, resolvedLabel) {
+        try {
+            if (!window.mediaStream || !window.mediaStream.active) return false;
+            const masterTrack = window.mediaStream.getAudioTracks ? window.mediaStream.getAudioTracks()[0] : null;
+            if (!masterTrack || masterTrack.readyState !== 'live') return false;
+            const masterDevId = masterTrack.getSettings ? (masterTrack.getSettings().deviceId || '') : '';
+            const masterLabel = masterTrack.label || '';
+            if (deviceId && deviceId !== 'default' && masterDevId && masterDevId === deviceId) {
+                return true;
+            }
+            const stripPrefix = (s) => String(s || '').replace(/^(predeterminado|default|standard|comunicaciones|communications)\s*-\s*/i, '').trim().toLowerCase();
+            const cleanReq = stripPrefix(resolvedLabel);
+            const cleanMaster = stripPrefix(masterLabel);
+            if (cleanReq && cleanMaster && cleanReq === cleanMaster) {
+                return true;
+            }
+            return false;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    _emitDiag(phase, payload = {}) {
+        try {
+            if (this.socket && this.socket.connected) {
+                this.socket.emit('smpte-diag', { phase, ...payload, ts: Date.now() });
+            }
+        } catch (_) { }
+    }
+
     async _loadWorkletModule(localCtx) {
         let blobUrl = null;
         try {
@@ -114,6 +147,7 @@ class SMPTECapture {
         this.currentChannelIndex = parseInt(channelIndex, 10) || 0;
         this.currentDeviceId = deviceId || 'default';
         this.isMonitoringOnly = false; // Reset al empezar
+        this.lastPeak = 0;
         let chanIdx = this.currentChannelIndex;
 
         let resolvedLabel = deviceLabel || '';
@@ -125,37 +159,47 @@ class SMPTECapture {
         try {
             let acquiredStream = null;
             let ownsStream = false;
+            let isSharedWithMaster = false;
 
-            if (typeof window.getDeviceStream === 'function') {
-                try {
-                    acquiredStream = await window.getDeviceStream(this.currentDeviceId, {
-                        force: false,
-                        requiredChannel: chanIdx,
-                        label: resolvedLabel
-                    });
+            // [v60.Murphy-CoreAudio] Doble vía explícita:
+            // Camino A: Si SMPTE coincide con la tarjeta activa del Master (y cubre el canal pedido), compartir stream + contexto.
+            if (this._matchesActiveMaster(this.currentDeviceId, resolvedLabel)) {
+                const masterTrack = window.mediaStream.getAudioTracks()[0];
+                const masterCh = (masterTrack && masterTrack.getSettings && masterTrack.getSettings().channelCount) || 1;
+                if (chanIdx === 0 || masterCh > chanIdx) {
+                    acquiredStream = window.mediaStream;
                     ownsStream = false;
-                } catch (sharedErr) {
-                    console.warn('⚠️ [SMPTE] getDeviceStream falló, usando fallback getUserMedia directo:', sharedErr.message);
-                    acquiredStream = null;
+                    isSharedWithMaster = true;
                 }
             }
 
+            // Camino B: Dispositivo físico independiente del Master -> getUserMedia directo y limpio con { ideal } (sin caché vieja ni { exact: parsedCaps })
             if (!acquiredStream) {
-                const constraints = (typeof window.getEliteConstraints === 'function')
-                    ? window.getEliteConstraints(this.currentDeviceId, resolvedLabel, chanIdx)
-                    : {
-                        audio: {
-                            echoCancellation: false,
-                            noiseSuppression: false,
-                            autoGainControl: false,
-                            channelCount: { ideal: Math.max(2, chanIdx + 1) }
-                        }
-                    };
-                if (!window.getEliteConstraints && this.currentDeviceId && this.currentDeviceId !== 'default') {
-                    constraints.audio.deviceId = { exact: this.currentDeviceId };
+                const directAudio = {
+                    echoCancellation: false,
+                    noiseSuppression: false,
+                    autoGainControl: false,
+                    channelCount: { ideal: Math.max(2, chanIdx + 1) }
+                };
+                if (this.currentDeviceId && this.currentDeviceId !== 'default') {
+                    directAudio.deviceId = { exact: this.currentDeviceId };
                 }
-                acquiredStream = await navigator.mediaDevices.getUserMedia(constraints);
-                ownsStream = true;
+                try {
+                    acquiredStream = await navigator.mediaDevices.getUserMedia({ audio: directAudio });
+                    ownsStream = true;
+                } catch (directErr) {
+                    console.warn('⚠️ [SMPTE] getUserMedia directo falló, usando fallback getDeviceStream(force:true):', directErr.message);
+                    if (typeof window.getDeviceStream === 'function') {
+                        acquiredStream = await window.getDeviceStream(this.currentDeviceId, {
+                            force: true,
+                            requiredChannel: chanIdx,
+                            label: resolvedLabel
+                        });
+                        ownsStream = false;
+                    } else {
+                        throw directErr;
+                    }
+                }
             }
 
             if (mySeq !== this._startSeq) {
@@ -168,11 +212,26 @@ class SMPTECapture {
             this.stream = acquiredStream;
             this._ownsStream = ownsStream;
 
-            const sharedCtx = (window.audioContext && window.audioContext.state !== 'closed') ? window.audioContext : null;
-            const localCtx = sharedCtx || new (window.AudioContext || window.webkitAudioContext)({
-                latencyHint: 'interactive'
-            });
-            this._ownsContext = !sharedCtx;
+            const acquiredTrack = this.stream.getAudioTracks ? this.stream.getAudioTracks()[0] : null;
+            const acquiredSettings = (acquiredTrack && acquiredTrack.getSettings) ? acquiredTrack.getSettings() : {};
+            const trackSampleRate = acquiredSettings.sampleRate || undefined;
+
+            // Camino A comparte window.audioContext; Camino B crea un AudioContext propio alineado al sampleRate nativo de la tarjeta USB
+            const AudioCtxCtor = window.AudioContext || window.webkitAudioContext;
+            let localCtx = null;
+            if (isSharedWithMaster && window.audioContext && window.audioContext.state !== 'closed') {
+                localCtx = window.audioContext;
+                this._ownsContext = false;
+            } else {
+                try {
+                    localCtx = new AudioCtxCtor(
+                        trackSampleRate ? { latencyHint: 'interactive', sampleRate: trackSampleRate } : { latencyHint: 'interactive' }
+                    );
+                } catch (_) {
+                    localCtx = new AudioCtxCtor({ latencyHint: 'interactive' });
+                }
+                this._ownsContext = true;
+            }
             this.audioContext = localCtx;
 
             // [v60.Elite] Auto-Recuperación de Contexto (solo si somos dueños del contexto)
@@ -263,8 +322,14 @@ class SMPTECapture {
                 this.splitterNode = splitter;
                 source.connect(splitter);
                 
-                // Conectamos el canal seleccionado al procesador (input 0)
+                // Conectamos el canal seleccionado al procesador (input 0) y a un AnalyserNode de bombeo continuo
                 splitter.connect(this.smpteNode, chanIdx, 0);
+                try {
+                    const analyser = localCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    splitter.connect(analyser, chanIdx, 0);
+                    this.analyserNode = analyser;
+                } catch (_) { }
 
                 // [v60.Murphy-CoreAudio] En macOS CoreAudio/WebKit/Chromium un AudioWorklet desconectado
                 // en salida puede quedar sin bombeo de render quantum. Sumidero silencioso (gain=0) obligatorio.
@@ -286,7 +351,36 @@ class SMPTECapture {
 
                 this.isActive = true;
                 if (window.AudioStateManager) window.AudioStateManager.set('smpteChannelError', false);
-                console.log(`🚀 [SMPTE] Tanque Ágil Activado (Local Decoding, Dev: ${resolvedLabel || this.currentDeviceId}, Canal: ${chanIdx + 1}/${actualChannels})`);
+
+                const diagBase = {
+                    requestedDevId: this.currentDeviceId,
+                    requestedLabel: resolvedLabel || '',
+                    actualTrackLabel: track ? (track.label || '') : '',
+                    actualDevId: settings.deviceId || '',
+                    trackState: track ? track.readyState : 'none',
+                    trackEnabled: track ? !!track.enabled : false,
+                    trackChannels: actualChannels,
+                    trackSampleRate: settings.sampleRate || 0,
+                    ctxSampleRate: localCtx.sampleRate || 0,
+                    ctxState: localCtx.state,
+                    isSharedStream: isSharedWithMaster,
+                    ownsContext: this._ownsContext,
+                    channel: chanIdx + 1
+                };
+                console.log(`🚀 [SMPTE] Tanque Ágil Activado (Dev: ${diagBase.actualTrackLabel || resolvedLabel || this.currentDeviceId}, Ch: ${chanIdx + 1}/${actualChannels}, SR: ${diagBase.trackSampleRate}/${diagBase.ctxSampleRate}, Shared: ${isSharedWithMaster})`);
+                this._emitDiag('started', { ...diagBase, lastPeak: this.lastPeak });
+
+                if (this._diagTimer) clearTimeout(this._diagTimer);
+                this._diagTimer = setTimeout(() => {
+                    if (mySeq === this._startSeq && this.isActive) {
+                        this._emitDiag('probe_2.5s', {
+                            ...diagBase,
+                            ctxState: this.audioContext ? this.audioContext.state : 'closed',
+                            trackState: track ? track.readyState : 'none',
+                            lastPeak: this.lastPeak || 0
+                        });
+                    }
+                }, 2500);
                 return true;
 
             } catch (workletErr) {
@@ -310,7 +404,11 @@ class SMPTECapture {
     }
 
     async stop() {
-        const hadResources = this.isActive || this.audioContext || this.sourceNode || this.splitterNode || this.smpteNode || this.silentGain || this.stream;
+        if (this._diagTimer) {
+            clearTimeout(this._diagTimer);
+            this._diagTimer = null;
+        }
+        const hadResources = this.isActive || this.audioContext || this.sourceNode || this.splitterNode || this.analyserNode || this.smpteNode || this.silentGain || this.stream;
         if (!hadResources) return;
 
         this.isActive = false;
@@ -323,6 +421,11 @@ class SMPTECapture {
         if (this.splitterNode) {
             try { this.splitterNode.disconnect(); } catch (_) { }
             this.splitterNode = null;
+        }
+
+        if (this.analyserNode) {
+            try { this.analyserNode.disconnect(); } catch (_) { }
+            this.analyserNode = null;
         }
 
         if (this.smpteNode) {

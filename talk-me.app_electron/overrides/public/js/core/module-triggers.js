@@ -1953,7 +1953,7 @@ class TriggersModule {
             const devSel = document.getElementById('hwSmpteAudioDevIn');
             const chanSel = document.getElementById('hwSmpteAudioChanIn');
 
-            const updateChannels = async () => {
+            const updateChannels = async (evt) => {
                 const devId = devSel?.value || '';
                 if (!devId) return;
                 const label = devSel?.selectedOptions[0]?.text || '';
@@ -1966,10 +1966,10 @@ class TriggersModule {
                         chanSel.innerHTML = channels.map(ch => `<option value="${ch.index + 1}" ${preferredChan === (ch.index + 1) ? 'selected' : ''}>${channelLabel} ${ch.index + 1}</option>`).join('');
                     }
                 }
-                restartSmpte();
+                restartSmpte(!!(evt && evt.isTrusted));
             };
 
-            const restartSmpte = () => {
+            const restartSmpte = (forceRestart = false) => {
                 const devId = devSel?.value || '';
                 if (!devId) return;
                 const chan = (parseInt(chanSel?.value, 10) || 1);
@@ -1981,7 +1981,8 @@ class TriggersModule {
                 localStorage.setItem('talkme_smpte_label', devLabel);
 
                 if (this.smpteCapture) {
-                    const alreadyMatched = this.smpteCapture.isActive &&
+                    const hasLiveSignal = (this.smpteCapture.lastPeak || 0) > 0;
+                    const alreadyMatched = !forceRestart && hasLiveSignal && this.smpteCapture.isActive &&
                         this.smpteCapture.currentDeviceId === devId &&
                         this.smpteCapture.currentChannelIndex === (chan - 1) &&
                         !(window.AudioStateManager && window.AudioStateManager.get('smpteChannelError'));
@@ -1994,8 +1995,8 @@ class TriggersModule {
                 this.renderTriggersList();
             };
 
-            if (devSel) devSel.addEventListener('change', updateChannels);
-            if (chanSel) chanSel.addEventListener('change', restartSmpte);
+            if (devSel) devSel.addEventListener('change', (e) => updateChannels(e));
+            if (chanSel) chanSel.addEventListener('change', () => restartSmpte(true));
         }
     }
 
@@ -3576,7 +3577,7 @@ class TriggersModule {
 
         if (targetId) {
             console.log(`⏱️ [SMPTE] Iniciando captura automática en canal ${savedChan}...`);
-            this.smpteCapture.start(targetId, savedChan - 1);
+            this.smpteCapture.start(targetId, savedChan - 1, savedLabel || '');
         }
     }
 }

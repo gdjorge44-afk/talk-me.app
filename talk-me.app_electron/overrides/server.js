@@ -6076,6 +6076,20 @@ async function initServer() {
       }
     });
 
+    // [v60.Murphy-SMPTE] Telemetría diagnóstica no invasiva hacia process_logs.txt
+    socket.on('smpte-diag', (info) => {
+      try {
+        if (!info || typeof info !== 'object') return;
+        const cleanIp = getCleanIp(socket);
+        console.log(
+          `⏱️ [SMPTE-DIAG][${cleanIp}][${info.phase || 'evt'}] req="${info.requestedLabel || info.requestedDevId || ''}" ` +
+          `track="${info.actualTrackLabel || ''}" state=${info.trackState || '?'} ch=${info.channel || 1}/${info.trackChannels || '?'} ` +
+          `sr=${info.trackSampleRate || 0}/${info.ctxSampleRate || 0} ctx=${info.ctxState || '?'} ` +
+          `shared=${!!info.isSharedStream} ownsCtx=${!!info.ownsContext} peak=${Number(info.lastPeak || 0).toFixed(4)}`
+        );
+      } catch (_) { }
+    });
+
     // --- PANEL DE CONTROL MASTER (v46.4.63/66) ---
     socket.on('kick-user', (targetId) => {
       const isMaster = socket.id === categoriesData.masterId;
