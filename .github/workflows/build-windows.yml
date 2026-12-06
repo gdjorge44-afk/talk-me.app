@@ -24,7 +24,7 @@ jobs:
       - name: 3. Instalar herramientas de compilación Electron
         run: |
           cd talk-me.app_electron
-          npm install
+          npm ci
 
       - name: 4. Preparar entorno staging (prepare-build.bat)
         shell: cmd

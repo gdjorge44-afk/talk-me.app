@@ -35,7 +35,7 @@ jobs:
       - name: 4. Instalar herramientas de compilación Electron
         run: |
           cd talk-me.app_electron
-          npm install
+          npm ci
 
       - name: 5. Asignar permisos de ejecución al script
         run: chmod +x talk-me.app_electron/prepare-build.sh
