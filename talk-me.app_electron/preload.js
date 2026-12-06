@@ -268,6 +268,11 @@ window.addEventListener('DOMContentLoaded', () => {
             top: 15px !important;
         }
 
+        /* ── Ocultar la IP de la sala mientras la modal de Login (#userModal) esté abierta ── */
+        body:has(#userModal:not(.hidden)) #electron-title-bar .server-connection-top {
+            display: none !important;
+        }
+
         /* ── macOS (Semáforos nativos a la izquierda + derecha libre) ── */
         body.electron-mac #electron-title-bar {
             left: 84px;
@@ -288,9 +293,11 @@ window.addEventListener('DOMContentLoaded', () => {
         body.electron-mac:not(.electron-fullscreen) .panel-content {
             padding-top: 88px !important;
         }
-        body.electron-mac:not(.electron-fullscreen) .login-header-actions {
+        body.electron-mac .login-header-actions {
             top: 16px !important;
             right: 20px !important;
+            z-index: 1000001 !important;
+            -webkit-app-region: no-drag !important;
         }
         body.electron-mac.electron-fullscreen #electron-title-bar {
             display: none !important;

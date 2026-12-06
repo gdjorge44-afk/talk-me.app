@@ -833,14 +833,29 @@ app.post('/api/validate-system', async (req, res) => {
                     try {
                         if (fs.existsSync(PRICING_CACHE_PATH)) {
                             const cached = JSON.parse(fs.readFileSync(PRICING_CACHE_PATH, 'utf8'));
-                            if (cached && cached.latest_release) {
+                            if (cached && cached.latest_release && cached.latest_release.version) {
+                                // Ley de Murphy: comparar semánticamente; nunca anunciar una versión igual o inferior a la instalada
+                                const toParts = (v) => String(v).replace(/^[vV]/, '').trim().split('.').map(n => parseInt(n, 10) || 0);
+                                const t = toParts(cached.latest_release.version);
+                                const c = toParts(CLIENT_VERSION_NAME);
+                                let cmp = 0;
+                                for (let i = 0; i < Math.max(t.length, c.length, 3); i++) {
+                                    if ((t[i] || 0) > (c[i] || 0)) { cmp = 1; break; }
+                                    if ((t[i] || 0) < (c[i] || 0)) { cmp = -1; break; }
+                                }
+                                if (cmp <= 0) {
+                                    return { status: 'UP_TO_DATE', current_version: CLIENT_VERSION_NAME };
+                                }
+                                const urls = cached.latest_release.download_urls || {};
+                                const platformUrl = process.platform === 'darwin' ? urls.mac
+                                    : (process.platform === 'linux' ? urls.linux : urls.windows);
                                 return {
                                     status: 'UPDATE_AVAILABLE_FREE',
                                     current_version: CLIENT_VERSION_NAME,
                                     target_version: cached.latest_release.version,
                                     latest_version: cached.latest_release.version,
                                     release_date: cached.latest_release.release_date,
-                                    download_url: cached.latest_release.download_url || (cached.latest_release.download_urls && cached.latest_release.download_urls.windows)
+                                    download_url: cached.latest_release.download_url || platformUrl || urls.windows
                                 };
                             }
                         }

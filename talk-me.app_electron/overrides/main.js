@@ -268,13 +268,14 @@ function startChatServer(targetLang = '') {
     serverProcess.stderr.on('data', (data) => {
         logStream.write(`[SERVER ERR] ${data}`);
     });
-    serverProcess.on('exit', (code, signal) => {
+    const currentServerProc = serverProcess;
+    currentServerProc.on('exit', (code, signal) => {
         logStream.write(`[SERVER EXITED] code: ${code}, signal: ${signal}\n`);
         console.error(`⚠️ [ELECTRON] El proceso server.js finalizó (code: ${code}, signal: ${signal})`);
-        if (code !== 0 && !app.isQuitting) {
+        if (code !== 0 && !app.isQuitting && !currentServerProc._intentionallyKilled) {
             dialog.showErrorBox(
                 "Error en el Servidor de Chat",
-                `El servidor principal de Talk.me se ha cerrado inesperadamente (código: ${code}).\nConsulte el archivo process_logs.txt en su carpeta de datos para más detalles.`
+                `El servidor principal de Talk.me se ha cerrado inesperadamente (código: ${code}, señal: ${signal || 'ninguna'}).\nConsulte el archivo process_logs.txt en su carpeta de datos para más detalles.`
             );
         }
     });
@@ -357,6 +358,13 @@ function createWindow() {
     mainWindow.on('leave-full-screen', () => {
         mainWindow.webContents.send('fullscreen-change', false);
         mainWindow.webContents.send('maximize-change', mainWindow.isMaximized());
+    });
+
+    mainWindow.webContents.on('did-finish-load', () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('fullscreen-change', isWindowFullScreen(mainWindow));
+            mainWindow.webContents.send('maximize-change', mainWindow.isMaximized());
+        }
     });
 
     mainWindow.on('maximize', () => {
@@ -529,24 +537,29 @@ app.whenReady().then(async () => {
 function cleanupSubprocesses() {
     console.log('[ELECTRON] Cleaning up subprocesses...');
     if (launcherProcess) {
+        launcherProcess._intentionallyKilled = true;
         try { launcherProcess.kill('SIGKILL'); } catch (e) {}
         launcherProcess = null;
     }
     if (serverProcess) {
+        serverProcess._intentionallyKilled = true;
         try { serverProcess.kill('SIGKILL'); } catch (e) {}
         serverProcess = null;
     }
 }
 
 app.on('window-all-closed', () => {
+    app.isQuitting = true;
     cleanupSubprocesses();
     app.quit();
 });
 
 app.on('will-quit', () => {
+    app.isQuitting = true;
     cleanupSubprocesses();
 });
 
 app.on('before-quit', () => {
+    app.isQuitting = true;
     cleanupSubprocesses();
 });

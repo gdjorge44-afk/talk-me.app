@@ -798,6 +798,8 @@ function renderVersionUpdatesChannel(lang) {
         }
     }
 
+    channelData = sanitizeVersionChannel(channelData);
+
     // 🟢 Garantizar que el botón de ajustes (#btnOpenPrelaunchSettings) refleje de inmediato
     // si hay actualización disponible, con independencia del estado de las cajas internas del modal.
     updateSettingsButtonPulse(channelData);
@@ -1371,6 +1373,21 @@ function compareSemver(target, current) {
 }
 
 /**
+ * 🛡️ Ley de Murphy: normaliza el canal de versiones. Si el status anuncia actualización pero la
+ * versión destino no es estrictamente superior a la instalada, degrada a 'UP_TO_DATE'.
+ * Protege también frente a canales falsos ya persistidos en localStorage por builds anteriores.
+ */
+function sanitizeVersionChannel(channelData) {
+    if (!channelData || typeof channelData !== 'object') return channelData;
+    const updateStatuses = ['UPDATE_AVAILABLE_FREE', 'MAJOR_UPDATE_FREE', 'UPGRADE_OFFER'];
+    if (!updateStatuses.includes(channelData.status)) return channelData;
+    const currentVer = channelData.current_version || 'v0.60.1';
+    const targetVer = channelData.target_version || channelData.new_version || channelData.latest_version;
+    if (targetVer && compareSemver(targetVer, currentVer) > 0) return channelData;
+    return { ...channelData, status: 'UP_TO_DATE' };
+}
+
+/**
  * 🟢 Actualiza el estado visual del botón de ajustes (#btnOpenPrelaunchSettings) y motor (#motor-status).
  * Aplica .has-update y .has-update-pulse (borde verde y texto parpadeante) de forma inmediata
  * si el canal de versiones reporta actualización disponible o si la versión remota es superior a la instalada.
@@ -1387,6 +1404,7 @@ function updateSettingsButtonPulse(providedChannelData) {
         } catch (e) { }
     }
 
+    channelData = sanitizeVersionChannel(channelData);
     const currentAppVer = 'v0.60.1';
     let targetVer = null;
     let isUpdateAvailable = false;
@@ -1437,6 +1455,7 @@ function updateSettingsButtonPulse(providedChannelData) {
  * y el usuario no ha pulsado 'Posponer' en esta sesión.
  */
 function checkAndDisplayUpdateAlert(channelData, lang, locParam) {
+    channelData = sanitizeVersionChannel(channelData);
     // Actualizar siempre el borde verde parpadeante de la llave primero
     updateSettingsButtonPulse(channelData);
 
@@ -2544,11 +2563,23 @@ async function performAutomaticValidation(licenseKey, email) {
                 checkAndPromptTranslateDownload();
             }
             if (data.version_channel) {
-                cachedVersionChannelData = data.version_channel;
-                _talkmeRealOnline = true; // La validación online exitosa confirma conectividad real
-                try {
-                    localStorage.setItem('talkme_version_channel', JSON.stringify(data.version_channel));
-                } catch (e) { }
+                // Solo una validación ONLINE confirma conectividad real; la respuesta OFFLINE también trae version_channel
+                const isOnlineValidation = (data.mode !== 'OFFLINE');
+                _talkmeRealOnline = isOnlineValidation;
+                let channelToUse = data.version_channel;
+                if (!isOnlineValidation) {
+                    // Priorizar el último canal real recibido online (conserva days_remaining y cobertura exactos)
+                    try {
+                        const stored = JSON.parse(localStorage.getItem('talkme_version_channel') || 'null');
+                        if (stored && stored.status) channelToUse = stored;
+                    } catch (e) { }
+                }
+                cachedVersionChannelData = channelToUse;
+                if (isOnlineValidation) {
+                    try {
+                        localStorage.setItem('talkme_version_channel', JSON.stringify(data.version_channel));
+                    } catch (e) { }
+                }
                 renderVersionUpdatesChannel(currentLang);
             }
             return true;
@@ -2936,11 +2967,23 @@ async function validateLicense(isFromPayment = false, retryCount = 0) {
             if (data.total_price !== undefined) localStorage.setItem('talkme_total_price', data.total_price);
             if (data.total_paid !== undefined) localStorage.setItem('talkme_total_paid', data.total_paid);
             if (data.version_channel) {
-                cachedVersionChannelData = data.version_channel;
-                _talkmeRealOnline = true; // La validación online exitosa confirma conectividad real
-                try {
-                    localStorage.setItem('talkme_version_channel', JSON.stringify(data.version_channel));
-                } catch (e) { }
+                // Solo una validación ONLINE confirma conectividad real; la respuesta OFFLINE también trae version_channel
+                const isOnlineValidation = (data.mode !== 'OFFLINE');
+                _talkmeRealOnline = isOnlineValidation;
+                let channelToUse = data.version_channel;
+                if (!isOnlineValidation) {
+                    // Priorizar el último canal real recibido online (conserva days_remaining y cobertura exactos)
+                    try {
+                        const stored = JSON.parse(localStorage.getItem('talkme_version_channel') || 'null');
+                        if (stored && stored.status) channelToUse = stored;
+                    } catch (e) { }
+                }
+                cachedVersionChannelData = channelToUse;
+                if (isOnlineValidation) {
+                    try {
+                        localStorage.setItem('talkme_version_channel', JSON.stringify(data.version_channel));
+                    } catch (e) { }
+                }
                 renderVersionUpdatesChannel(currentLang);
             }
             document.getElementById('sec-validate').style.display = 'none';
