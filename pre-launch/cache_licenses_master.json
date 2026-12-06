@@ -2,7 +2,7 @@
   "success": true,
   "kernel_version": "0.60.1",
   "currency": "EUR",
-  "timestamp": 1795017309,
+  "timestamp": 1795349814,
   "plans": {
     "freelance": {
       "name": "Talk.me Freelance",
@@ -26,7 +26,7 @@
     "major_channel": 1,
     "release_date": "2026-11-09",
     "download_urls": {
-      "windows": "https://www.talk-me.app/downloadTalk-me.app_0.60.1_Setup.exe",
+      "windows": "https://www.talk-me.app/download/Talk-me.app_0.60.1_Setup.exe",
       "mac": "https://www.talk-me.app/download/Talk-me.app_0.60.1_Setup.dmg",
       "linux": "https://www.talk-me.app/download/Talk-me.app_0.60.1_Setup.AppImage"
     }
