@@ -3,6 +3,9 @@ name: Build Linux Installer (AppImage & deb)
 on:
   workflow_dispatch: # Permite compilar manualmente con un clic desde GitHub Actions
 
+permissions:
+  contents: write
+
 jobs:
   build-linux:
     runs-on: ubuntu-latest # Máquina virtual oficial de Linux (Ubuntu x86_64)
@@ -46,11 +49,20 @@ jobs:
           ./prepare-build.sh
           ./node_modules/.bin/electron-builder --linux AppImage deb --publish never
 
-      - name: 7. Publicar instaladores como artefactos descargables
-        uses: actions/upload-artifact@v6
-        with:
-          name: Talk-me-Linux-x64-Installer
-          path: |
-            talk-me.app_electron/dist_final/*.AppImage
-            talk-me.app_electron/dist_final/*.deb
-          retention-days: 14
+      - name: 7. Publicar instaladores en GitHub Releases (sin cuota de Artifacts)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          FILES=(talk-me.app_electron/dist_final/*.AppImage talk-me.app_electron/dist_final/*.deb)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "Error: No se encontraron instaladores generados en dist_final"
+            exit 1
+          fi
+          TAG="latest-linux"
+          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" "${FILES[@]}" \
+            --target "${{ github.sha }}" \
+            --title "Talk-me Linux (x64) - Latest Build" \
+            --notes "Instaladores Linux (AppImage y deb) compilados desde commit ${{ github.sha }}." \
+            --latest=false

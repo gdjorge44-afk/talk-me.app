@@ -1,7 +1,10 @@
 name: Build Windows Installer (Portable & Setup)
 
 on:
-  workflow_dispatch: # Permite compilar manualmente con un clic desde la web de GitHub Actions
+  workflow_dispatch: # Permite compilar manualmente con un clic desde GitHub Actions
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
@@ -37,11 +40,21 @@ jobs:
           cd talk-me.app_electron
           .\node_modules\.bin\electron-builder.cmd --win --x64 --publish never
 
-      - name: 6. Publicar instaladores como artefactos descargables
-        uses: actions/upload-artifact@v6
-        with:
-          name: Talk-me-Windows-Installer
-          path: |
-            talk-me.app_electron/dist_final/*.exe
-            talk-me.app_electron/dist_final/*.blockmap
-          retention-days: 14
+      - name: 6. Publicar instaladores en GitHub Releases (sin cuota de Artifacts)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "latest-windows"
+          gh release delete $tag --cleanup-tag --yes 2>$null
+          $GLOBAL:LASTEXITCODE = 0
+          $files = @(Get-ChildItem -Path "talk-me.app_electron/dist_final/*" -Include "*.exe","*.blockmap" | ForEach-Object { $_.FullName })
+          if ($files.Count -eq 0) {
+            Write-Error "No se encontraron instaladores .exe en dist_final"
+            exit 1
+          }
+          gh release create $tag @files `
+            --target "${{ github.sha }}" `
+            --title "Talk-me Windows (x64) - Latest Build" `
+            --notes "Instaladores Windows (Setup y Portable) compilados desde commit ${{ github.sha }}." `
+            --latest=false

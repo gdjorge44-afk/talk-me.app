@@ -3,6 +3,9 @@ name: Build macOS Installer (Apple Silicon & Intel)
 on:
   workflow_dispatch: # Permite ejecutar la compilación manualmente desde GitHub Actions
 
+permissions:
+  contents: write
+
 jobs:
   build-macos:
     strategy:
@@ -57,12 +60,20 @@ jobs:
           ./node_modules/.bin/electron-builder --mac --${{ matrix.arch }} --publish never
           ./create-dmg-hdiutil.sh
 
-      - name: 7. Publicar instaladores como artefactos descargables
-        uses: actions/upload-artifact@v6
-        with:
-          name: Talk-me-macOS-${{ matrix.arch }}-Installer
-          path: |
-            talk-me.app_electron/dist_final/*.pkg
-            talk-me.app_electron/dist_final/*.dmg
-            talk-me.app_electron/dist_final/*.zip
-          retention-days: 14
+      - name: 7. Publicar instaladores en GitHub Releases (sin cuota de Artifacts)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          FILES=(talk-me.app_electron/dist_final/*.pkg talk-me.app_electron/dist_final/*.dmg talk-me.app_electron/dist_final/*.zip)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "Error: No se encontraron instaladores generados en dist_final"
+            exit 1
+          fi
+          TAG="latest-macos-${{ matrix.arch }}"
+          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" "${FILES[@]}" \
+            --target "${{ github.sha }}" \
+            --title "Talk-me macOS (${{ matrix.arch }}) - Latest Build" \
+            --notes "Instaladores macOS (${{ matrix.arch }}) compilados desde commit ${{ github.sha }}." \
+            --latest=false
