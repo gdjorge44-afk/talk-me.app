@@ -293,6 +293,10 @@ window.addEventListener('DOMContentLoaded', () => {
         body.electron-mac:not(.electron-fullscreen) .panel-content {
             padding-top: 88px !important;
         }
+        body.electron-mac:not(.electron-fullscreen) .chat-area {
+            padding-top: 84px !important;
+            box-sizing: border-box !important;
+        }
         body.electron-mac .login-header-actions {
             top: 16px !important;
             right: 20px !important;
