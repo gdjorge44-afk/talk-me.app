@@ -6,7 +6,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     close: () => ipcRenderer.send('window-close'),
     setAudioMuted: (isMuted) => ipcRenderer.send('set-audio-muted', isMuted),
     copyText: (text) => ipcRenderer.send('copy-clipboard', text),
-    getLicenseKey: () => ipcRenderer.invoke('get-license-key')
+    getLicenseKey: () => ipcRenderer.invoke('get-license-key'),
+    selectFolder: (defaultPath) => ipcRenderer.invoke('select-folder-dialog', defaultPath)
 });
 
 // Inyección del Script en el Main World (Contexto de Página) para saltar Context Isolation y redefinir navigator.clipboard
@@ -108,6 +109,11 @@ function setupIpDomParent(isFS) {
 // Inyección dinámica de la cabecera premium de Electron con autohide y transparencias
 window.addEventListener('DOMContentLoaded', () => {
     if (window.self !== window.top) return;
+
+    const isMac = process.platform === 'darwin';
+    if (isMac) {
+        document.body.classList.add('electron-mac');
+    }
 
     // 1. Inyectar estilos CSS
     const style = document.createElement('style');
@@ -261,6 +267,34 @@ window.addEventListener('DOMContentLoaded', () => {
         .electron-fullscreen .login-header-actions {
             top: 15px !important;
         }
+
+        /* ── macOS (Semáforos nativos a la izquierda + derecha libre) ── */
+        body.electron-mac #electron-title-bar {
+            left: 84px;
+            width: calc(100vw - 84px);
+            height: 34px;
+        }
+        body.electron-mac #electron-title-bar .controls {
+            display: none !important;
+        }
+        body.electron-mac:not(.electron-fullscreen) #electron-title-bar .server-connection-top {
+            right: 18px !important;
+            top: 8px !important;
+        }
+        body.electron-mac:not(.electron-fullscreen) .main-logo {
+            top: 38px !important;
+            left: 25px !important;
+        }
+        body.electron-mac:not(.electron-fullscreen) .panel-content {
+            padding-top: 88px !important;
+        }
+        body.electron-mac:not(.electron-fullscreen) .login-header-actions {
+            top: 16px !important;
+            right: 20px !important;
+        }
+        body.electron-mac.electron-fullscreen #electron-title-bar {
+            display: none !important;
+        }
     `;
     document.head.appendChild(style);
 
@@ -289,18 +323,20 @@ window.addEventListener('DOMContentLoaded', () => {
     titleBar.querySelector('.btn-max').addEventListener('click', () => ipcRenderer.send('window-maximize-cycle'));
     titleBar.querySelector('.btn-close').addEventListener('click', () => ipcRenderer.send('window-close'));
 
-    // [v60.MAC-FULLSCREEN] Mostrar barra superior al subir el ratón en pantalla completa (Windows + macOS + Linux)
-    document.addEventListener('mousemove', (e) => {
-        if (!document.body.classList.contains('electron-fullscreen')) {
-            titleBar.classList.remove('titlebar-reveal');
-            return;
-        }
-        if (e.clientY <= 14) {
-            titleBar.classList.add('titlebar-reveal');
-        } else if (e.clientY > 42) {
-            titleBar.classList.remove('titlebar-reveal');
-        }
-    }, { passive: true });
+    // [v60.MAC-FULLSCREEN] Mostrar barra superior al subir el ratón en pantalla completa (solo Windows/Linux; macOS usa semáforos nativos)
+    if (!isMac) {
+        document.addEventListener('mousemove', (e) => {
+            if (!document.body.classList.contains('electron-fullscreen')) {
+                titleBar.classList.remove('titlebar-reveal');
+                return;
+            }
+            if (e.clientY <= 14) {
+                titleBar.classList.add('titlebar-reveal');
+            } else if (e.clientY > 42) {
+                titleBar.classList.remove('titlebar-reveal');
+            }
+        }, { passive: true });
+    }
 
     // Colocar la IP en su contenedor del DOM inicial
     setupIpDomParent(document.body.classList.contains('electron-fullscreen'));

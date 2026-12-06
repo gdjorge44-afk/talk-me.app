@@ -737,11 +737,15 @@ export class SettingsUI {
                 if (translateEnable.checked) {
                     showOriginalContainer.style.opacity = '1';
                     showOriginalContainer.style.pointerEvents = 'auto';
+                    if (showOriginal && !showOriginal.checked && localStorage.getItem('talkme_translate_show_orig') !== 'false') {
+                        applyShowOriginalState(true, false);
+                    }
                 } else {
                     showOriginalContainer.style.opacity = '0.4';
                     showOriginalContainer.style.pointerEvents = 'none';
                     if (showOriginal && showOriginal.checked) {
-                        applyShowOriginalState(false, true);
+                        // Solo desactivar visualmente mientras la traducción está apagada; no pisar la preferencia en localStorage
+                        applyShowOriginalState(false, false);
                     }
                 }
             }
@@ -791,6 +795,9 @@ export class SettingsUI {
                     applyShowOriginalState(true, true);
                 }
                 localStorage.setItem('talkme_translate_enabled', String(Boolean(checked)));
+                if (typeof window.safeEmit === 'function') {
+                    window.safeEmit('update-ai-settings', buildAiSettingsPayload(Boolean(checked)));
+                }
                 updateSuboptionsState();
                 updateShowOriginalState();
             });

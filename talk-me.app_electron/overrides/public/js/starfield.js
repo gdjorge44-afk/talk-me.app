@@ -100,14 +100,14 @@ function initStarfield() {
         // Asegura el modo de dibujo estándar (sobreescribir píxeles)
         ctx.globalCompositeOperation = 'source-over';
 
-        // EFECTO ESTELA GENERAL (Fondo acumulativo)
-        const backgroundAlpha = Math.max(0.10, 0.25 - (smoothVelocity * 0.003));
-        ctx.fillStyle = `rgba(0, 0, 0, ${backgroundAlpha})`;
-        ctx.fillRect(0, 0, w, h);
-
-        // Cuando la velocidad es mínima, limpiamos más agresivamente para que las estrellas no dejen rastro borroso
-        if (smoothVelocity < 1.0) {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.03)';
+        // Limpieza sólida #000000 en reposo para evitar residuos de cuantización 8-bit en paneles LCD/GPU Intel;
+        // en modo warp se usa velo semitransparente para estelas cinematográficas que se purgan al frenar.
+        if (smoothVelocity <= 1.2 && warpTransition <= 0.01) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, w, h);
+        } else {
+            const backgroundAlpha = Math.max(0.10, 0.25 - (smoothVelocity * 0.003));
+            ctx.fillStyle = `rgba(0, 0, 0, ${backgroundAlpha})`;
             ctx.fillRect(0, 0, w, h);
         }
 

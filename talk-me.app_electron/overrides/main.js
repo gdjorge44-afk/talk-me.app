@@ -285,22 +285,12 @@ function startChatServer(targetLang = '') {
 
 function isWindowFullScreen(win) {
     if (!win || win.isDestroyed()) return false;
-    return win.isFullScreen() || (process.platform === 'darwin' && typeof win.isSimpleFullScreen === 'function' && win.isSimpleFullScreen());
+    return win.isFullScreen();
 }
 
 function setWindowFullScreen(win, flag) {
     if (!win || win.isDestroyed()) return;
-    if (process.platform === 'darwin' && typeof win.setSimpleFullScreen === 'function') {
-        win.setSimpleFullScreen(Boolean(flag));
-        if (!win.isDestroyed() && win.webContents) {
-            win.webContents.send('fullscreen-change', Boolean(flag));
-            if (!flag) {
-                win.webContents.send('maximize-change', win.isMaximized());
-            }
-        }
-    } else {
-        win.setFullScreen(Boolean(flag));
-    }
+    win.setFullScreen(Boolean(flag));
 }
 
 function createWindow() {
@@ -310,7 +300,9 @@ function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1280,
         height: 720,
-        frame: false, // Sin marcos nativos (ni semáforos macOS) para usar exclusivamente la cabecera HTML personalizada
+        ...(process.platform === 'darwin'
+            ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 } }
+            : { frame: false }), // En Windows/Linux sin marcos nativos; en macOS semáforos nativos a la izquierda sobre fondo oscuro
         show: false, // Ocultar al iniciar hasta que el contenido esté listo
         icon: process.platform === 'win32' 
             ? path.join(__dirname, 'icon.ico') 
@@ -443,6 +435,59 @@ function createWindow() {
         } catch (e) {
             console.error('Error in get-license-key IPC handler:', e);
             return '';
+        }
+    });
+
+    ipcMain.handle('select-folder-dialog', async (_event, requestedDefaultPath) => {
+        try {
+            let resolvedDefault = '';
+            if (requestedDefaultPath && typeof requestedDefaultPath === 'string') {
+                const trimmed = requestedDefaultPath.trim();
+                const isWinPathOnUnix = process.platform !== 'win32' && /^[a-zA-Z]:[\\/]/.test(trimmed);
+                if (trimmed && !isWinPathOnUnix) {
+                    if (fs.existsSync(trimmed)) {
+                        resolvedDefault = trimmed;
+                    } else {
+                        let parent = path.dirname(trimmed);
+                        while (parent && parent !== path.dirname(parent)) {
+                            if (fs.existsSync(parent)) {
+                                resolvedDefault = parent;
+                                break;
+                            }
+                            parent = path.dirname(parent);
+                        }
+                    }
+                }
+            }
+            if (!resolvedDefault) {
+                const defaultModelsDir = path.join(app.getPath('userData'), 'models');
+                try {
+                    if (!fs.existsSync(defaultModelsDir)) {
+                        fs.mkdirSync(defaultModelsDir, { recursive: true });
+                    }
+                    resolvedDefault = defaultModelsDir;
+                } catch (_) {
+                    resolvedDefault = app.getPath('home');
+                }
+            }
+
+            const dialogOpts = {
+                title: 'Selecciona la carpeta para guardar los modelos',
+                defaultPath: resolvedDefault,
+                properties: ['openDirectory', 'createDirectory']
+            };
+            const targetWin = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined;
+            const result = targetWin
+                ? await dialog.showOpenDialog(targetWin, dialogOpts)
+                : await dialog.showOpenDialog(dialogOpts);
+
+            if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+                return null;
+            }
+            return result.filePaths[0];
+        } catch (e) {
+            console.error('Error in select-folder-dialog IPC handler:', e);
+            return null;
         }
     });
 

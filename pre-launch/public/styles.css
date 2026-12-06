@@ -797,7 +797,7 @@ button:active {
 
 /* --- Modal Ajustes Generales Modular Layout exactly matching styles.css --- */
 .settings-modular-content {
-    background: rgba(21, 21, 34, 0.1) !important;
+    background: rgba(14, 14, 24, 0.92) !important;
     width: 920px !important;
     max-width: 95vw !important;
     height: 700px !important;
@@ -1545,15 +1545,17 @@ button:active {
     padding: 1.5px 5px;
 }
 
+.plan-card.active.plan-card-compact .plan-options,
 .plan-card-compact .plan-options {
     max-height: none;
     opacity: 1;
     padding: 10px 12px;
+    gap: 6px;
 }
 
 .plan-card-compact .option-row {
     cursor: pointer;
-    margin-bottom: 6px;
+    margin-bottom: 0;
     padding: 9px 11px;
     display: flex;
     align-items: center;
@@ -2631,6 +2633,9 @@ button:active {
     gap: 20px;
     text-align: left;
     width: 100%;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    contain: layout style;
 }
 
 .guide-container {
@@ -3809,7 +3814,7 @@ h2.translate-modal-title {
 .translate-bar-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #6C5CE7 0%, #FF6B35 60%, #00ff88 100%);
+    background: linear-gradient(90deg, #6C5CE7 0%, #FF6B35 100%);
     border-radius: 10px;
     box-shadow: 0 0 14px rgba(255, 107, 53, 0.45);
     transition: width 0.3s ease;
@@ -3830,6 +3835,7 @@ h2.translate-modal-title {
     align-items: center;
     justify-content: center;
     gap: 8px;
+    margin-top: 14px;
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);
 }

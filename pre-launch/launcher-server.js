@@ -1173,21 +1173,27 @@ app.get('/api/check-models', async (req, res) => {
 
 // 6.5b. Endpoint para abrir el diálogo nativo de selección de carpeta (Multiplataforma: Windows / macOS / Linux)
 app.post('/api/select-folder', requireActiveLicense, (req, res) => {
-    const { exec } = require('child_process');
+    const { exec, execFile } = require('child_process');
     const platform = process.platform;
-    let cmd;
 
-    if (platform === 'win32') {
-        // Using Shell.Application COM object is much more reliable for popup dialogs from Node.js
-        // than assembly loading which requires strict STA threading. We do not use -NonInteractive here.
-        cmd = `powershell -Command "$s=New-Object -ComObject Shell.Application; $f=$s.BrowseForFolder(0, 'Selecciona la carpeta para guardar los modelos de voz', 0, 17); if($f){Write-Output $f.Self.Path}"`;
-    } else if (platform === 'darwin') {
-        cmd = `osascript -e 'POSIX path of (choose folder with prompt "Selecciona la carpeta para guardar los modelos")'`;
-    } else {
-        cmd = `zenity --file-selection --directory --title="Selecciona la carpeta para guardar los modelos" 2>/dev/null || kdialog --getexistingdirectory ~ 2>/dev/null`;
+    // Resolver ruta inicial válida (Ley de Murphy: evitar fallos si la ruta previa fue eliminada)
+    let targetDefault = normalizeModelsPathForPlatform(req.body && req.body.defaultPath);
+    if (targetDefault && !fs.existsSync(targetDefault)) {
+        let parent = path.dirname(targetDefault);
+        targetDefault = '';
+        while (parent && parent !== path.dirname(parent)) {
+            if (fs.existsSync(parent)) {
+                targetDefault = parent;
+                break;
+            }
+            parent = path.dirname(parent);
+        }
+    }
+    if (!targetDefault) {
+        targetDefault = getTargetModelsDir();
     }
 
-    exec(cmd, { timeout: 60000 }, (err, stdout, stderr) => {
+    const handleDialogResult = (err, stdout, stderr) => {
         if (err) {
             const msg = `${err.message || ''} ${stderr || ''}`.toLowerCase();
             // En macOS (-128) o Linux (exit 1 de zenity/kdialog) cuando el usuario pulsa Cancelar
@@ -1206,7 +1212,58 @@ app.post('/api/select-folder', requireActiveLicense, (req, res) => {
         } else {
             res.json({ success: false, cancelled: true });
         }
-    });
+    };
+
+    if (platform === 'win32') {
+        const psEscaped = targetDefault.replace(/'/g, "''");
+        const psScript = `$s=New-Object -ComObject Shell.Application; $f=$s.BrowseForFolder(0, 'Selecciona la carpeta para guardar los modelos de voz', 0, '${psEscaped}'); if($f){Write-Output $f.Self.Path}`;
+        execFile('powershell', ['-NoProfile', '-Command', psScript], { timeout: 60000 }, handleDialogResult);
+    } else if (platform === 'darwin') {
+        const osaEscaped = targetDefault.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        const osaScript = `POSIX path of (choose folder with prompt "Selecciona la carpeta para guardar los modelos" default location (POSIX file "${osaEscaped}"))`;
+        execFile('osascript', ['-e', osaScript], { timeout: 60000 }, handleDialogResult);
+    } else {
+        const shEscaped = targetDefault.replace(/"/g, '\\"');
+        const cmd = `zenity --file-selection --directory --title="Selecciona la carpeta para guardar los modelos" --filename="${shEscaped}/" 2>/dev/null || kdialog --getexistingdirectory "${shEscaped}" 2>/dev/null`;
+        exec(cmd, { timeout: 60000 }, handleDialogResult);
+    }
+});
+
+// 6.5c. Persistir inmediatamente la ruta de modelos seleccionada en models-path.json
+app.post('/api/set-models-path', requireActiveLicense, (req, res) => {
+    try {
+        const cleanPath = normalizeModelsPathForPlatform(req.body && req.body.modelsPath);
+        if (!cleanPath) {
+            return res.status(400).json({ success: false, error: 'Ruta de modelos inválida' });
+        }
+        if (!fs.existsSync(cleanPath)) {
+            fs.mkdirSync(cleanPath, { recursive: true });
+        }
+
+        const candidateDirs = [];
+        if (process.env.USER_DATA_PATH) {
+            candidateDirs.push(path.join(process.env.USER_DATA_PATH, 'config', 'data'));
+        }
+        candidateDirs.push(path.join(__dirname, '..', 'config', 'data'));
+
+        for (const cfgDir of candidateDirs) {
+            try {
+                if (!fs.existsSync(cfgDir)) fs.mkdirSync(cfgDir, { recursive: true });
+                const mFile = path.join(cfgDir, 'models-path.json');
+                let existing = {};
+                if (fs.existsSync(mFile)) {
+                    try { existing = JSON.parse(fs.readFileSync(mFile, 'utf8')); } catch (_) { }
+                }
+                existing.modelsPath = cleanPath;
+                fs.writeFileSync(mFile, JSON.stringify(existing, null, 2), 'utf8');
+            } catch (_) { /* Ignorar si la ruta del bundle es de solo lectura (EROFS) */ }
+        }
+
+        res.json({ success: true, path: cleanPath });
+    } catch (e) {
+        console.error('❌ [SET-MODELS-PATH] Error persistiendo ruta:', e.message);
+        res.status(500).json({ success: false, error: e.message });
+    }
 });
 
 // 6.6. Endpoint para consultar info de licencia via API PHP (MySQL no es accesible directamente)
@@ -1456,9 +1513,13 @@ app.post('/api/start-main-server', requireActiveLicense, async (req, res) => {
 
 const activeDownloads = {};
 const activeAbortControllers = {};
+const cancelledDownloads = new Set();
 
 app.post('/api/cancel-download', (req, res) => {
     const { model } = req.body;
+    if (model) {
+        cancelledDownloads.add(model);
+    }
     if (activeAbortControllers[model]) {
         try {
             activeAbortControllers[model].abort();
@@ -1592,6 +1653,7 @@ app.post('/api/download-model', (req, res) => {
         });
     }
 
+    cancelledDownloads.delete(model);
     activeDownloads[model] = {
         progress: 0,
         speed: '0 MB/s',
@@ -1609,8 +1671,10 @@ app.get('/api/download-progress', (req, res) => {
 });
 
 async function runAsyncDownload(model, customPath) {
+    const downloadEntry = activeDownloads[model];
     // Refrescar manifiesto remoto FTP justo antes de descargar para tomar cualquier cambio de CDN/servidor al vuelo
     try { await syncRemoteModelsManifest(); } catch (_) { }
+    if (cancelledDownloads.has(model)) return;
 
     const baseDir = normalizeModelsPathForPlatform(customPath) || getTargetModelsDir();
     const config = MODELS_CONFIG[model];
@@ -1639,6 +1703,7 @@ async function runAsyncDownload(model, customPath) {
     let lastError = null;
 
     for (let i = 0; i < urlsToTry.length; i++) {
+        if (cancelledDownloads.has(model)) break;
         const currentUrl = urlsToTry[i];
         const isFallback = i > 0;
         if (isFallback) {
@@ -1852,17 +1917,24 @@ async function runAsyncDownload(model, customPath) {
             break; // Salir del bucle de urls al tener éxito
         } catch (attemptErr) {
             lastError = attemptErr;
-            console.error(`⚠️ [DOWNLOAD-ATTEMPT] Intento fallido para ${model} desde ${currentUrl}:`, attemptErr.message);
+            const isCancelled = cancelledDownloads.has(model) || attemptErr.code === 'ERR_CANCELED' || attemptErr.name === 'CanceledError';
+            if (!isCancelled) {
+                console.error(`⚠️ [DOWNLOAD-ATTEMPT] Intento fallido para ${model} desde ${currentUrl}:`, attemptErr.message);
+            }
             // Murphy Cleanup: Asegurar que el archivo temporal no quede corrupto
             try {
                 if (fs.existsSync(tempFile)) {
                     await fsPromises.rm(tempFile, { force: true });
                 }
             } catch (cleanupErr) { }
+            if (isCancelled) {
+                console.log(`🛑 [DOWNLOAD-CANCELLED] Descarga de ${model} cancelada por el usuario.`);
+                break;
+            }
         }
     }
 
-    if (!success) {
+    if (!success && !cancelledDownloads.has(model)) {
         console.error(`❌ [DOWNLOAD-FATAL] Fallaron todas las URLs de descarga para ${model}:`, lastError ? lastError.message : 'Desconocido');
         if (activeDownloads[model]) {
             activeDownloads[model].status = 'failed';
@@ -1872,9 +1944,11 @@ async function runAsyncDownload(model, customPath) {
 
     delete activeAbortControllers[model];
 
-    // Retener el estado durante 60 segundos para garantizar que cualquier polling del cliente capture el 100% y finalización
+    // Retener el estado durante 60 segundos solo si sigue correspondiendo a esta instancia de descarga
     setTimeout(() => {
-        delete activeDownloads[model];
+        if (activeDownloads[model] === downloadEntry) {
+            delete activeDownloads[model];
+        }
     }, 60000);
 }
 

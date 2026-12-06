@@ -4303,44 +4303,57 @@ async function selectModelsPath(context = 'tab') {
         localStorage.setItem('talkme_models_path', path);
     };
 
+    const applySelectedModelsPath = (selectedPath) => {
+        if (!selectedPath) return;
+        syncPathInputs(selectedPath);
+        fetch('/api/set-models-path', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ modelsPath: selectedPath })
+        }).catch(() => { });
+        logStatus((translations[currentLang].log_path_set || '📂 Path set: {path}').replace('{path}', selectedPath), 'success');
+        checkPrelaunchTabModels();
+        if (typeof updatePrelaunchTranslateTab === 'function') {
+            updatePrelaunchTranslateTab();
+        }
+    };
+
+    const defaultPath = getEffectiveModelsPath();
+
     try {
         if (window.electronAPI && window.electronAPI.selectFolder) {
-            const path = await window.electronAPI.selectFolder();
+            const path = await window.electronAPI.selectFolder(defaultPath);
             if (path) {
-                syncPathInputs(path);
-                logStatus((translations[currentLang].log_path_set || '📂 Path set: {path}').replace('{path}', path), 'success');
-                checkPrelaunchTabModels();
+                applySelectedModelsPath(path);
             }
             return;
         } else if (window.process && window.process.type === 'renderer') {
             const { ipcRenderer } = require('electron');
-            const path = await ipcRenderer.invoke('select-folder-dialog');
+            const path = await ipcRenderer.invoke('select-folder-dialog', defaultPath);
             if (path) {
-                syncPathInputs(path);
-                logStatus((translations[currentLang].log_path_set || '📂 Path set: {path}').replace('{path}', path), 'success');
-                checkPrelaunchTabModels();
+                applySelectedModelsPath(path);
             }
             return;
         }
 
         // Web Client Fallback: Call our local Node.js server select-folder endpoint
-        const res = await fetch('/api/select-folder', { method: 'POST' });
+        const res = await fetch('/api/select-folder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ defaultPath })
+        });
         const data = await res.json();
         if (data.success && data.path) {
-            syncPathInputs(data.path);
-            logStatus((translations[currentLang].log_path_set || '📂 Path set: {path}').replace('{path}', data.path), 'success');
-            checkPrelaunchTabModels();
+            applySelectedModelsPath(data.path);
         }
     } catch (e) {
         const currentPath = (document.getElementById('inputModelsPathModal') && document.getElementById('inputModelsPathModal').value) ||
             (document.getElementById('inputModelsPath') && document.getElementById('inputModelsPath').value) ||
-            'C:\\\\TalkMe\\\\Models';
+            defaultPath;
         const t = translations[currentLang] || translations['en'];
         const newPath = prompt(t.prompt_models_path || 'Enter the models storage path:', currentPath);
         if (newPath !== null && newPath.trim() !== '') {
-            syncPathInputs(newPath);
-            logStatus((translations[currentLang].log_path_set || '📂 Path set: {path}').replace('{path}', newPath), 'success');
-            checkPrelaunchTabModels();
+            applySelectedModelsPath(newPath.trim());
         }
     } finally {
         if (btn) {
@@ -4482,14 +4495,12 @@ function cancelDownload(model) {
         clearInterval(downloadIntervals[model]);
         delete downloadIntervals[model];
     }
-    // For real backend downloads, signal cancellation (best-effort)
-    if (model === 'es' || model === 'en' || model === 'eu') {
-        fetch('/api/cancel-download', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model })
-        }).catch(() => { }); // Best effort — no UI block on failure
-    }
+    // Enviar cancelación real al backend para cualquier idioma/modelo
+    fetch('/api/cancel-download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model })
+    }).catch(() => { }); // Best effort — no UI block on failure
     const progressBox = document.getElementById(`engine-${model}-progress-box`);
     if (progressBox) progressBox.style.display = 'none';
     setButtonInstall(model);
@@ -4569,9 +4580,12 @@ async function pollDownloadProgress(model) {
         if (data.success && data.downloads && data.downloads[model]) {
             const dl = data.downloads[model];
 
-            document.getElementById(`engine-${model}-speed`).innerText = dl.speed;
-            document.getElementById(`engine-${model}-bytes`).innerText = `${dl.downloaded} / ${dl.total}`;
-            document.getElementById(`engine-${model}-progress-bar`).style.width = `${dl.progress}%`;
+            const speedEl = document.getElementById(`engine-${model}-speed`);
+            const bytesEl = document.getElementById(`engine-${model}-bytes`);
+            const barEl = document.getElementById(`engine-${model}-progress-bar`);
+            if (speedEl) speedEl.innerText = dl.speed;
+            if (bytesEl) bytesEl.innerText = `${dl.downloaded} / ${dl.total}`;
+            if (barEl) barEl.style.width = `${dl.progress}%`;
 
             if (dl.status === 'completed' || dl.progress >= 100) {
                 clearInterval(downloadIntervals[model]);
@@ -4633,8 +4647,24 @@ async function checkPrelaunchTabModels() {
     }
 
     try {
-        const res = await fetch(`/api/check-models?customPath=${encodeURIComponent(cachedPath)}`);
+        const [res, progRes] = await Promise.all([
+            fetch(`/api/check-models?customPath=${encodeURIComponent(cachedPath)}`),
+            fetch('/api/download-progress').catch(() => null)
+        ]);
         const data = await res.json();
+        const progData = progRes ? await progRes.json().catch(() => null) : null;
+
+        // Sincronizar descargas activas en servidor para que siempre muestren botón "Cancelar"
+        if (progData && progData.success && progData.downloads) {
+            for (const [code, dl] of Object.entries(progData.downloads)) {
+                if (code !== 'translate' && dl && (dl.status === 'downloading' || dl.status === 'unzipping')) {
+                    if (!downloadIntervals[code]) {
+                        downloadIntervals[code] = setInterval(() => pollDownloadProgress(code), 1000);
+                    }
+                }
+            }
+        }
+
         if (data.success && data.models) {
             lastModelsData = data.models;
             renderSpeechModels(data.models);
@@ -5064,6 +5094,17 @@ function filterPrelaunchLegal() {
  * Nivel 2: Verificación asíncrona en segundo plano hacia https://www.talk-me.app/locales/guide/{lang}.json (3s timeout).
  * Nivel 3: Validación de integridad JSON y actualización suave de interfaz sin parpadeos.
  */
+function compareGuideSemver(a, b) {
+    const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+        if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+        if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+    }
+    return 0;
+}
+
 async function loadPrelaunchGuide(lang) {
     const container = document.getElementById('prelaunchGuideContainer');
     if (!container) return;
@@ -5073,36 +5114,40 @@ async function loadPrelaunchGuide(lang) {
     // ── NIVEL 1: Carga inteligente con validación de versión empaquetada ──
     const cacheKey = `talkme_guide_cache_${lang}`;
     const CURRENT_PACKAGED_VERSION = '60.2.0';
-    let cachedGuide = null;
-    try {
-        const rawCached = localStorage.getItem(cacheKey);
-        if (rawCached) {
-            const parsed = JSON.parse(rawCached);
-            // Si la copia en localStorage es anterior a la empaquetada, se invalida
-            if (parsed && Array.isArray(parsed.cards) && parsed.guide_version === CURRENT_PACKAGED_VERSION) {
-                cachedGuide = parsed;
-            }
-        }
-    } catch (e) { }
+    const alreadyRenderedSameLang = container.dataset.renderedLang === lang && !!container.querySelector('.guide-card');
 
-    // Si tenemos versión en caché válida, renderizarla de inmediato
-    if (cachedGuide) {
-        renderPrelaunchGuide(cachedGuide, container, lang);
-    } else {
-        container.innerHTML = '<div style="color: rgba(255,255,255,0.5); font-size: 0.9rem; text-align: center; padding: 20px;">Cargando guía...</div>';
+    if (!alreadyRenderedSameLang) {
+        let cachedGuide = null;
         try {
-            const res = await fetch(`./locales/guide/${lang}.json?_v=${Date.now()}`);
-            if (!res.ok) throw new Error('Local guide not found');
-            const guideData = await res.json();
-            renderPrelaunchGuide(guideData, container, lang);
-            try { localStorage.setItem(cacheKey, JSON.stringify(guideData)); } catch (e) { }
-        } catch (err) {
+            const rawCached = localStorage.getItem(cacheKey);
+            if (rawCached) {
+                const parsed = JSON.parse(rawCached);
+                // Si la copia en localStorage es anterior a la empaquetada, se invalida
+                if (parsed && Array.isArray(parsed.cards) && parsed.guide_version === CURRENT_PACKAGED_VERSION) {
+                    cachedGuide = parsed;
+                }
+            }
+        } catch (e) { }
+
+        // Si tenemos versión en caché válida, renderizarla de inmediato
+        if (cachedGuide) {
+            renderPrelaunchGuide(cachedGuide, container, lang);
+        } else {
+            container.innerHTML = '<div style="color: rgba(255,255,255,0.5); font-size: 0.9rem; text-align: center; padding: 20px;">Cargando guía...</div>';
             try {
-                const resEs = await fetch(`./locales/guide/es.json?_v=${Date.now()}`);
-                const guideDataEs = await resEs.json();
-                renderPrelaunchGuide(guideDataEs, container, 'es');
-            } catch (fallbackErr) {
-                container.innerHTML = '<div style="color: #ff6b35; font-size: 0.9rem; text-align: center; padding: 20px;">Error loading guide.</div>';
+                const res = await fetch(`./locales/guide/${lang}.json?_v=${Date.now()}`);
+                if (!res.ok) throw new Error('Local guide not found');
+                const guideData = await res.json();
+                renderPrelaunchGuide(guideData, container, lang);
+                try { localStorage.setItem(cacheKey, JSON.stringify(guideData)); } catch (e) { }
+            } catch (err) {
+                try {
+                    const resEs = await fetch(`./locales/guide/es.json?_v=${Date.now()}`);
+                    const guideDataEs = await resEs.json();
+                    renderPrelaunchGuide(guideDataEs, container, 'es');
+                } catch (fallbackErr) {
+                    container.innerHTML = '<div style="color: #ff6b35; font-size: 0.9rem; text-align: center; padding: 20px;">Error loading guide.</div>';
+                }
             }
         }
     }
@@ -5122,7 +5167,7 @@ async function loadPrelaunchGuide(lang) {
             // ── NIVEL 3: Validación de integridad y actualización (Solo si el remoto no es más antiguo) ──
             if (remoteData && Array.isArray(remoteData.cards) && remoteData.cards.length > 0) {
                 // Si el servidor remoto aún no se ha subido y tiene versión inferior, NO degradar
-                if (remoteData.guide_version && remoteData.guide_version < CURRENT_PACKAGED_VERSION) {
+                if (remoteData.guide_version && compareGuideSemver(remoteData.guide_version, CURRENT_PACKAGED_VERSION) < 0) {
                     return;
                 }
                 const remoteStr = JSON.stringify(remoteData);
@@ -5130,7 +5175,12 @@ async function loadPrelaunchGuide(lang) {
                 if (remoteStr !== currentStr) {
                     try { localStorage.setItem(cacheKey, remoteStr); } catch (e) { }
                     if (container.dataset.renderedLang === lang) {
+                        const scrollArea = container.closest('.guide-scroll-area');
+                        const prevScrollTop = scrollArea ? scrollArea.scrollTop : 0;
                         renderPrelaunchGuide(remoteData, container, lang);
+                        if (scrollArea && prevScrollTop > 0) {
+                            scrollArea.scrollTop = prevScrollTop;
+                        }
                         console.log(`[Launchpad] Guía (${lang}) actualizada desde repositorio central.`);
                     }
                 }
@@ -5983,11 +6033,7 @@ function showDownloadTranslateModal(mode = 'decision') {
 
     if (mode === 'progress') {
         if (pathSelector) {
-            pathSelector.style.display = 'block';
-            const btnSel = pathSelector.querySelector('button');
-            if (btnSel) {
-                btnSel.style.display = 'none';
-            }
+            pathSelector.style.display = 'none';
         }
         if (postponeNotice) postponeNotice.style.display = 'none';
         if (progressWrapper) progressWrapper.style.display = 'block';
