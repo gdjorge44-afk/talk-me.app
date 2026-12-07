@@ -1,12 +1,11 @@
 const axios = require('axios');
 
-// Configuración del Endpoint de la API (Hacia el servidor de Aruba)
-// En producción, esto apuntará a tu dominio real: https://tu-dominio.com/talkme_api.php
-const API_URL = 'http://31.11.39.205/talkme_api.php'; 
+
+const API_URL = 'https://www.talk-me.app/talkme_api.php';
 const API_SECRET_KEY = 'HERMES_CADUCEUS_V70_ELITE_PRO';
 
 /**
- * Función para probar la conexión con el Bridge API en Aruba
+ * Función para probar la conexión con el Bridge API 
  */
 async function testApiConnection() {
     try {
@@ -39,9 +38,9 @@ async function validateLicenseViaApi(hardwareFingerprint) {
         const response = await axios.post(`${API_URL}?action=validate`, {
             hw_id: hardwareFingerprint
         }, {
-            headers: { 
+            headers: {
                 'X-API-KEY': API_SECRET_KEY,
-                'Content-Type': 'application/json' 
+                'Content-Type': 'application/json'
             }
         });
 

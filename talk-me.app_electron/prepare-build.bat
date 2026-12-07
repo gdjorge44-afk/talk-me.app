@@ -57,6 +57,12 @@ node -e "const fs=require('fs');const p1=JSON.parse(fs.readFileSync('./app_build
 echo [5/6] Instalando dependencias limpias de produccion en staging...
 cd app_build
 call npm install --omit=dev
+if not exist "node_modules\vosk\package.json" (
+    echo   [AVISO] vosk no quedo instalado tras optionalDependencies; instalando vosk@0.3.39...
+    call npm install vosk@0.3.39 --no-save --ignore-scripts
+    node -e "const fs=require('fs'),g='node_modules/get-uv-event-loop-napi-h/include/get-uv-event-loop-napi.h';if(fs.existsSync(g)){fs.writeFileSync(g,fs.readFileSync(g,'utf8').replace('= &napi_get_uv_event_loop;','= (get_uv_event_loop_fn)&napi_get_uv_event_loop;'));}"
+    call npm rebuild ffi-napi ref-napi
+)
 cd ..
 echo [5.5/6] Empaquetando binario standalone Node.js (Zero-Dependency ABI)...
 if not exist app_build\bin mkdir app_build\bin

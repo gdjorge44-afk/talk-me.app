@@ -11,7 +11,7 @@
  * - Sanitización estricta de caracteres ZXing (\;, \:, \,, \\, \").
  */
 
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -31,7 +31,7 @@ function escapeZxing(str) {
 /**
  * Ejecuta un comando en subproceso hijo desacoplado con watchdog de terminación forzosa
  */
-function runCommandAsync(cmd, options = {}) {
+function runCommandAsync(file, args = [], options = {}) {
   return new Promise((resolve) => {
     const opts = Object.assign(
       {
@@ -43,7 +43,7 @@ function runCommandAsync(cmd, options = {}) {
       options
     );
 
-    exec(cmd, opts, (error, stdout, stderr) => {
+    execFile(file, args, opts, (error, stdout, stderr) => {
       if (error) {
         return resolve({ success: false, error, stdout: '', stderr: '' });
       }
@@ -61,7 +61,7 @@ function runCommandAsync(cmd, options = {}) {
 async function detectWindowsWifi() {
   try {
     // 1. Obtener interfaz inalámbrica activa y SSID
-    const ifaceRes = await runCommandAsync('netsh wlan show interfaces');
+    const ifaceRes = await runCommandAsync('netsh', ['wlan', 'show', 'interfaces']);
     if (!ifaceRes.success || !ifaceRes.stdout) return null;
 
     const out = ifaceRes.stdout;
@@ -92,7 +92,7 @@ async function detectWindowsWifi() {
     }
 
     // 2. Extraer contraseña del perfil almacenado
-    const profileRes = await runCommandAsync(`netsh wlan show profile name="${ssid}" key=clear`);
+    const profileRes = await runCommandAsync('netsh', ['wlan', 'show', 'profile', `name=${ssid}`, 'key=clear']);
     let password = '';
     if (profileRes.success && profileRes.stdout) {
       // Regex flexible: "Contenido de la clave : xxx" o "Key Content : xxx" o "Schlusselinhalt : xxx"
@@ -114,10 +114,10 @@ async function detectWindowsWifi() {
 async function detectMacWifi() {
   try {
     // 1. Obtener SSID activo en en0 (o en1 si en0 no es Wi-Fi)
-    let res = await runCommandAsync('/usr/sbin/networksetup -getairportnetwork en0');
+    let res = await runCommandAsync('/usr/sbin/networksetup', ['-getairportnetwork', 'en0']);
     let out = res.stdout;
     if (!res.success || !out || out.includes('Could not') || out.includes('error')) {
-      res = await runCommandAsync('/usr/sbin/networksetup -getairportnetwork en1');
+      res = await runCommandAsync('/usr/sbin/networksetup', ['-getairportnetwork', 'en1']);
       out = res.stdout;
     }
 
@@ -131,7 +131,7 @@ async function detectMacWifi() {
 
     // 2. Intentar leer contraseña del Llavero con timeout rápido
     let password = '';
-    const keyRes = await runCommandAsync(`/usr/bin/security find-generic-password -D "AirPort network password" -a "${ssid}" -w`);
+    const keyRes = await runCommandAsync('/usr/bin/security', ['find-generic-password', '-D', 'AirPort network password', '-a', ssid, '-w']);
     if (keyRes.success && keyRes.stdout) {
       password = keyRes.stdout.trim();
     }
@@ -152,7 +152,7 @@ async function detectMacWifi() {
 async function detectLinuxWifi() {
   try {
     // 1. Obtener SSID con nmcli
-    let res = await runCommandAsync('nmcli -t -f active,ssid dev wifi');
+    let res = await runCommandAsync('nmcli', ['-t', '-f', 'active,ssid', 'dev', 'wifi']);
     let ssid = '';
     if (res.success && res.stdout) {
       const match = res.stdout.match(/^(?:s[ií]|yes):(.+)$/im);
@@ -161,7 +161,7 @@ async function detectLinuxWifi() {
 
     // Fallback a iwgetid si nmcli no entregó resultado
     if (!ssid) {
-      const iwRes = await runCommandAsync('iwgetid -r');
+      const iwRes = await runCommandAsync('iwgetid', ['-r']);
       if (iwRes.success && iwRes.stdout) {
         ssid = iwRes.stdout.trim();
       }
@@ -171,7 +171,7 @@ async function detectLinuxWifi() {
 
     // 2. Obtener clave de la conexión
     let password = '';
-    const keyRes = await runCommandAsync(`nmcli -s -g 802-11-wireless-security.psk connection show "${ssid}"`);
+    const keyRes = await runCommandAsync('nmcli', ['-s', '-g', '802-11-wireless-security.psk', 'connection', 'show', ssid]);
     if (keyRes.success && keyRes.stdout) {
       password = keyRes.stdout.trim();
     }

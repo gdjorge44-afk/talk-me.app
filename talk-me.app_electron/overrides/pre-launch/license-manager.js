@@ -23,6 +23,28 @@ const TOKEN_PATH = resolvePrelaunchWritablePath('local_license.tok');
 const GRACE_PERIOD_DAYS = 37; // 30 Días para suscripciones Anuales
 const CLIENT_VERSION = 1;
 
+// Clave pública ECDSA P-256 para verificar tokens firmados por Aruba (100% offline)
+const LICENSE_PUBLIC_KEY_PEM = Buffer.from(
+    'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFbVVpWGExZmJnSElqUzNLMG1yUGVMSjdJRGtneApjWXRKMU5LcFZEYnZYNU41SGxxdGtldlZ4R1VYclFNMUduWDMzWERQTnQydVhDWjlnRnZiOFp5Mm1RPT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==',
+    'base64'
+).toString('utf8');
+
+function verifySignedEntitlement(payloadB64, signatureB64) {
+    try {
+        if (!payloadB64 || !signatureB64) return null;
+        const ok = crypto.verify(
+            'sha256',
+            Buffer.from(payloadB64, 'base64'),
+            LICENSE_PUBLIC_KEY_PEM,
+            Buffer.from(signatureB64, 'base64')
+        );
+        if (!ok) return null;
+        return JSON.parse(Buffer.from(payloadB64, 'base64').toString('utf8'));
+    } catch (_) {
+        return null;
+    }
+}
+
 
 function encrypt(text) {
     const iv = crypto.randomBytes(16);
@@ -49,7 +71,7 @@ function decrypt(text) {
 /**
  * Genera y guarda un nuevo Token Encriptado cuando hay éxito ONLINE.
  */
-function generateOfflineToken(hwId, licenseKey, email = null, userId = null, expirationDate = null, deviceLimit = 1, activeBinders = 1, planType = 'freelance', paymentMode = 'one_time', totalPrice = 0, totalPaid = 0, licenseStatus = 'active', licenseVersion = 1, subscriptionStatus = 'active') {
+function generateOfflineToken(hwId, licenseKey, email = null, userId = null, expirationDate = null, deviceLimit = 1, activeBinders = 1, planType = 'freelance', paymentMode = 'one_time', totalPrice = 0, totalPaid = 0, licenseStatus = 'active', licenseVersion = 1, subscriptionStatus = 'active', signedEntitlement = null) {
     const now = new Date();
     // Por defecto para licencias pagadas por completo o de golpe (one_time), exigimos subir telemetría cada 180 días (6 meses)
     let graceEnd = new Date(now.getTime() + 180 * 24 * 60 * 60 * 1000);
@@ -93,8 +115,25 @@ function generateOfflineToken(hwId, licenseKey, email = null, userId = null, exp
     };
 
     try {
-        fs.writeFileSync(TOKEN_PATH, encrypt(JSON.stringify(payload)));
-        console.log(`🔒 Token Offline actualizado. Válido hasta: ${graceEnd.toLocaleDateString()} | Plan: ${planType.toUpperCase()} (${activeBinders}/${deviceLimit}) | Estado: ${licenseStatus} | Versión: ${licenseVersion}`);
+        let tokenToWrite = payload;
+        if (signedEntitlement && signedEntitlement.payload_b64 && signedEntitlement.signature_b64) {
+            const verified = verifySignedEntitlement(signedEntitlement.payload_b64, signedEntitlement.signature_b64);
+            if (verified && verified.hwId === hwId) {
+                tokenToWrite = {
+                    v: 2,
+                    entitlement_b64: signedEntitlement.payload_b64,
+                    signature_b64: signedEntitlement.signature_b64,
+                    localState: {
+                        lastUsedDate: now.toISOString(),
+                        gracePeriodEnd: graceEnd.toISOString(),
+                        strikes: 0,
+                        lastStrikeDate: null
+                    }
+                };
+            }
+        }
+        fs.writeFileSync(TOKEN_PATH, encrypt(JSON.stringify(tokenToWrite)));
+        console.log(`🔒 Token Offline actualizado (${tokenToWrite.v === 2 ? 'ECDSA-v2' : 'v1'}). Válido hasta: ${graceEnd.toLocaleDateString()} | Plan: ${planType.toUpperCase()} (${activeBinders}/${deviceLimit}) | Estado: ${licenseStatus} | Versión: ${licenseVersion}`);
     } catch (e) {
         console.error("❌ Error de I/O al escribir el Token Offline:", e.message);
     }
@@ -121,7 +160,23 @@ function validateOfflineToken(currentHwId) {
         return { success: false, error: "El archivo de licencia está corrupto o manipulado." };
     }
 
-    let tokenData = JSON.parse(decryptedJson);
+    let rawToken = JSON.parse(decryptedJson);
+    let tokenData = rawToken;
+    const isV2 = rawToken && rawToken.v === 2;
+    if (isV2) {
+        const verifiedEntitlement = verifySignedEntitlement(rawToken.entitlement_b64, rawToken.signature_b64);
+        if (!verifiedEntitlement) {
+            return { success: false, error: "ALERTA: Firma criptográfica de licencia inválida o manipulada." };
+        }
+        const localState = rawToken.localState || {};
+        tokenData = {
+            ...verifiedEntitlement,
+            lastUsedDate: localState.lastUsedDate || verifiedEntitlement.issuedAt || new Date().toISOString(),
+            gracePeriodEnd: localState.gracePeriodEnd || verifiedEntitlement.expirationDate || new Date().toISOString(),
+            strikes: typeof localState.strikes === 'number' ? localState.strikes : 0,
+            lastStrikeDate: localState.lastStrikeDate || null
+        };
+    }
 
     // 0. Filtro de Versión Mayor
     const licenseVer = tokenData.licenseVersion || 1;
@@ -199,7 +254,17 @@ function validateOfflineToken(currentHwId) {
     tokenData.lastUsedDate = new Date(Math.max(now.getTime(), lastUsed.getTime())).toISOString();
 
     try {
-        fs.writeFileSync(TOKEN_PATH, encrypt(JSON.stringify(tokenData)));
+        if (isV2) {
+            rawToken.localState = {
+                lastUsedDate: tokenData.lastUsedDate,
+                gracePeriodEnd: tokenData.gracePeriodEnd,
+                strikes: tokenData.strikes,
+                lastStrikeDate: tokenData.lastStrikeDate
+            };
+            fs.writeFileSync(TOKEN_PATH, encrypt(JSON.stringify(rawToken)));
+        } else {
+            fs.writeFileSync(TOKEN_PATH, encrypt(JSON.stringify(tokenData)));
+        }
     } catch (e) {
         console.error("❌ Error de I/O al actualizar lastUsedDate en el Token Offline:", e.message);
     }
