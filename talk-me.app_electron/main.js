@@ -329,6 +329,11 @@ function createWindow() {
         return prefixes.some(prefix => url.startsWith(prefix));
     };
 
+    const isTrustedSender = (event) => {
+        const senderUrl = event && event.senderFrame ? event.senderFrame.url : '';
+        return typeof senderUrl === 'string' && isLocalUrl(senderUrl);
+    };
+
     // Interceptar apertura de nuevas ventanas (links con target="_blank" o Stripe checkout)
     // para forzar que se abran en el navegador web predeterminado del sistema operativo.
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -412,6 +417,7 @@ function createWindow() {
         if (mainWindow) mainWindow.close();
     });
     ipcMain.on('copy-clipboard', (event, text) => {
+        if (!isTrustedSender(event) || typeof text !== 'string') return;
         require('electron').clipboard.writeText(text);
     });
 
@@ -428,14 +434,17 @@ function createWindow() {
 
     // Sincronización nativa del silenciado de audio en Chromium
     ipcMain.on('set-audio-muted', (event, isMuted) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow && mainWindow.webContents) {
-            mainWindow.webContents.setAudioMuted(isMuted);
-            console.log(`🔇 [ELECTRON] Silenciado de audio cambiado a: ${isMuted}`);
+            const mutedFlag = Boolean(isMuted);
+            mainWindow.webContents.setAudioMuted(mutedFlag);
+            console.log(`🔇 [ELECTRON] Silenciado de audio cambiado a: ${mutedFlag}`);
         }
     });
 
 
-    ipcMain.handle('get-license-key', async () => {
+    ipcMain.handle('get-license-key', async (event) => {
+        if (!isTrustedSender(event)) return '';
         try {
             const { validateOfflineToken } = require('./pre-launch/license-manager');
             const { generateHardwareFingerprint } = require('./pre-launch/mac-fingerprint');
@@ -448,7 +457,8 @@ function createWindow() {
         }
     });
 
-    ipcMain.handle('select-folder-dialog', async (_event, requestedDefaultPath) => {
+    ipcMain.handle('select-folder-dialog', async (event, requestedDefaultPath) => {
+        if (!isTrustedSender(event)) return null;
         try {
             let resolvedDefault = '';
             if (requestedDefaultPath && typeof requestedDefaultPath === 'string') {
@@ -508,13 +518,20 @@ function createWindow() {
         return callback(-3); // Verificación estándar de Chromium para hosts externos
     });
 
+    const allowedPermissions = ['media', 'midi', 'midiSysex', 'notifications', 'pointerLock'];
+
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-        const allowed = ['media', 'midi', 'midiSysex', 'notifications', 'pointerLock'];
-        if (allowed.includes(permission)) return callback(true);
-        callback(true);
+        const wcUrl = webContents ? webContents.getURL() : '';
+        if (allowedPermissions.includes(permission) && isLocalUrl(wcUrl)) {
+            return callback(true);
+        }
+        return callback(false);
     });
 
-    session.defaultSession.setPermissionCheckHandler(() => true);
+    session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+        const originToCheck = requestingOrigin || (webContents ? webContents.getURL() : '');
+        return allowedPermissions.includes(permission) && isLocalUrl(originToCheck);
+    });
 
     // Escaneo dinámico de puertos antes de levantar el Launcher
     findFreePort(3000, (freePort) => {

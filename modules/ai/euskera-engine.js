@@ -6,11 +6,11 @@
  * Estrategia: Comunicación vía HTTP local para evitar el lag de carga del modelo.
  */
 
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { promisify } = require('util');
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 const writeFileAsync = promisify(fs.writeFile);
 const unlinkAsync = promisify(fs.unlink);
 
@@ -90,8 +90,17 @@ class EuskeraEngine {
             try {
                 // Murphy Shield: Timeout estricto en curl para evitar congelamiento de promesas
                 const maxTimeSec = isPartial ? 4 : 15;
-                const curlCmd = `curl -s --connect-timeout 1 --max-time ${maxTimeSec} -X POST "${this.serverUrl}" -H "Content-Type: multipart/form-data" -F "file=@${tempWav}" -F "language=${targetWhisperLang}" -F "temperature=0" -F "response_format=json"`;
-                const { stdout } = await execAsync(curlCmd);
+                const { stdout } = await execFileAsync('curl', [
+                    '-s',
+                    '--connect-timeout', '1',
+                    '--max-time', String(maxTimeSec),
+                    '-X', 'POST', this.serverUrl,
+                    '-H', 'Content-Type: multipart/form-data',
+                    '-F', `file=@${tempWav}`,
+                    '-F', `language=${targetWhisperLang}`,
+                    '-F', 'temperature=0',
+                    '-F', 'response_format=json'
+                ]);
                 const response = JSON.parse(stdout);
                 text = response.text || "";
             } catch (serverError) {
@@ -101,8 +110,12 @@ class EuskeraEngine {
                 }
                 console.warn(`⚠️ [EUSKERA-ENGINE] Servidor no responde, usando Fallback CLI (Lento)...`);
                 // FALLBACK: Vía CLI (Latencia ~2s por carga de modelo)
-                const cliCmd = `"${this.cliPath}" -m "${modelPath}" -f "${tempWav}" -l ${targetWhisperLang} -nt -np`;
-                const { stdout } = await execAsync(cliCmd);
+                const { stdout } = await execFileAsync(this.cliPath, [
+                    '-m', modelPath,
+                    '-f', tempWav,
+                    '-l', targetWhisperLang,
+                    '-nt', '-np'
+                ]);
                 text = stdout;
             }
 

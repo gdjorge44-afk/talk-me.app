@@ -352,29 +352,54 @@ function sendSacn(sacn) {
  */
 function getOscSender(host, port) {
   const key = `${host}:${port}`;
-  if (!oscSenders.has(key)) {
-    if (!osc) return null;
-    try {
-      const udpPort = new osc.UDPPort({
-        localAddress: "0.0.0.0",
-        localPort: 0,
-        metadata: true
-      });
-
-      // ✅ [v60.Elite-Fix] Evitar crash fatal por errores asíncronos de red (ej. host no encontrado)
-      udpPort.on('error', (err) => {
-        console.error(`⚠️ [OSC-OUT] Error en canal UDP para ${key}:`, err.message);
-      });
-
-      udpPort.open();
-      oscSenders.set(key, udpPort);
-      console.log(`📡 [OSC-OUT] Nuevo canal UDP abierto para ${key}`);
-    } catch (e) {
-      console.error(`❌ Error creando puerto OSC para ${key}:`, e.message);
-      return null;
-    }
+  const existing = oscSenders.get(key);
+  if (existing && !existing._closed) {
+    return existing;
   }
-  return oscSenders.get(key);
+
+  if (!osc) return null;
+  try {
+    const udpPort = new osc.UDPPort({
+      localAddress: "0.0.0.0",
+      localPort: 0,
+      metadata: true
+    });
+
+    udpPort._isReady = false;
+    udpPort._closed = false;
+    udpPort._pendingQueue = [];
+
+    udpPort.on('ready', () => {
+      udpPort._isReady = true;
+      const queued = udpPort._pendingQueue.splice(0, udpPort._pendingQueue.length);
+      for (const pkt of queued) {
+        try {
+          udpPort.send(pkt.msg, pkt.host, pkt.port);
+        } catch (err) {
+          console.error(`⚠️ [OSC-OUT] Error enviando paquete encolado a ${key}:`, err.message);
+        }
+      }
+    });
+
+    // ✅ [v60.Elite-Fix] Evitar crash fatal y auto-reciclar socket si macOS/Windows cambia interfaz de red
+    udpPort.on('error', (err) => {
+      console.error(`⚠️ [OSC-OUT] Error en canal UDP para ${key}:`, err.message);
+      const code = err && err.code;
+      if (code === 'EHOSTUNREACH' || code === 'ENETDOWN' || code === 'ENETUNREACH' || code === 'EINVAL' || code === 'EBADF') {
+        udpPort._closed = true;
+        oscSenders.delete(key);
+        try { udpPort.close(); } catch (_) { }
+      }
+    });
+
+    udpPort.open();
+    oscSenders.set(key, udpPort);
+    console.log(`📡 [OSC-OUT] Nuevo canal UDP abierto para ${key}`);
+    return udpPort;
+  } catch (e) {
+    console.error(`❌ Error creando puerto OSC para ${key}:`, e.message);
+    return null;
+  }
 }
 
 function sendOscUdp(host, port, address, args) {
@@ -383,25 +408,29 @@ function sendOscUdp(host, port, address, args) {
     return;
   }
 
+  const cleanHost = typeof host === 'string' ? host.trim() : '';
+  const cleanPort = parseInt(port, 10);
+
   // ✅ [v60.Elite-Fix] Descartar IPs malformadas o incompletas antes del envío
-  if (!host || typeof host !== 'string' || host.trim() === '' || host.trim().endsWith('.')) {
-    console.warn(`⚠️ [OSC-OUT] Envío cancelado. Host inválido detectado: "${host}"`);
+  if (!cleanHost || cleanHost.endsWith('.') || isNaN(cleanPort) || cleanPort < 1 || cleanPort > 65535) {
+    console.warn(`⚠️ [OSC-OUT] Envío cancelado. Destino inválido detectado: "${host}:${port}"`);
     return;
   }
 
   try {
-    const sender = getOscSender(host, port);
+    const sender = getOscSender(cleanHost, cleanPort);
     if (!sender) return;
 
-    sender.send({
-      address: address,
-      args: args
-    }, host, port);
-
-    // [v60.Elite] Silencio quirúrgico: Solo logueamos en modo debug o para cambios estructurales
-    // console.log(`📡 [OSC-OUT] Enviado: ${address} -> ${host}:${port}`);
+    const msg = { address, args };
+    if (sender._isReady) {
+      sender.send(msg, cleanHost, cleanPort);
+    } else {
+      if (sender._pendingQueue.length < 32) {
+        sender._pendingQueue.push({ msg, host: cleanHost, port: cleanPort });
+      }
+    }
   } catch (e) {
-    console.error(`❌ Error en sendOscUdp:`, e.message);
+    console.error(`❌ Error en sendOscUdp (${cleanHost}:${cleanPort}):`, e.message);
   }
 }
 
@@ -1710,6 +1739,17 @@ function isValidHost(host) {
   return true;
 }
 
+function getNextTriggerOrder(direction) {
+  const dir = direction === 'IN' ? 'IN' : 'OUT';
+  let maxOrder = -1;
+  for (const t of triggersCache) {
+    if ((t.direction || 'OUT') === dir && typeof t.order === 'number' && Number.isFinite(t.order)) {
+      if (t.order > maxOrder) maxOrder = t.order;
+    }
+  }
+  return maxOrder + 1;
+}
+
 function saveTriggersFile() {
   try {
     const resolvedTriggersFile = (storage && typeof storage.resolveWritablePath === 'function')
@@ -1756,9 +1796,17 @@ triggerManager.on('message', (automatedMsg) => {
   let targets = [];
   const allTargets = getActiveUsersForTriggers();
 
-  if (automatedMsg.originSocketId) {
+  if (automatedMsg.sendToAll) {
+    targets = allTargets;
+  } else if (automatedMsg.originSocketId) {
     targets = allTargets.filter(u => u.socketId === automatedMsg.originSocketId);
-  } else if (automatedMsg.sendToAll) {
+  } else if (Array.isArray(automatedMsg.filterIds) && automatedMsg.filterIds.length > 0) {
+    targets = allTargets.filter(u => {
+      const uObj = users.get(u.socketId);
+      const uCats = Array.isArray(uObj?.categories) ? uObj.categories : [];
+      return automatedMsg.filterIds.some(fid => uCats.includes(fid));
+    });
+  } else {
     targets = allTargets;
   }
 
@@ -2167,7 +2215,7 @@ app.post('/api/triggers/save-with-media', uploadTriggers.fields([
       }
     }
 
-    // Actualizar caché y persistencia
+    // Actualizar caché y persistencia preservando estrictamente la posición (order) en la lista
     const idx = triggersCache.findIndex(t => t.id === triggerData.id);
     if (idx !== -1) {
       // [v60] Limpiar archivos antiguos si han sido reemplazados
@@ -2184,13 +2232,28 @@ app.post('/api/triggers/save-with-media', uploadTriggers.fields([
           try { fs.unlinkSync(oldPath); } catch (e) { console.warn(`⚠️ No se pudo eliminar imagen antigua: ${oldPath}`); }
         }
       }
+      triggerData.order = (typeof old.order === 'number' && Number.isFinite(old.order))
+        ? old.order
+        : getNextTriggerOrder('IN');
+      if (triggerData.enabled === undefined && old.enabled !== undefined) {
+        triggerData.enabled = old.enabled;
+      }
+      if (triggerData.defaultEnabled === undefined) {
+        triggerData.defaultEnabled = old.defaultEnabled !== undefined ? old.defaultEnabled : (triggerData.enabled !== false);
+      }
       triggersCache[idx] = triggerData;
     } else {
+      triggerData.order = getNextTriggerOrder('IN');
+      if (triggerData.defaultEnabled === undefined) {
+        triggerData.defaultEnabled = triggerData.enabled !== false;
+      }
       triggersCache.push(triggerData);
     }
 
-    triggerFileSync.saveSingleTrigger(triggerData);
+    triggerFileSync.setBulkWriteLock(2000);
+    triggerFileSync.saveSingleTrigger(triggerData, { orderIndex: triggerData.order });
     saveTriggersFile();
+    triggerFileSync.syncCatalogState(triggersCache);
     if (typeof io !== 'undefined') {
       io.emit('triggers-data', triggersCache);
     }
@@ -2951,12 +3014,10 @@ async function initServer() {
       const socketId = req.body.socketId || req.headers['x-socket-id'];
       const rawClientIp = (req.ip || req.connection.remoteAddress || '').replace('::ffff:', '');
       const cleanReqIp = rawClientIp === '::1' ? '127.0.0.1' : rawClientIp;
-      const isHostApp = req.headers['x-electron-app'] === 'true';
-
       let isMaster = false;
       if (socketId && categoriesData.masterId === socketId) {
         isMaster = true;
-      } else if (isHostApp || isHostMachineIp(cleanReqIp)) {
+      } else if (isHostMachineIp(cleanReqIp)) {
         isMaster = true;
       }
 
@@ -5740,6 +5801,9 @@ async function initServer() {
       } else {
         if (trigger.type === 'osc') {
           const osc = trigger.osc || {};
+          if (typeof osc.host === 'string') osc.host = osc.host.trim();
+          if (typeof osc.address === 'string') osc.address = osc.address.trim();
+          if (typeof osc.arg === 'string') osc.arg = osc.arg.trim();
           if (!isValidHost(osc.host)) {
             if (callback) callback({ success: false, error: 'IP o Host OSC inválido.' });
             return;
@@ -5751,6 +5815,7 @@ async function initServer() {
           }
         } else if (trigger.type === 'sacn') {
           const sacn = trigger.sacn || {};
+          if (typeof sacn.destinationIp === 'string') sacn.destinationIp = sacn.destinationIp.trim();
           if (sacn.mode === 'unicast' && !isValidHost(sacn.destinationIp)) {
             if (callback) callback({ success: false, error: 'IP de Destino sACN inválida para modo Unicast.' });
             return;
@@ -5782,18 +5847,29 @@ async function initServer() {
         serverTrigger = rest;
       }
 
+      const dir = serverTrigger.direction === 'IN' ? 'IN' : 'OUT';
       const idx = triggersCache.findIndex(t => t.id === serverTrigger.id);
       if (idx !== -1) {
+        const old = triggersCache[idx];
+        serverTrigger.order = (typeof old.order === 'number' && Number.isFinite(old.order))
+          ? old.order
+          : getNextTriggerOrder(dir);
+        if (dir === 'OUT' && old.defaultEnabled !== undefined && serverTrigger.defaultEnabled === undefined) {
+          serverTrigger.defaultEnabled = old.defaultEnabled;
+        }
         triggersCache[idx] = serverTrigger;
       } else {
+        serverTrigger.order = getNextTriggerOrder(dir);
         triggersCache.push(serverTrigger);
       }
-      triggerFileSync.saveSingleTrigger(serverTrigger);
+      triggerFileSync.setBulkWriteLock(2000);
+      triggerFileSync.saveSingleTrigger(serverTrigger, { orderIndex: serverTrigger.order });
       saveTriggersFile();
+      triggerFileSync.syncCatalogState(triggersCache);
       io.emit('triggers-data', triggersCache); // Broadcast a TODOS los clientes
       triggerManager.updateTriggers(triggersCache); // Notificar al motor de cambios IN
-      if (callback) callback({ success: true });
-      console.log(`⚡ Trigger ${idx !== -1 ? 'editado' : 'añadido'}: ${serverTrigger.name}`);
+      if (callback) callback({ success: true, trigger: serverTrigger });
+      console.log(`⚡ Trigger ${idx !== -1 ? 'editado' : 'añadido'}: ${serverTrigger.name} (order=${serverTrigger.order})`);
     });
 
     socket.on('delete-trigger', (data, callback) => {
@@ -5804,6 +5880,7 @@ async function initServer() {
 
       const trigger = triggersCache[idx];
       const name = trigger.name;
+      const deletedDir = trigger.direction === 'IN' ? 'IN' : 'OUT';
 
       // [v60] Limpiar archivos físicos antes de borrar la entrada
       if (trigger.message?.audio) {
@@ -5819,9 +5896,25 @@ async function initServer() {
         }
       }
 
+      triggerFileSync.setBulkWriteLock(2000);
       triggerFileSync.deleteSingleTrigger(id);
       triggersCache.splice(idx, 1);
+
+      // Compactar índices secuenciales (0..N-1) de la partición afectada sin re-codificar Base64
+      const remainingInDir = triggersCache
+        .filter(t => (t.direction || 'OUT') === deletedDir)
+        .sort((a, b) => ((typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER) - (typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER)));
+      remainingInDir.forEach((tr, i) => {
+        if (tr.order !== i) {
+          tr.order = i;
+          try {
+            triggerFileSync.updateTriggerOrderOnly(tr, i, { skipStatUpdate: true });
+          } catch (_) { }
+        }
+      });
+
       saveTriggersFile();
+      triggerFileSync.syncCatalogState(triggersCache);
       io.emit('triggers-data', triggersCache);
       triggerManager.updateTriggers(triggersCache); // Notificar al motor de cambios IN
       if (callback) callback({ success: true });
@@ -5832,7 +5925,9 @@ async function initServer() {
     socket.on('reorder-triggers', (data, callback) => {
       try {
         const isHostSocket = isSocketHostMachine(socket, data);
-        const isAuthorized = isHostSocket || (categoriesData && categoriesData.masterId === socket.id);
+        const user = users.get(socket.id);
+        const isMasterUser = !!(user && categoriesData && user.username && categoriesData.masterUsername && user.username === categoriesData.masterUsername);
+        const isAuthorized = isHostSocket || (categoriesData && categoriesData.masterId === socket.id) || isMasterUser;
 
         if (!isAuthorized) {
           if (callback) callback({ success: false, error: 'No tienes permisos de Master' });
@@ -5869,18 +5964,20 @@ async function initServer() {
           ? [...reorderedPartition, ...otherTriggers]
           : [...otherTriggers, ...reorderedPartition];
 
-        // 4. Asignar orden numérico secuencial en memoria y sincronizar a disco .tkm
+        // 4. Bloquear eco de fs.watch y actualizar orden numérico secuencial en memoria y en .tkm (< 1ms/archivo sin re-codificar Base64)
+        triggerFileSync.setBulkWriteLock(2500);
         reorderedPartition.forEach((tr, idx) => {
           tr.order = idx;
           try {
-            triggerFileSync.saveSingleTrigger(tr, { orderIndex: idx });
+            triggerFileSync.updateTriggerOrderOnly(tr, idx, { skipStatUpdate: true });
           } catch (syncErr) {
             console.warn(`⚠️ Error al sincronizar orden en archivo de trigger ${tr.id}:`, syncErr.message);
           }
         });
 
-        // 5. Persistir en disco con backup timestamped automático
+        // 5. Persistir en disco con backup timestamped automático y consolidar firma SHA-1
         saveTriggersFile();
+        triggerFileSync.syncCatalogState(triggersCache);
 
         // 6. Broadcast a TODOS los clientes conectados en tiempo real
         io.emit('triggers-data', triggersCache);

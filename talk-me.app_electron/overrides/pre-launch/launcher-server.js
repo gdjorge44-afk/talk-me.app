@@ -2058,8 +2058,17 @@ app.get('/api/license-expiry', async (req, res) => {
     if (!licenseKey) return res.status(400).json({ success: false, error: "Falta licenseKey" });
 
     try {
-        const { getLicenseExpiry } = require('./db-connector');
-        const rawExpiry = await getLicenseExpiry(licenseKey);
+        let rawExpiry = null;
+        try {
+            const apiRes = await axios.post(
+                'https://www.talk-me.app/talkme_api.php?action=get_license_expiry',
+                { license_key: licenseKey },
+                { headers: { 'X-API-KEY': API_SECRET_KEY }, timeout: 5000 }
+            );
+            if (apiRes.data && apiRes.data.success && apiRes.data.expires_at) {
+                rawExpiry = apiRes.data.expires_at;
+            }
+        } catch (_) {}
         if (rawExpiry) {
             const expirationDate = new Date(rawExpiry).toLocaleDateString('es-ES', {
                 year: 'numeric',
