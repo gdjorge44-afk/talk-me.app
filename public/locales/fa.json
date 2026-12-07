@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "اتصال افراد، تیم‌ها و ماشین‌ها.",
+  "triggers_description": "اتوماسیون‌های سفارشی: فرمان‌های صوتی، پیام‌ها و ارتباط دوطرفه.",
+  "cat_enter_name": "یک نام وارد کنید",
+  "cat_added": "\"{name}\" اضافه شد ✓",
+  "cat_min_one": "حداقل ۱ دسته‌بندی لازم است",
+  "cat_deleted": "\"{name}\" حذف شد ✓",
+  "cat_empty_name": "نام نمی‌تواند خالی باشد",
+  "cat_updated": "دسته‌بندی به‌روزرسانی شد ✓"
 }

@@ -72,7 +72,9 @@ class AlertsModule {
      * Ejecución de Animación de Pantalla (Opacidad + Color)
      */
     executeScreenAnimation(config) {
-        // Crear un overlay temporal para esta alerta específica (soporte paralelo)
+        // Evitar apilamiento de múltiples overlays opacos cuando llegan muchos mensajes seguidos
+        document.querySelectorAll('.custom-alert-overlay').forEach(el => el.remove());
+
         const overlay = document.createElement('div');
         overlay.className = 'custom-alert-overlay';
         overlay.style.position = 'fixed';

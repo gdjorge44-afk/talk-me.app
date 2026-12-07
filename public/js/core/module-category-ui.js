@@ -329,7 +329,7 @@ export function openCategoryManager(envState = {}) {
     if (btnAddCat && safeEmit) {
         btnAddCat.onclick = () => {
             const name = newCatName.value.trim();
-            if (!name) { showCatFeedback('Escribe un nombre', 'error'); return; }
+            if (!name) { showCatFeedback(t('cat_enter_name') || 'Escribe un nombre', 'error'); return; }
             
             const usernameInput = document.getElementById('usernameInput');
             const pinInput = document.getElementById('pinInput');
@@ -338,7 +338,7 @@ export function openCategoryManager(envState = {}) {
 
             safeEmit('add-category', { name, color: newCatColor.value, authUsername, authPin }, (res) => {
                 if (res.success) {
-                    showCatFeedback(`"${name}" añadida ✓`, 'success');
+                    showCatFeedback((t('cat_added') || '"{name}" añadida ✓').replace('{name}', name), 'success');
                     newCatName.value = '';
                 } else {
                     showCatFeedback(res.error, 'error');
@@ -397,7 +397,7 @@ export function renderCategoryManagerList(container = null, envState = {}) {
             // Permitir borrar siempre que sea Master o MasterCandidate
             const isMaster = window.isMaster || window.isMasterCandidate || (currentUser && currentUser.user === MASTER_USERNAME);
             if (currentCategories.length <= 1 && !isMaster) {
-                showCatFeedback('Debe haber al menos 1 categoría', 'error');
+                showCatFeedback(t('cat_min_one') || 'Debe haber al menos 1 categoría', 'error');
                 return;
             }
             if (!confirm(`¿Eliminar la categoría "${cat.name}"?`)) return;
@@ -410,7 +410,7 @@ export function renderCategoryManagerList(container = null, envState = {}) {
             if (safeEmit) {
                 safeEmit('delete-category', { id: cat.id, authUsername, authPin }, (res) => {
                     if (res.success) {
-                        showCatFeedback(`"${cat.name}" eliminada ✓`, 'success');
+                        showCatFeedback((t('cat_deleted') || '"{name}" eliminada ✓').replace('{name}', cat.name), 'success');
                     } else {
                         showCatFeedback(res.error, 'error');
                     }
@@ -627,7 +627,7 @@ export function openEditCategoryInline(itemElement, cat, envState = {}) {
 
     const save = () => {
         const newName = input.value.trim();
-        if (!newName) { showCatFeedback('El nombre no puede estar vacío', 'error'); return; }
+        if (!newName) { showCatFeedback(t('cat_empty_name') || 'El nombre no puede estar vacío', 'error'); return; }
         
         const usernameInput = document.getElementById('usernameInput');
         const pinInput = document.getElementById('pinInput');
@@ -637,7 +637,7 @@ export function openEditCategoryInline(itemElement, cat, envState = {}) {
         if (safeEmit) {
             safeEmit('edit-category', { id: cat.id, name: newName, color: colorInput.value, authUsername, authPin }, (res) => {
                 if (res.success) {
-                    showCatFeedback(`Categoría actualizada ✓`, 'success');
+                    showCatFeedback(t('cat_updated') || 'Categoría actualizada ✓', 'success');
                     const btnSave = itemElement.querySelector('.cat-btn-save');
                     if (btnSave) {
                         btnSave.style.backgroundColor = 'var(--success, #4CAF50)';

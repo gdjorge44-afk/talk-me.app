@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Connects people, teams, and machines.",
+  "triggers_description": "Custom automations: voice commands, messages, and bidirectional communication.",
+  "cat_enter_name": "Enter a name",
+  "cat_added": "\"{name}\" added ✓",
+  "cat_min_one": "At least 1 category is required",
+  "cat_deleted": "\"{name}\" deleted ✓",
+  "cat_empty_name": "Name cannot be empty",
+  "cat_updated": "Category updated ✓"
 }

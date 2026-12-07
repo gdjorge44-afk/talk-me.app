@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Объединяет людей, команды и машины.",
+  "triggers_description": "Пользовательская автоматизация: голосовые команды, сообщения и двусторонняя связь.",
+  "cat_enter_name": "Введите название",
+  "cat_added": "«{name}» добавлена ✓",
+  "cat_min_one": "Требуется минимум 1 категория",
+  "cat_deleted": "«{name}» удалена ✓",
+  "cat_empty_name": "Название не может быть пустым",
+  "cat_updated": "Категория обновлена ✓"
 }

@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Łączy ludzi, zespoły i maszyny.",
+  "triggers_description": "Spersonalizowane automatyzacje: polecenia głosowe, wiadomości i komunikacja dwukierunkowa.",
+  "cat_enter_name": "Wpisz nazwę",
+  "cat_added": "Dodano \"{name}\" ✓",
+  "cat_min_one": "Wymagana jest co najmniej 1 kategoria",
+  "cat_deleted": "Usunięto \"{name}\" ✓",
+  "cat_empty_name": "Nazwa nie może być pusta",
+  "cat_updated": "Zaktualizowano kategorię ✓"
 }

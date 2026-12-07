@@ -390,5 +390,13 @@
     "ssid_required": "Wi-Fi sarearen izena beharrezkoa da.",
     "copy_ip_btn": "Kopiatu IPa",
     "copied_ip": "IPa kopiatuta!"
-  }
+  },
+  "subtitle": "Pertsonak, taldeak eta makinak konektatzen ditu.",
+  "triggers_description": "Automatizazio pertsonalizatuak: ahots-komandoak, mezuak eta norabide biko komunikazioa.",
+  "cat_enter_name": "Idatzi izen bat",
+  "cat_added": "\"{name}\" gehituta ✓",
+  "cat_min_one": "Gutxienez kategoria 1 behar da",
+  "cat_deleted": "\"{name}\" ezabatuta ✓",
+  "cat_empty_name": "Izena ezin da hutsik egon",
+  "cat_updated": "Kategoria eguneratuta ✓"
 }

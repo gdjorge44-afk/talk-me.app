@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Odamlar, jamoalar va mashinalarni bog‘laydi.",
+  "triggers_description": "Moslashtirilgan avtomatlashtirish: ovozli buyruqlar, xabarlar va ikki tomonlama aloqa.",
+  "cat_enter_name": "Nom kiriting",
+  "cat_added": "\"{name}\" qo‘shildi ✓",
+  "cat_min_one": "Kamida 1 ta toifa bo‘lishi kerak",
+  "cat_deleted": "\"{name}\" o‘chirildi ✓",
+  "cat_empty_name": "Nom bo‘sh bo‘lishi mumkin emas",
+  "cat_updated": "Toifa yangilandi ✓"
 }

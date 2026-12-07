@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "اربط الأشخاص والفرق والآلات.",
+  "triggers_description": "أتمتة مخصصة: أوامر صوتية ورسائل وتواصل ثنائي الاتجاه.",
+  "cat_enter_name": "أدخل اسمًا",
+  "cat_added": "تمت إضافة \"{name}\" ✓",
+  "cat_min_one": "يجب أن يكون هناك فئة واحدة على الأقل",
+  "cat_deleted": "تم حذف \"{name}\" ✓",
+  "cat_empty_name": "لا يمكن أن يكون الاسم فارغًا",
+  "cat_updated": "تم تحديث الفئة ✓"
 }

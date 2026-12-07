@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Verbindt mensen, teams en machines.",
+  "triggers_description": "Aangepaste automatiseringen: spraakopdrachten, berichten en bidirectionele communicatie.",
+  "cat_enter_name": "Voer een naam in",
+  "cat_added": "\"{name}\" toegevoegd ✓",
+  "cat_min_one": "Minstens 1 categorie vereist",
+  "cat_deleted": "\"{name}\" verwijderd ✓",
+  "cat_empty_name": "Naam mag niet leeg zijn",
+  "cat_updated": "Categorie bijgewerkt ✓"
 }

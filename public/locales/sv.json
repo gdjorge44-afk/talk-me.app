@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Kopplar samman människor, team och maskiner.",
+  "triggers_description": "Anpassade automatiseringar: röstkommandon, meddelanden och dubbelriktad kommunikation.",
+  "cat_enter_name": "Ange ett namn",
+  "cat_added": "\"{name}\" tillagd ✓",
+  "cat_min_one": "Minst 1 kategori krävs",
+  "cat_deleted": "\"{name}\" borttagen ✓",
+  "cat_empty_name": "Namnet får inte vara tomt",
+  "cat_updated": "Kategori uppdaterad ✓"
 }

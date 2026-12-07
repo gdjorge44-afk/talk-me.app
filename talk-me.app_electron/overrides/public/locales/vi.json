@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Kết nối con người, đội ngũ và máy móc.",
+  "triggers_description": "Tự động hóa tùy chỉnh: lệnh thoại, tin nhắn và giao tiếp hai chiều.",
+  "cat_enter_name": "Nhập tên",
+  "cat_added": "Đã thêm \"{name}\" ✓",
+  "cat_min_one": "Cần ít nhất 1 danh mục",
+  "cat_deleted": "Đã xóa \"{name}\" ✓",
+  "cat_empty_name": "Tên không được để trống",
+  "cat_updated": "Đã cập nhật danh mục ✓"
 }

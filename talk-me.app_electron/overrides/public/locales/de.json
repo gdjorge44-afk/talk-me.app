@@ -389,5 +389,13 @@
     "ssid_required": "WLAN-Netzwerkname erforderlich.",
     "copy_ip_btn": "IP kopieren",
     "copied_ip": "IP kopiert!"
-  }
+  },
+  "subtitle": "Verbindet Menschen, Teams und Maschinen.",
+  "triggers_description": "Benutzerdefinierte Automatisierungen: Sprachbefehle, Nachrichten und bidirektionale Kommunikation.",
+  "cat_enter_name": "Namen eingeben",
+  "cat_added": "\"{name}\" hinzugefügt ✓",
+  "cat_min_one": "Mindestens 1 Kategorie erforderlich",
+  "cat_deleted": "\"{name}\" gelöscht ✓",
+  "cat_empty_name": "Name darf nicht leer sein",
+  "cat_updated": "Kategorie aktualisiert ✓"
 }

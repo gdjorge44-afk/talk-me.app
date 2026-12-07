@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "人、チーム、そしてマシンをつなぎます。",
+  "triggers_description": "カスタム自動化：音声コマンド、メッセージ、双方向通信。",
+  "cat_enter_name": "名前を入力してください",
+  "cat_added": "「{name}」を追加しました ✓",
+  "cat_min_one": "少なくとも1つのカテゴリが必要です",
+  "cat_deleted": "「{name}」を削除しました ✓",
+  "cat_empty_name": "名前は空にできません",
+  "cat_updated": "カテゴリを更新しました ✓"
 }

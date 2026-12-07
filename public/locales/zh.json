@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "连接人员、团队与设备。",
+  "triggers_description": "自定义自动化：语音指令、消息与双向通信。",
+  "cat_enter_name": "请输入名称",
+  "cat_added": "已添加“{name}” ✓",
+  "cat_min_one": "至少需要 1 个分类",
+  "cat_deleted": "已删除“{name}” ✓",
+  "cat_empty_name": "名称不能为空",
+  "cat_updated": "分类已更新 ✓"
 }

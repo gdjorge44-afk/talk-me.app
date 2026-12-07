@@ -390,5 +390,13 @@
     "ssid_required": "Debes indicar el nombre de la red Wi-Fi.",
     "copy_ip_btn": "Copiar IP",
     "copied_ip": "¡IP Copiada!"
-  }
+  },
+  "subtitle": "Conecta personas, equipos y máquinas.",
+  "triggers_description": "Automatizaciones personalizadas: comandos de voz, mensajes y comunicación bidireccional.",
+  "cat_enter_name": "Escribe un nombre",
+  "cat_added": "\"{name}\" añadida ✓",
+  "cat_min_one": "Debe haber al menos 1 categoría",
+  "cat_deleted": "\"{name}\" eliminada ✓",
+  "cat_empty_name": "El nombre no puede estar vacío",
+  "cat_updated": "Categoría actualizada ✓"
 }

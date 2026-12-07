@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Адамдарды, командаларды және машиналарды байланыстырады.",
+  "triggers_description": "Арнайы автоматтандыру: дауыстық пәрмендер, хабарламалар және екіжақты байланыс.",
+  "cat_enter_name": "Атауын енгізіңіз",
+  "cat_added": "\"{name}\" қосылды ✓",
+  "cat_min_one": "Кемінде 1 санат болуы керек",
+  "cat_deleted": "\"{name}\" жойылды ✓",
+  "cat_empty_name": "Атау бос болмауы керек",
+  "cat_updated": "Санат жаңартылды ✓"
 }

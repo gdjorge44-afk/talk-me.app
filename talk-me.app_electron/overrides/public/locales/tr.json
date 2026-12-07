@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "İnsanları, ekipleri ve makineleri birbirine bağlar.",
+  "triggers_description": "Özel otomasyonlar: sesli komutlar, mesajlar ve çift yönlü iletişim.",
+  "cat_enter_name": "Bir ad girin",
+  "cat_added": "\"{name}\" eklendi ✓",
+  "cat_min_one": "En az 1 kategori olmalı",
+  "cat_deleted": "\"{name}\" silindi ✓",
+  "cat_empty_name": "Ad boş olamaz",
+  "cat_updated": "Kategori güncellendi ✓"
 }

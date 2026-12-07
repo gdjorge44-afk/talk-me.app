@@ -14,8 +14,14 @@ const { URL } = require('url');
 
 const app = express();
 
+let runtimeLicenseLockedReason = null;
+
 // Middleware para verificar la validez del Sello Offline en endpoints sensibles
 function requireActiveLicense(req, res, next) {
+    if (runtimeLicenseLockedReason) {
+        console.error("❌ Acceso bloqueado por denegación online:", runtimeLicenseLockedReason);
+        return res.status(403).json({ success: false, error: runtimeLicenseLockedReason });
+    }
     const hwId = generateHardwareFingerprint();
     const offlineCheck = validateOfflineToken(hwId);
     if (offlineCheck.success) {
@@ -714,8 +720,10 @@ app.post('/api/validate-system', async (req, res) => {
                 response.data.total_paid || 0,
                 response.data.license_status || 'active',
                 response.data.license_version || 1,
-                subStatus
+                subStatus,
+                response.data.signed_entitlement || null
             );
+            runtimeLicenseLockedReason = null;
             syncTelemetryQueue(hwId, API_URL, API_SECRET_KEY);
 
 
@@ -738,6 +746,7 @@ app.post('/api/validate-system', async (req, res) => {
                 version_channel: response.data.version_channel || null
             });
         } else {
+            runtimeLicenseLockedReason = response.data.error || "Licencia denegada por el servidor.";
             res.status(403).json({
                 error: response.data.error,
                 error_code: response.data.error_code,
@@ -751,6 +760,9 @@ app.post('/api/validate-system', async (req, res) => {
             const errMsg = error.response.data && error.response.data.error ? error.response.data.error : "Acceso denegado por el servidor de licencias.";
             const errCode = error.response.data && error.response.data.error_code ? error.response.data.error_code : undefined;
             const rtoDetails = error.response.data && error.response.data.rto_details ? error.response.data.rto_details : undefined;
+            if (error.response.status === 403 || error.response.status === 401) {
+                runtimeLicenseLockedReason = errMsg;
+            }
             return res.status(error.response.status).json({
                 error: errMsg,
                 error_code: errCode,

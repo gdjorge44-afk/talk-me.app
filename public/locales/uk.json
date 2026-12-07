@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "Поєднує людей, команди та машини.",
+  "triggers_description": "Налаштована автоматизація: голосові команди, повідомлення та двосторонній звʼязок.",
+  "cat_enter_name": "Введіть назву",
+  "cat_added": "«{name}» додано ✓",
+  "cat_min_one": "Потрібна щонайменше 1 категорія",
+  "cat_deleted": "«{name}» видалено ✓",
+  "cat_empty_name": "Назва не може бути порожньою",
+  "cat_updated": "Категорію оновлено ✓"
 }

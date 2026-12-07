@@ -2422,6 +2422,8 @@ window.onload = async () => {
                 localStorage.setItem('talkme_session_active', 'false');
                 const btnKey = document.getElementById('btnOpenPrelaunchSettings');
                 if (btnKey) btnKey.style.display = 'none';
+                const secStart = document.getElementById('sec-start-server');
+                if (secStart) secStart.style.display = 'none';
             } else if (!ok) {
                 // Solo si el servidor rechaza explícitamente la licencia se desactiva
                 localStorage.setItem('talkme_session_active', 'false');
@@ -6755,12 +6757,15 @@ let _currentRtoDetails = null;
 /**
  * Muestra la pantalla contextual en 2 columnas cuando la cuota mensual RTO ha vencido.
  */
+function hideAllLauncherSections() {
+    ['sec-login', 'sec-register', 'sec-validate', 'sec-stripe', 'sec-start-server', 'sec-rto-renewal'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    });
+}
+
 function showRtoRenewalScreen(details) {
     _currentRtoDetails = details;
-    const secLogin = document.getElementById('sec-login');
-    const secRegister = document.getElementById('sec-register');
-    const secValidate = document.getElementById('sec-validate');
-    const secStripe = document.getElementById('sec-stripe');
     const secRto = document.getElementById('sec-rto-renewal');
     const btnKey = document.getElementById('btnOpenPrelaunchSettings');
     const customAlert = document.getElementById('customAlertModal');
@@ -6771,10 +6776,7 @@ function showRtoRenewalScreen(details) {
         customAlert.style.display = 'none';
     }
 
-    if (secLogin) secLogin.style.display = 'none';
-    if (secRegister) secRegister.style.display = 'none';
-    if (secValidate) secValidate.style.display = 'none';
-    if (secStripe) secStripe.style.display = 'none';
+    hideAllLauncherSections();
     if (btnKey) btnKey.style.display = 'none';
 
     if (!secRto) return;

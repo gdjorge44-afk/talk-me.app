@@ -388,5 +388,13 @@
     "ssid_required": "Wi-Fi network name is required.",
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
-  }
+  },
+  "subtitle": "사람, 팀, 그리고 기계를 연결합니다.",
+  "triggers_description": "맞춤형 자동화: 음성 명령, 메시지 및 양방향 통신.",
+  "cat_enter_name": "이름을 입력하세요",
+  "cat_added": "\"{name}\" 추가됨 ✓",
+  "cat_min_one": "최소 1개의 카테고리가 필요합니다",
+  "cat_deleted": "\"{name}\" 삭제됨 ✓",
+  "cat_empty_name": "이름은 비워 둘 수 없습니다",
+  "cat_updated": "카테고리가 업데이트되었습니다 ✓"
 }

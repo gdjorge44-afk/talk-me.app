@@ -390,5 +390,13 @@
     "ssid_required": "El nom de la xarxa Wi-Fi és obligatori.",
     "copy_ip_btn": "Copiar IP",
     "copied_ip": "IP Copiada!"
-  }
+  },
+  "subtitle": "Connecta persones, equips i màquines.",
+  "triggers_description": "Automatitzacions personalitzades: ordres de veu, missatges i comunicació bidireccional.",
+  "cat_enter_name": "Escriu un nom",
+  "cat_added": "\"{name}\" afegida ✓",
+  "cat_min_one": "Hi ha d’haver almenys 1 categoria",
+  "cat_deleted": "\"{name}\" eliminada ✓",
+  "cat_empty_name": "El nom no pot estar buit",
+  "cat_updated": "Categoria actualitzada ✓"
 }
