@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Truyền thông an toàn, thông minh và chủ quyền.",
+    "subtitle": "Kết nối con người, đội ngũ và hệ thống.",
     "placeholder_name": "Tên",
     "placeholder_pin": "Mã PIN phòng",
     "create_room_pin": "Tạo mã PIN (Trống = Tự do)",
@@ -199,7 +199,7 @@
     "priority": "Ưu tiên",
     "mode": "Chế độ",
     "dmx_channels": "Kênh DMX (JSON)",
-    "triggers_description": "Tự động hóa giọng nói, lệnh MIDI và OSC thời gian thực.",
+    "triggers_description": "Tự động hóa tùy chỉnh: lệnh thoại, tin nhắn và giao tiếp hai chiều.",
     "triggers_saved": "Kích hoạt đã lưu",
     "customize_alerts": "Tùy chỉnh cảnh báo",
     "alert_instruction": "Nhấp vào một hàng để thiết kế mẫu hoạt hình/nhịp điệu.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "Kết nối con người, đội ngũ và máy móc.",
+  "subtitle": "Kết nối con người, đội ngũ và hệ thống.",
   "triggers_description": "Tự động hóa tùy chỉnh: lệnh thoại, tin nhắn và giao tiếp hai chiều.",
   "cat_enter_name": "Nhập tên",
   "cat_added": "Đã thêm \"{name}\" ✓",

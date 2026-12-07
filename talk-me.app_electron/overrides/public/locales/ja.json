@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "安全、インテリジェント、そして主権的な通信。",
+    "subtitle": "人、チーム、そしてシステムをつなぎます。",
     "placeholder_name": "名前",
     "placeholder_pin": "部屋のPIN",
     "create_room_pin": "PINを作成 (空欄 = 自由)",
@@ -199,7 +199,7 @@
     "priority": "優先順位",
     "mode": "モード",
     "dmx_channels": "DMX チャネル (JSON)",
-    "triggers_description": "音声オートメーション、MIDI コマ���ド、リアルタイム OSC。",
+    "triggers_description": "カスタム自動化：音声コマンド、メッセージ、双方向通信。",
     "triggers_saved": "保存済みトリガー",
     "customize_alerts": "アラートのカスタマイズ",
     "alert_instruction": "行をクリックしてアニメーション/リズムパターンを設計してください。",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "人、チーム、そしてマシンをつなぎます。",
+  "subtitle": "人、チーム、そしてシステムをつなぎます。",
   "triggers_description": "カスタム自動化：音声コマンド、メッセージ、双方向通信。",
   "cat_enter_name": "名前を入力してください",
   "cat_added": "「{name}」を追加しました ✓",

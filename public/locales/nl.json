@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Veilige, intelligente en soevereine communicatie.",
+    "subtitle": "Verbindt mensen, teams en systemen.",
     "placeholder_name": "Naam",
     "placeholder_pin": "Kamer-PIN",
     "create_room_pin": "PIN maken (Leeg = Vrij)",
@@ -199,7 +199,7 @@
     "priority": "Prioriteit",
     "mode": "Modus",
     "dmx_channels": "DMX-kanalen (JSON)",
-    "triggers_description": "Spraakautomatisering, MIDI-opdrachten en realtime OSC.",
+    "triggers_description": "Aangepaste automatiseringen: spraakopdrachten, berichten en bidirectionele communicatie.",
     "triggers_saved": "Opgeslagen triggers",
     "customize_alerts": "Waarschuwingen aanpassen",
     "alert_instruction": "Klik op een rij om het animatie-/ritmepatroon te ontwerpen.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "Verbindt mensen, teams en machines.",
+  "subtitle": "Verbindt mensen, teams en systemen.",
   "triggers_description": "Aangepaste automatiseringen: spraakopdrachten, berichten en bidirectionele communicatie.",
   "cat_enter_name": "Voer een naam in",
   "cat_added": "\"{name}\" toegevoegd ✓",

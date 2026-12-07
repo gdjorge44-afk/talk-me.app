@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Bezpieczna, inteligentna i suwerenna komunikacja.",
+    "subtitle": "Łączy ludzi, zespoły i systemy.",
     "placeholder_name": "Imię",
     "placeholder_pin": "PIN pokoju",
     "create_room_pin": "Utwórz PIN (Puste = Wolne)",
@@ -199,7 +199,7 @@
     "priority": "Priorytet",
     "mode": "Tryb",
     "dmx_channels": "Kanały DMX (JSON)",
-    "triggers_description": "Automatyzacja głosu, polecenia MIDI i OSC w czasie rzeczywistym.",
+    "triggers_description": "Spersonalizowane automatyzacje: polecenia głosowe, wiadomości i komunikacja dwukierunkowa.",
     "triggers_saved": "Zapisane wyzwalacze",
     "customize_alerts": "Dostosuj alerty",
     "alert_instruction": "Kliknij wiersz, aby zaprojektować wzorzec animacji.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "Łączy ludzi, zespoły i maszyny.",
+  "subtitle": "Łączy ludzi, zespoły i systemy.",
   "triggers_description": "Spersonalizowane automatyzacje: polecenia głosowe, wiadomości i komunikacja dwukierunkowa.",
   "cat_enter_name": "Wpisz nazwę",
   "cat_added": "Dodano \"{name}\" ✓",

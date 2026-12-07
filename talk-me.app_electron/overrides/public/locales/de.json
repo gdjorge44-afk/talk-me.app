@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Sichere, intelligente und souveräne Kommunikation.",
+    "subtitle": "Verbindet Menschen, Teams und Systeme.",
     "placeholder_name": "Name",
     "placeholder_pin": "Raum-PIN",
     "create_room_pin": "PIN erstellen (Leer = Frei)",
@@ -200,7 +200,7 @@
     "priority": "Priorität",
     "mode": "Modus",
     "dmx_channels": "DMX-Kanäle (JSON)",
-    "triggers_description": "Sprachautomatisierung, MIDI-Befehle und Echtzeit-OSC.",
+    "triggers_description": "Benutzerdefinierte Automatisierungen: Sprachbefehle, Nachrichten und bidirektionale Kommunikation.",
     "triggers_saved": "Gespeicherte Auslöser",
     "customize_alerts": "Warnungen anpassen",
     "alert_instruction": "Klicken Sie auf eine Zeile, um das Animations-/Rhythmusmuster zu gestalten.",
@@ -390,7 +390,7 @@
     "copy_ip_btn": "IP kopieren",
     "copied_ip": "IP kopiert!"
   },
-  "subtitle": "Verbindet Menschen, Teams und Maschinen.",
+  "subtitle": "Verbindet Menschen, Teams und Systeme.",
   "triggers_description": "Benutzerdefinierte Automatisierungen: Sprachbefehle, Nachrichten und bidirektionale Kommunikation.",
   "cat_enter_name": "Namen eingeben",
   "cat_added": "\"{name}\" hinzugefügt ✓",

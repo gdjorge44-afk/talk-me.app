@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Sekura, inteligenta kaj suverena komunikado.",
+    "subtitle": "Konektas homojn, teamojn kaj sistemojn.",
     "placeholder_name": "Nomo",
     "placeholder_pin": "Ĉambra PIN",
     "create_room_pin": "Krei PIN (Malplena = Libera)",
@@ -199,7 +199,7 @@
     "priority": "Prioritato",
     "mode": "Reĝimo",
     "dmx_channels": "DMX-Kanaloj (JSON)",
-    "triggers_description": "Voĉa aŭtomatigo, MIDI-komandoj kaj realtempa OSC.",
+    "triggers_description": "Propraj aŭtomatigoj: voĉkomandoj, mesaĝoj kaj dudirekta komunikado.",
     "triggers_saved": "Konservitaj agordiloj",
     "customize_alerts": "Agordi avertojn",
     "alert_instruction": "Klaku sur vicon por desegni ties animacian/ritmomodelon.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "Konektas homojn, teamojn kaj maŝinojn.",
+  "subtitle": "Konektas homojn, teamojn kaj sistemojn.",
   "triggers_description": "Propraj aŭtomatigoj: voĉkomandoj, mesaĝoj kaj dudirekta komunikado.",
   "cat_enter_name": "Skribu nomon",
   "cat_added": "\"{name}\" aldonita ✓",

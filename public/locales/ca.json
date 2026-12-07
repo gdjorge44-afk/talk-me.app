@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Comunicació segura, intel·ligent i sobirana.",
+    "subtitle": "Connecta persones, equips i sistemes.",
     "placeholder_name": "Nom",
     "placeholder_pin": "PIN de la Sala",
     "create_room_pin": "Crear PIN (Buid = Lliure)",
@@ -201,7 +201,7 @@
     "priority": "Prioritat",
     "mode": "Mode",
     "dmx_channels": "Canals DMX (JSON)",
-    "triggers_description": "Automatització de veu, ordres MIDI i OSC en temps real.",
+    "triggers_description": "Automatitzacions personalitzades: ordres de veu, missatges i comunicació bidireccional.",
     "triggers_saved": "Triggers desats",
     "customize_alerts": "Personalitzar alertes",
     "alert_instruction": "Feu clic en una fila per dissenyar el seu patró.",
@@ -391,7 +391,7 @@
     "copy_ip_btn": "Copiar IP",
     "copied_ip": "IP Copiada!"
   },
-  "subtitle": "Connecta persones, equips i màquines.",
+  "subtitle": "Connecta persones, equips i sistemes.",
   "triggers_description": "Automatitzacions personalitzades: ordres de veu, missatges i comunicació bidireccional.",
   "cat_enter_name": "Escriu un nom",
   "cat_added": "\"{name}\" afegida ✓",

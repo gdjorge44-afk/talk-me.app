@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Güvenli, akıllı ve egemen iletişim.",
+    "subtitle": "İnsanları, ekipleri ve sistemleri birbirine bağlar.",
     "placeholder_name": "Ad",
     "placeholder_pin": "Oda PIN'i",
     "create_room_pin": "PIN Oluştur (Boş = Serbest)",
@@ -199,7 +199,7 @@
     "priority": "Öncelik",
     "mode": "Mod",
     "dmx_channels": "DMX Kanalları (JSON)",
-    "triggers_description": "Ses otomasyonu, MIDI komutları ve gerçek zamanlı OSC.",
+    "triggers_description": "Özel otomasyonlar: sesli komutlar, mesajlar ve çift yönlü iletişim.",
     "triggers_saved": "Kaydedilen tetikleyiciler",
     "customize_alerts": "Uyarıları özelleştir",
     "alert_instruction": "Animasyon/ritim modelini tasarlamak için bir satıra tıklayın.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "İnsanları, ekipleri ve makineleri birbirine bağlar.",
+  "subtitle": "İnsanları, ekipleri ve sistemleri birbirine bağlar.",
   "triggers_description": "Özel otomasyonlar: sesli komutlar, mesajlar ve çift yönlü iletişim.",
   "cat_enter_name": "Bir ad girin",
   "cat_added": "\"{name}\" eklendi ✓",

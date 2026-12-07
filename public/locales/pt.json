@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Comunicação segura, inteligente e soberana.",
+    "subtitle": "Conecta pessoas, equipas e sistemas.",
     "placeholder_name": "Nome",
     "placeholder_pin": "PIN da Sala",
     "create_room_pin": "Criar PIN (Vazio = Livre)",
@@ -200,7 +200,7 @@
     "priority": "Prioridade",
     "mode": "Modo",
     "dmx_channels": "Canais DMX (JSON)",
-    "triggers_description": "Automação de voz, comandos MIDI e OSC em tempo real.",
+    "triggers_description": "Automações personalizadas: comandos de voz, mensagens e comunicação bidirecional.",
     "triggers_saved": "Gatilhos salvos",
     "customize_alerts": "Personalizar alertas",
     "alert_instruction": "Clique em uma linha para projetar seu padrão de animação/ritmo.",
@@ -390,7 +390,7 @@
     "copy_ip_btn": "Copiar IP",
     "copied_ip": "IP Copiado!"
   },
-  "subtitle": "Conecta pessoas, equipas e máquinas.",
+  "subtitle": "Conecta pessoas, equipas e sistemas.",
   "triggers_description": "Automações personalizadas: comandos de voz, mensagens e comunicação bidirecional.",
   "cat_enter_name": "Escreva um nome",
   "cat_added": "\"{name}\" adicionada ✓",

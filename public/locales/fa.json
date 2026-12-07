@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": ".ارتباط امن، هوشمند و حاکمیتی",
+    "subtitle": "اتصال افراد، تیم‌ها و سیستم‌ها.",
     "placeholder_name": "نام",
     "placeholder_pin": "رمز اتاق",
     "create_room_pin": "ساخت رمز PIN (خالی = آزاد)",
@@ -199,7 +199,7 @@
     "priority": "اولویت",
     "mode": "حالت",
     "dmx_channels": "کانال های DMX (JSON)",
-    "triggers_description": "اتوماسیون صوتی، دستورات MIDI و OSC بلادرنگ.",
+    "triggers_description": "اتوماسیون‌های سفارشی: فرمان‌های صوتی، پیام‌ها و ارتباط دوطرفه.",
     "triggers_saved": "محرک‌های ذخیره‌شده",
     "customize_alerts": "سفارشی‌سازی هشدارها",
     "alert_instruction": "برای طراحی الگوی انیمیشن/ریتم روی یک ردیف کلیک کنید.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "اتصال افراد، تیم‌ها و ماشین‌ها.",
+  "subtitle": "اتصال افراد، تیم‌ها و سیستم‌ها.",
   "triggers_description": "اتوماسیون‌های سفارشی: فرمان‌های صوتی، پیام‌ها و ارتباط دوطرفه.",
   "cat_enter_name": "یک نام وارد کنید",
   "cat_added": "\"{name}\" اضافه شد ✓",

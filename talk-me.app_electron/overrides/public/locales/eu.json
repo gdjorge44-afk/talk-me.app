@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Komunikazio seguru, adimentsu eta lokala.",
+    "subtitle": "Pertsonak, taldeak eta sistemak konektatzen ditu.",
     "placeholder_name": "Izena",
     "placeholder_pin": "Gela PINa",
     "create_room_pin": "Sortu PINa (Hutsik = Librea)",
@@ -201,7 +201,7 @@
     "priority": "Lehentasuna",
     "mode": "Modua",
     "dmx_channels": "DMX Kanalak",
-    "triggers_description": "Automatizazioa ahotsez.",
+    "triggers_description": "Automatizazio pertsonalizatuak: ahots-komandoak, mezuak eta norabide biko komunikazioa.",
     "triggers_saved": "Gordetako Triggers",
     "customize_alerts": "Pertsonalizatu Alertak",
     "alert_instruction": "Egin klik animazioa diseinatzeko.",
@@ -391,7 +391,7 @@
     "copy_ip_btn": "Kopiatu IPa",
     "copied_ip": "IPa kopiatuta!"
   },
-  "subtitle": "Pertsonak, taldeak eta makinak konektatzen ditu.",
+  "subtitle": "Pertsonak, taldeak eta sistemak konektatzen ditu.",
   "triggers_description": "Automatizazio pertsonalizatuak: ahots-komandoak, mezuak eta norabide biko komunikazioa.",
   "cat_enter_name": "Idatzi izen bat",
   "cat_added": "\"{name}\" gehituta ✓",

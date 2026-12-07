@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "安全、智能、主权的通信。",
+    "subtitle": "连接人员、团队与系统。",
     "placeholder_name": "姓名",
     "placeholder_pin": "房间密码",
     "create_room_pin": "创建密码 (留空 = 自由进入)",
@@ -199,7 +199,7 @@
     "priority": "优先级",
     "mode": "模式",
     "dmx_channels": "DMX 通道 (JSON)",
-    "triggers_description": "语音自动化、MIDI 命令和实时 OSC。",
+    "triggers_description": "自定义自动化：语音指令、消息与双向通信。",
     "triggers_saved": "已保存触发器",
     "customize_alerts": "自定义警报",
     "alert_instruction": "单击一行以设计其动画/节奏模式。",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "连接人员、团队与设备。",
+  "subtitle": "连接人员、团队与系统。",
   "triggers_description": "自定义自动化：语音指令、消息与双向通信。",
   "cat_enter_name": "请输入名称",
   "cat_added": "已添加“{name}” ✓",

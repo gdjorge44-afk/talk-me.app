@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "안전하고 지능적이며 주권적인 통신.",
+    "subtitle": "사람, 팀, 그리고 시스템을 연결합니다.",
     "placeholder_name": "이름",
     "placeholder_pin": "방 PIN",
     "create_room_pin": "PIN 생성 (공백 = 자유)",
@@ -199,7 +199,7 @@
     "priority": "우선순위",
     "mode": "모드",
     "dmx_channels": "DMX 채널(JSON)",
-    "triggers_description": "음성 자동화, MIDI 명령 및 실시간 OSC.",
+    "triggers_description": "맞춤형 자동화: 음성 명령, 메시지 및 양방향 통신.",
     "triggers_saved": "저장된 트리거",
     "customize_alerts": "알림 사용자 정의",
     "alert_instruction": "행을 클릭하여 애니메이션/리듬 패턴을 디자인하세요.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "사람, 팀, 그리고 기계를 연결합니다.",
+  "subtitle": "사람, 팀, 그리고 시스템을 연결합니다.",
   "triggers_description": "맞춤형 자동화: 음성 명령, 메시지 및 양방향 통신.",
   "cat_enter_name": "이름을 입력하세요",
   "cat_added": "\"{name}\" 추가됨 ✓",

@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Xavfsiz, aqlli va suveren aloqa.",
+    "subtitle": "Odamlar, jamoalar va tizimlarni bog‘laydi.",
     "placeholder_name": "Ism",
     "placeholder_pin": "Xona PIN kodi",
     "create_room_pin": "PIN kodini yaratish (Bo'sh = Bepul)",
@@ -199,7 +199,7 @@
     "priority": "Ustuvorlik",
     "mode": "Rejim",
     "dmx_channels": "DMX kanallari (JSON)",
-    "triggers_description": "Ovozli avtomatlashtirish, MIDI buyruqlari va real vaqtda OSC.",
+    "triggers_description": "Moslashtirilgan avtomatlashtirish: ovozli buyruqlar, xabarlar va ikki tomonlama aloqa.",
     "triggers_saved": "Saqlangan triggerlar",
     "customize_alerts": "Ogohlantirishlarni moslashtirish",
     "alert_instruction": "Animatsiya/ritm naqshini loyihalash uchun qatorni bosing.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "Odamlar, jamoalar va mashinalarni bog‘laydi.",
+  "subtitle": "Odamlar, jamoalar va tizimlarni bog‘laydi.",
   "triggers_description": "Moslashtirilgan avtomatlashtirish: ovozli buyruqlar, xabarlar va ikki tomonlama aloqa.",
   "cat_enter_name": "Nom kiriting",
   "cat_added": "\"{name}\" qo‘shildi ✓",

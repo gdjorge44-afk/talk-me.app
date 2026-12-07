@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Säker, intelligent och suverän kommunikation.",
+    "subtitle": "Kopplar samman människor, team och system.",
     "placeholder_name": "Namn",
     "placeholder_pin": "Rums-PIN",
     "create_room_pin": "Skapa PIN (Tom = Fri)",
@@ -199,7 +199,7 @@
     "priority": "Prioritet",
     "mode": "Läge",
     "dmx_channels": "DMX-kanaler (JSON)",
-    "triggers_description": "Röstautomatisering, MIDI-kommandon och realtids-OSC.",
+    "triggers_description": "Anpassade automatiseringar: röstkommandon, meddelanden och dubbelriktad kommunikation.",
     "triggers_saved": "Sparade triggers",
     "customize_alerts": "Anpassa varningar",
     "alert_instruction": "Klicka på en rad för att utforma animations-/rytmmönstret.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "Kopplar samman människor, team och maskiner.",
+  "subtitle": "Kopplar samman människor, team och system.",
   "triggers_description": "Anpassade automatiseringar: röstkommandon, meddelanden och dubbelriktad kommunikation.",
   "cat_enter_name": "Ange ett namn",
   "cat_added": "\"{name}\" tillagd ✓",

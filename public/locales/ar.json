@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": ".اتصال آمن وذكي وسيادي",
+    "subtitle": "اربط الأشخاص والفرق والأنظمة.",
     "placeholder_name": "الاسم",
     "placeholder_pin": "رمز الغرفة",
     "create_room_pin": "إنشاء رمز PIN (فارغ = حر)",
@@ -199,7 +199,7 @@
     "priority": "أولوية",
     "mode": "وضع",
     "dmx_channels": "قنوات دمكس (JSON)",
-    "triggers_description": "أتمتة الصوت وأوامر MIDI وOSC في الوقت الحقيقي.",
+    "triggers_description": "أتمتة مخصصة: أوامر صوتية ورسائل وتواصل ثنائي الاتجاه.",
     "triggers_saved": "المشغلات المحفوظة",
     "customize_alerts": "تخصيص التنبيهات",
     "alert_instruction": "انقر على صف لتصميم نمط الرسوم المتحركة/الإيقاع.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "اربط الأشخاص والفرق والآلات.",
+  "subtitle": "اربط الأشخاص والفرق والأنظمة.",
   "triggers_description": "أتمتة مخصصة: أوامر صوتية ورسائل وتواصل ثنائي الاتجاه.",
   "cat_enter_name": "أدخل اسمًا",
   "cat_added": "تمت إضافة \"{name}\" ✓",

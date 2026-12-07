@@ -1,6 +1,6 @@
 {
   "login": {
-    "subtitle": "Secure, intelligent, and sovereign communication.",
+    "subtitle": "Connects people, teams, and systems.",
     "placeholder_name": "Name",
     "placeholder_pin": "Room PIN",
     "create_room_pin": "Create PIN (Blank = Free)",
@@ -199,7 +199,7 @@
     "priority": "Priority",
     "mode": "Mode",
     "dmx_channels": "DMX Channels (JSON)",
-    "triggers_description": "Voice automation, MIDI commands and real-time OSC.",
+    "triggers_description": "Custom automations: voice commands, messages, and bidirectional communication.",
     "triggers_saved": "Saved triggers",
     "customize_alerts": "Customize alerts",
     "alert_instruction": "Click on a row to design its animation/rhythm pattern.",
@@ -389,7 +389,7 @@
     "copy_ip_btn": "Copy IP",
     "copied_ip": "IP Copied!"
   },
-  "subtitle": "Connects people, teams, and machines.",
+  "subtitle": "Connects people, teams, and systems.",
   "triggers_description": "Custom automations: voice commands, messages, and bidirectional communication.",
   "cat_enter_name": "Enter a name",
   "cat_added": "\"{name}\" added ✓",
