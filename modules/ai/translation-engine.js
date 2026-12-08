@@ -79,6 +79,14 @@ class TranslationEngine {
                 sv: "Hej", vi: "Xin chào", ko: "안녕하세요", nl: "Hallo",
                 uz: "Salom", kk: "Сәлем", pl: "Cześć", eo: "Saluton"
             },
+            HELLO_FRIENDS: {
+                es: "Hola amigos", en: "Hello friends", eu: "Kaixo lagunak", gl: "Ola amigos",
+                de: "Hallo Freunde", fr: "Bonjour les amis", it: "Ciao amici", ja: "こんにちは皆さん",
+                pt: "Olá amigos", ru: "Привет, друзья", zh: "你好朋友们", tr: "Merhaba arkadaşlar",
+                ca: "Hola amics", ar: "مرحبا أصدقائي", fa: "سلام دوستان", uk: "Привіт, друзі",
+                sv: "Hej vänner", vi: "Xin chào các bạn", ko: "안녕하세요 여러분", nl: "Hallo vrienden",
+                uz: "Salom do‘stlar", kk: "Сәлем достар", pl: "Cześć przyjaciele", eo: "Saluton amikoj"
+            },
             GOOD_MORNING: {
                 es: "Buenos días", en: "Good morning", eu: "Egun on", gl: "Bos días",
                 de: "Guten Morgen", fr: "Bonjour", it: "Buongiorno", ja: "おはようございます",

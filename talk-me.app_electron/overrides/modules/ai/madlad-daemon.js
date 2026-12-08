@@ -672,6 +672,13 @@ class MadladDaemon {
             if (t._addedInternalPeriod) {
                 cleanResult = cleanResult.replace(/\.+$/, '').trim();
             }
+            // Escudo anti-alucinación en frases cortas sin comas (ej. "Hola amigos, hoy os traigo un nuevo post")
+            const srcRaw = typeof t.text === 'string' ? t.text.trim() : '';
+            const srcWords = srcRaw ? srcRaw.split(/\s+/).length : 0;
+            const resWords = cleanResult ? cleanResult.split(/\s+/).length : 0;
+            if (srcWords > 0 && srcWords <= 4 && !srcRaw.includes(',') && resWords > srcWords * 2 && cleanResult.includes(',')) {
+                cleanResult = cleanResult.split(',')[0].trim();
+            }
             this.settleOnce(t, { text: cleanResult, ok: true, fromFallback: false, reason: 'ok' });
         } else if (t.state === 'IN_FLIGHT') {
             t.state = 'FAILED';
