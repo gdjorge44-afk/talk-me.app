@@ -28,14 +28,16 @@
         </div>
         <div class="category-selection" id="categorySelection">
             <div class="cat-select-row">
-                <div class="talkme-select-container">
-                    <select id="categorySelect" class="talkme-select">
+                <div class="talkme-select-container" style="position: relative;">
+                    <select id="categorySelect" class="talkme-select" style="display: none !important; position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;">
                         <option value="" disabled selected>Selecciona Dpto...</option>
                         <option value="Sonido">Sonido</option>
                         <option value="Luz/FX">Luz/FX</option>
                         <option value="Producción">Producción</option>
                         <option value="Artistas">Artistas</option>
                     </select>
+                    <button type="button" id="customCategoryTrigger" class="talkme-select" style="text-align: center; cursor: pointer; display: flex; align-items: center; justify-content: center;">Selecciona Dpto...</button>
+                    <div id="customCategoryMenu" class="custom-cat-menu" style="display: none;"></div>
                     <div class="talkme-select-arrow">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">

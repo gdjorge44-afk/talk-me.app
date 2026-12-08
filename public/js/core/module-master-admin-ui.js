@@ -50,6 +50,8 @@ class MasterAdminUI {
 
             // 1. Usuario (Color dinámico sincronizado)
             const tdUser = document.createElement('td');
+            tdUser.style.whiteSpace = 'nowrap';
+            tdUser.style.width = '1%';
             const userCat = (u.categories && u.categories.length > 0) ? u.categories[0] : null;
             const catNameStr = typeof userCat === 'object' ? userCat.name : userCat;
             
@@ -62,6 +64,8 @@ class MasterAdminUI {
 
             // 2. Categoría (Estilo Avanzado)
             const tdCat = document.createElement('td');
+            tdCat.style.whiteSpace = 'nowrap';
+            tdCat.style.width = '1%';
             userCategories.forEach(catItem => {
                 const name = typeof catItem === 'object' ? catItem.name : catItem;
                 const officialCat = typeof window.getCategoryInfo === 'function' ? window.getCategoryInfo(name) : { name: name, color: '#888' };
@@ -84,25 +88,30 @@ class MasterAdminUI {
 
             // 3. Sub-Usr (moved after Categoría)
             const tdSubUsr = document.createElement('td');
+            tdSubUsr.style.whiteSpace = 'nowrap';
+            tdSubUsr.style.width = '1%';
             const subCount = u.subUsers ? u.subUsers.length : 0;
             tdSubUsr.innerHTML = subCount > 0 ? `<span style="color: var(--accent-blue); font-weight: 700;">${subCount}</span>` : `<span style="color: var(--text-secondary); opacity: 0.5;">0</span>`;
             tr.appendChild(tdSubUsr);
 
             // 4. Idioma
             const tdLang = document.createElement('td');
+            tdLang.style.whiteSpace = 'nowrap';
+            tdLang.style.width = '1%';
             tdLang.innerHTML = `<span style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">${(u.lang || 'es').toUpperCase()}</span>`;
             tr.appendChild(tdLang);
 
             // 5. Trad. Activa
             const tdAutoTrans = document.createElement('td');
+            tdAutoTrans.style.width = 'auto';
             if (u.autoTranslate && u.enabledLangs && u.enabledLangs.length > 0) {
-                // Generar badges para cada idioma activo en el filtro
-                tdAutoTrans.innerHTML = u.enabledLangs.map(l => 
-                    `<small class="category-tag-inline" style="color: #4ade80; border: 1px solid #4ade80; background: rgba(74, 222, 128, 0.05); padding: 2px 4px; border-radius: 4px; font-size: 9px; font-weight: 700; margin-right: 2px;">${l.toUpperCase()}</small>`
-                ).join('');
+                // Generar badges para cada idioma activo en el filtro con flex-wrap para evitar solapamientos
+                tdAutoTrans.innerHTML = `<div style="display: flex; flex-wrap: wrap; gap: 3px; align-items: center; justify-content: center;">${u.enabledLangs.map(l => 
+                    `<small class="category-tag-inline" style="color: #4ade80; border: 1px solid #4ade80; background: rgba(74, 222, 128, 0.05); padding: 2px 4px; border-radius: 4px; font-size: 9px; font-weight: 700; line-height: 1.1;">${l.toUpperCase()}</small>`
+                ).join('')}</div>`;
             } else if (u.autoTranslate) {
                 // Fallback si no hay enabledLangs pero está activo (usar el propio del sistema)
-                tdAutoTrans.innerHTML = `<small class="category-tag-inline" style="color: #4ade80; border: 1px solid #4ade80; background: rgba(74, 222, 128, 0.05); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;">${(u.lang || 'es').toUpperCase()}</small>`;
+                tdAutoTrans.innerHTML = `<div style="display: flex; flex-wrap: wrap; gap: 3px; align-items: center; justify-content: center;"><small class="category-tag-inline" style="color: #4ade80; border: 1px solid #4ade80; background: rgba(74, 222, 128, 0.05); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.1;">${(u.lang || 'es').toUpperCase()}</small></div>`;
             } else {
                 tdAutoTrans.textContent = '';
             }

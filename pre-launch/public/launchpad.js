@@ -608,7 +608,7 @@ function updateExpiryDisplay(lang) {
 
         expiryEl.innerHTML = `
             <div style="margin-top: 10px; font-size: 11px; color: rgba(255,255,255,0.85); font-weight: normal; line-height: 1.4; text-align: left;">
-                <span style="font-weight: bold; color: #FF9F43;">Rent-to-Own:</span> ${percent}% pagado
+                <span style="font-weight: bold; color: #FF9F43;">Rent-to-Own:</span> ${percent}% ${(translations[lang] && translations[lang].rto_paid_label) || 'pagado'}
                 <div style="background: rgba(255,255,255,0.08); height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0; border: 1px solid rgba(255,255,255,0.05); width: 100%; max-width: 280px;">
                     <div style="background: ${barColor}; width: ${percent}%; height: 100%; border-radius: 3px; box-shadow: 0 0 8px ${barColor}; transition: width 0.5s ease-out;"></div>
                 </div>

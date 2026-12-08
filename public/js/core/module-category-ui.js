@@ -379,14 +379,15 @@ export function renderCategoryManagerList(container = null, envState = {}) {
                 </svg>
             </div>
             <div class="cat-item-info">
-                <span class="cat-item-color" style="background: ${cat.color}"></span>
-                <span class="cat-item-name">${cat.name}</span>
+                <span class="cat-item-name" style="color: ${cat.color}; font-weight: 700; text-transform: uppercase; font-size: 14px; letter-spacing: 0.5px;">${cat.name}</span>
             </div>
             <div class="cat-item-actions">
-                <button class="cat-btn-edit" title="Editar" data-id="${cat.id}">✏️</button>
-                <button class="cat-btn-delete" title="Eliminar" data-id="${cat.id}">🗑️</button>
+                <button class="cat-btn-edit" title="Editar" data-id="${cat.id}"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 2a2.828 2.828 0 0 1 4 4L16 12l-4-4z"/><path d="M11 9l4 4-1 1-4-4z"/><path d="M9 11c-4 2-6 6-7 11 5-1 9-3 11-7z"/></svg></button>
+                <button class="cat-btn-delete" title="Eliminar" data-id="${cat.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
             </div>
         `;
+        item.style.borderColor = cat.color;
+        item.style.setProperty('--cat-color', cat.color);
         container.appendChild(item);
 
         item.querySelector('.cat-btn-edit').onclick = () => {
@@ -613,7 +614,7 @@ export function openEditCategoryInline(itemElement, cat, envState = {}) {
     const safeEmit = envState.safeEmit || window.safeEmit;
     itemElement.innerHTML = `
         <div class="cat-edit-row">
-            <input type="text" class="dict-input cat-edit-input" value="${cat.name}" maxlength="30">
+            <input type="text" class="dict-input cat-edit-input" value="${cat.name}" maxlength="30" style="border-color: ${cat.color} !important; outline: none;">
             <input type="color" class="cat-color-picker" value="${cat.color}" title="Color">
             <button class="cat-btn-save" title="Guardar">✓</button>
             <button class="cat-btn-cancel" title="Cancelar">✕</button>
@@ -660,3 +661,47 @@ export function openEditCategoryInline(itemElement, cat, envState = {}) {
         renderCategoryManagerList(null, envState);
     };
 }
+
+// Custom Category Dropdown sync for user-modal (unified violet scrollbar)
+(function initCustomCategoryDropdown() {
+    const sel = document.getElementById('categorySelect');
+    const trigger = document.getElementById('customCategoryTrigger');
+    const menu = document.getElementById('customCategoryMenu');
+    if (!sel || !trigger || !menu) return;
+
+    function syncMenu() {
+        const selectedOpt = sel.options[sel.selectedIndex];
+        trigger.textContent = selectedOpt ? selectedOpt.textContent : 'Selecciona Dpto...';
+        menu.innerHTML = '';
+        Array.from(sel.options).forEach(opt => {
+            if (opt.disabled) return;
+            const item = document.createElement('div');
+            item.className = 'custom-cat-option' + (opt.value === sel.value ? ' selected' : '');
+            item.textContent = opt.textContent;
+            if (opt.style && opt.style.color) item.style.color = opt.style.color;
+            item.onclick = (e) => {
+                e.stopPropagation();
+                sel.value = opt.value;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                menu.style.display = 'none';
+                syncMenu();
+            };
+            menu.appendChild(item);
+        });
+    }
+
+    trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = menu.style.display === 'block';
+        menu.style.display = isOpen ? 'none' : 'block';
+    });
+
+    document.addEventListener('click', () => {
+        menu.style.display = 'none';
+    });
+
+    sel.addEventListener('change', syncMenu);
+    const observer = new MutationObserver(syncMenu);
+    observer.observe(sel, { childList: true, subtree: true, attributes: true });
+    syncMenu();
+})();

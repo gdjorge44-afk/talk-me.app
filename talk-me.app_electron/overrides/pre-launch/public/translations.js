@@ -1,5 +1,7 @@
 const translations = {
     "es": {
+        "version_channel_title": "Canal de Versiones y Soporte",
+        "rto_paid_label": "pagado",
         "btn_send_code": "Enviar código",
         "otp_resend": "Reenviar",
         "otp_sent": "¡Código enviado! (5 min)",
@@ -82,7 +84,7 @@ const translations = {
         "motor_status_label": "Estado del motor: ",
         "motor_status_val": "DESACTIVADO",
         "title_ignition": "Cabina de Ignición",
-        "body_ignition": "Soberanía validada y confirmada. Todo el Pre-Flight Check está en verde. Listo para el despegue.",
+        "body_ignition": "Pre-Flight Check en verde listo para despegue.",
         "th_model": "Modelo / Motor",
         "th_status": "Pre-Flight Check",
         "model_es": "Castellano",
@@ -256,6 +258,8 @@ const translations = {
         "log_stripe_confirmed": "✅ ¡Pago confirmado por Stripe! Procesando activación..."
     },
     "en": {
+        "version_channel_title": "Version & Support Channel",
+        "rto_paid_label": "paid",
         "btn_send_code": "Send code",
         "otp_resend": "Resend",
         "otp_sent": "Code sent! (5 min)",
@@ -338,7 +342,7 @@ const translations = {
         "motor_status_label": "Engine status: ",
         "motor_status_val": "DEACTIVATED",
         "title_ignition": "Ignition Chamber",
-        "body_ignition": "Sovereignty validated and confirmed. All Pre-Flight Check is in green. Ready for takeoff.",
+        "body_ignition": "Pre-Flight Check in green, ready for takeoff.",
         "th_model": "Model / Engine",
         "th_status": "Pre-Flight Check",
         "model_es": "Spanish",
@@ -512,6 +516,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Payment confirmed by Stripe! Processing activation..."
     },
     "eu": {
+        "version_channel_title": "Bertsio eta Laguntza Kanala",
+        "rto_paid_label": "ordainduta",
         "btn_send_code": "Bidali kodea",
         "otp_resend": "Berriz bidali",
         "otp_sent": "Kodea bidalita! (5 min)",
@@ -584,7 +590,7 @@ const translations = {
         "motor_status_label": "Motorraren egoera: ",
         "motor_status_val": "DESAKTIBATUTA",
         "title_ignition": "Pizteko Kabina",
-        "body_ignition": "Burujabetza balioztatuta eta baieztatuta. Hegaurreko check dena berdez dago. Abiatzeko prest.",
+        "body_ignition": "Pre-Flight Check berdean, aireratzeko prest.",
         "th_model": "Eredua / Motorra",
         "th_status": "Pre-Flight Check",
         "model_es": "Gaztelania",
@@ -751,6 +757,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripek ordainketa baieztatu du! Aktibazioa prozesatzen..."
     },
     "de": {
+        "version_channel_title": "Versions- & Supportkanal",
+        "rto_paid_label": "bezahlt",
         "btn_send_code": "Code senden",
         "otp_resend": "Erneut senden",
         "otp_sent": "Code gesendet! (5 Min.)",
@@ -823,7 +831,7 @@ const translations = {
         "motor_status_label": "Motorstatus: ",
         "motor_status_val": "DEAKTIVIERT",
         "title_ignition": "Zündkammer",
-        "body_ignition": "Souveränität validiert und bestätigt. Alle Kontrollen sind grün. Bereit zum Start.",
+        "body_ignition": "Pre-Flight Check auf Grün, bereit zum Abheben.",
         "th_model": "Modell / Motor",
         "th_status": "Pre-Flight-Check",
         "model_es": "Spanisch",
@@ -978,6 +986,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Zahlung von Stripe bestätigt! Aktivierung wird verarbeitet..."
     },
     "ar": {
+        "version_channel_title": "قناة الإصدارات والدعم",
+        "rto_paid_label": "مدفوع",
         "btn_send_code": "إرسال الرمز",
         "otp_resend": "إعادة إرسال",
         "otp_sent": "تم إرسال الرمز! (5 دقائق)",
@@ -1050,7 +1060,7 @@ const translations = {
         "motor_status_label": "حالة المحرك: ",
         "motor_status_val": "معطل",
         "title_ignition": "غرفة التشغيل",
-        "body_ignition": "تم التحقق من السيادة وتأكيدها. جميع الفحوصات باللون الأخضر. جاهز للإقلاع.",
+        "body_ignition": "فحص ما قبل الإقلاع باللون الأخضر، جاهز للانطلاق.",
         "th_model": "النموذج / المحرك",
         "th_status": "فحص ما قبل الرحلة",
         "model_es": "الإسبانية",
@@ -1205,6 +1215,8 @@ const translations = {
         "log_stripe_confirmed": "✅ تم تأكيد الدفع بواسطة Stripe! جاري معالجة التفعيل..."
     },
     "ca": {
+        "version_channel_title": "Canal de Versions i Suport",
+        "rto_paid_label": "pagat",
         "btn_send_code": "Enviar codi",
         "otp_resend": "Reenviar",
         "otp_sent": "Codi enviat! (5 min)",
@@ -1277,7 +1289,7 @@ const translations = {
         "motor_status_label": "Estat del motor: ",
         "motor_status_val": "DESACTIVAT",
         "title_ignition": "Cabina d'Ignició",
-        "body_ignition": "Sobirania validada i confirmada. Tot el Pre-Flight Check està en verd. Llest per a l'enlairament.",
+        "body_ignition": "Pre-Flight Check en verd, llest per a l’enlairament.",
         "th_model": "Model / Motor",
         "th_status": "Pre-Flight Check",
         "model_es": "Castellà",
@@ -1432,6 +1444,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagament confirmat per Stripe! Processant activació..."
     },
     "zh": {
+        "version_channel_title": "版本与支持频道",
+        "rto_paid_label": "已支付",
         "btn_send_code": "发送验证码",
         "otp_resend": "重新发送",
         "otp_sent": "验证码已发送! (5分钟)",
@@ -1504,7 +1518,7 @@ const translations = {
         "motor_status_label": "引擎状态：",
         "motor_status_val": "已禁用",
         "title_ignition": "启动室",
-        "body_ignition": "自主性已验证并确认。所有准备就绪。可以起飞。",
+        "body_ignition": "起飞前检查呈绿色，准备就绪。",
         "th_model": "模型 / 引擎",
         "th_status": "启飞前检查",
         "model_es": "西班牙语",
@@ -1659,6 +1673,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripe 已确认付款！正在处理激活..."
     },
     "ko": {
+        "version_channel_title": "버전 및 지원 채널",
+        "rto_paid_label": "결제됨",
         "btn_send_code": "코드 전송",
         "otp_resend": "재전송",
         "otp_sent": "코드 전송됨! (5분)",
@@ -1731,7 +1747,7 @@ const translations = {
         "motor_status_label": "엔진 상태: ",
         "motor_status_val": "비활성화됨",
         "title_ignition": "점화실",
-        "body_ignition": "주권 검증 및 확인 완료. 모든 체크 항목이 녹색입니다. 이륙 준비 완료.",
+        "body_ignition": "비행 전 점검 녹색, 이륙 준비 완료.",
         "th_model": "모델 / 엔진",
         "th_status": "사전 점검",
         "model_es": "스페인어",
@@ -1886,6 +1902,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripe 결제 확인 완료! 활성화를 처리 중입니다..."
     },
     "eo": {
+        "version_channel_title": "Kanalo de Versioj kaj Subteno",
+        "rto_paid_label": "pagita",
         "btn_send_code": "Sendi kodon",
         "otp_resend": "Resendi",
         "otp_sent": "Kodo sendita! (5 min)",
@@ -1958,7 +1976,7 @@ const translations = {
         "motor_status_label": "Stato de la motoro: ",
         "motor_status_val": "MALAKTIVIGITA",
         "title_ignition": "Ŝaltkabino",
-        "body_ignition": "Suvereneco validigita kaj konfirmita. Ĉiu Pre-Flight Check estas verda. Preta por starto.",
+        "body_ignition": "Antaŭfluga Kontrolo verda, preta por ekflugo.",
         "th_model": "Modelo / Motoro",
         "th_status": "Pre-Flight Check",
         "model_es": "Hispana",
@@ -2113,6 +2131,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Pago konfirmita de Stripe! Prilaborante aktivigon..."
     },
     "fa": {
+        "version_channel_title": "کانال نسخه‌ها و پشتیبانی",
+        "rto_paid_label": "پرداخت‌شده",
         "btn_send_code": "ارسال کد",
         "otp_resend": "ارسال مجدد",
         "otp_sent": "کد ارسال شد! (۵ دقیقه)",
@@ -2185,7 +2205,7 @@ const translations = {
         "motor_status_label": "وضعیت موتور: ",
         "motor_status_val": "غیرفعال",
         "title_ignition": "اتاق فرمان",
-        "body_ignition": "حاکمیت تایید و تصدیق شد. تمام چک‌های فنی سبز هستند. آماده پرواز.",
+        "body_ignition": "بررسی پیش از پرواز سبز است، آماده برای پرتاب.",
         "th_model": "مدل / موتور",
         "th_status": "چک پیش از پرواز",
         "model_es": "اسپانیایی",
@@ -2340,6 +2360,8 @@ const translations = {
         "log_stripe_confirmed": "✅ پرداخت توسط Stripe تأیید شد! در حال پردازش فعال‌سازی..."
     },
     "fr": {
+        "version_channel_title": "Canal de Versions et Support",
+        "rto_paid_label": "payé",
         "btn_send_code": "Envoyer code",
         "otp_resend": "Renvoyer",
         "otp_sent": "Code envoyé ! (5 min)",
@@ -2412,7 +2434,7 @@ const translations = {
         "motor_status_label": "État du moteur : ",
         "motor_status_val": "DÉSACTIVÉ",
         "title_ignition": "Cabine d'ignition",
-        "body_ignition": "Souveraineté validée et confirmée. Tous les voyants sont au vert. Prêt pour le décollage.",
+        "body_ignition": "Pre-Flight Check au vert, prêt pour le décollage.",
         "th_model": "Modèle / Moteur",
         "th_status": "Pre-Flight Check",
         "model_es": "Espagnol",
@@ -2567,6 +2589,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Paiement confirmé par Stripe ! Activation en cours..."
     },
     "gl": {
+        "version_channel_title": "Canle de Versións e Soporte",
+        "rto_paid_label": "pagado",
         "btn_send_code": "Enviar código",
         "otp_resend": "Reenviar",
         "otp_sent": "Código enviado! (5 min)",
@@ -2639,7 +2663,7 @@ const translations = {
         "motor_status_label": "Estat do motor: ",
         "motor_status_val": "DESACTIVADO",
         "title_ignition": "Cabina de Ignición",
-        "body_ignition": "Soberanía validada e confirmada. Todo o Pre-Flight Check está en verde. Listo para o engalaxe.",
+        "body_ignition": "Pre-Flight Check en verde, listo para o engalaxe.",
         "th_model": "Modelo / Motor",
         "th_status": "Pre-Flight Check",
         "model_es": "Castelán",
@@ -2794,6 +2818,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagamento confirmado por Stripe! Procesando activación..."
     },
     "nl": {
+        "version_channel_title": "Versie- & Ondersteuningskanaal",
+        "rto_paid_label": "betaald",
         "btn_send_code": "Code versturen",
         "otp_resend": "Opnieuw",
         "otp_sent": "Code verzonden! (5 min)",
@@ -2866,7 +2892,7 @@ const translations = {
         "motor_status_label": "Motorstatus: ",
         "motor_status_val": "GEDEACTIVEERD",
         "title_ignition": "Ontstekingskamer",
-        "body_ignition": "Soeveriniteit gevalideerd en bevestigd. Alle Pre-Flight Checks zijn groen. Klaar voor lancering.",
+        "body_ignition": "Pre-Flight Check op groen, klaar voor vertrek.",
         "th_model": "Model / Motor",
         "th_status": "Pre-Flight Check",
         "model_es": "Spaans",
@@ -3021,6 +3047,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Betaling bevestigd door Stripe! Activering verwerken..."
     },
     "it": {
+        "version_channel_title": "Canale Versioni e Supporto",
+        "rto_paid_label": "pagato",
         "btn_send_code": "Invia codice",
         "otp_resend": "Reinvia",
         "otp_sent": "Codice inviato! (5 min)",
@@ -3093,7 +3121,7 @@ const translations = {
         "motor_status_label": "Stato del motore: ",
         "motor_status_val": "DISATTIVATO",
         "title_ignition": "Camera di accensione",
-        "body_ignition": "Sovranità validata e confermata. Tutti i controlli sono verdi. Pronto per il decollo.",
+        "body_ignition": "Pre-Flight Check in verde, pronto per il decollo.",
         "th_model": "Modello / Motore",
         "th_status": "Pre-Flight Check",
         "model_es": "Spagnolo",
@@ -3248,6 +3276,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagamento confermato da Stripe! Elaborazione attivazione..."
     },
     "ja": {
+        "version_channel_title": "バージョン＆サポートチャンネル",
+        "rto_paid_label": "支払い済み",
         "btn_send_code": "コードを送信",
         "otp_resend": "再送信",
         "otp_sent": "送信完了! (5分)",
@@ -3320,7 +3350,7 @@ const translations = {
         "motor_status_label": "エンジン状態: ",
         "motor_status_val": "無効",
         "title_ignition": "イグニッション室",
-        "body_ignition": "主権が検証され、確認されました。すべてのチェックがグリーンです。離陸準備完了。",
+        "body_ignition": "プリフライトチェック完了、離陸準備完了。",
         "th_model": "モデル / エンジン",
         "th_status": "事前点検",
         "model_es": "スペイン語",
@@ -3475,6 +3505,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Stripe で支払いが確認されました！有効化を処理しています..."
     },
     "kk": {
+        "version_channel_title": "Нұсқалар және қолдау арнасы",
+        "rto_paid_label": "төленді",
         "btn_send_code": "Код жіберу",
         "otp_resend": "Қайта жіберу",
         "otp_sent": "Код жіберілді! (5 мин)",
@@ -3547,7 +3579,7 @@ const translations = {
         "motor_status_label": "Қозғалтқыш күйі: ",
         "motor_status_val": "ӨШІРІЛГЕН",
         "title_ignition": "Іске қосу кабинасы",
-        "body_ignition": "Егемендік расталды. Барлық тексерулер жасыл. Ұшуға дайын.",
+        "body_ignition": "Ұшу алдындағы тексеріс жасыл, ұшуға дайын.",
         "th_model": "Үлгі / Қозғалтқыш",
         "th_status": "Ұшу алдындағы тексеріс",
         "model_es": "Испан тілі",
@@ -3702,6 +3734,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Төлемді Stripe растады! Белсендіру өңделуде..."
     },
     "pl": {
+        "version_channel_title": "Kanał wersji i wsparcia",
+        "rto_paid_label": "opłacono",
         "btn_send_code": "Wyślij kod",
         "otp_resend": "Wyślij ponownie",
         "otp_sent": "Kod wysłany! (5 min)",
@@ -3774,7 +3808,7 @@ const translations = {
         "motor_status_label": "Status silnika: ",
         "motor_status_val": "DEZAKTYWOWANY",
         "title_ignition": "Kabina startowa",
-        "body_ignition": "Suwerenność zweryfikowana i potwierdzona. Wszystkie testy pomyślne. Gotowy do startu.",
+        "body_ignition": "Pre-Flight Check na zielono, gotowy do startu.",
         "th_model": "Model / Silnik",
         "th_status": "Pre-Flight Check",
         "model_es": "Hiszpański",
@@ -3929,6 +3963,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Płatność potwierdzona przez Stripe! Przetwarzanie aktywacji..."
     },
     "pt": {
+        "version_channel_title": "Canal de Versões e Suporte",
+        "rto_paid_label": "pago",
         "btn_send_code": "Enviar código",
         "otp_resend": "Reenviar",
         "otp_sent": "Código enviado! (5 min)",
@@ -4001,7 +4037,7 @@ const translations = {
         "motor_status_label": "Estado do motor: ",
         "motor_status_val": "DESATIVADO",
         "title_ignition": "Cabine de ignição",
-        "body_ignition": "Soberania validada e confirmada. Todas as verificações estão verdes. Pronto para descolar.",
+        "body_ignition": "Pre-Flight Check em verde, pronto para a descolagem.",
         "th_model": "Modelo / Motor",
         "th_status": "Pre-Flight Check",
         "model_es": "Espanhol",
@@ -4156,6 +4192,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Pagamento confirmado pela Stripe! Processando ativação..."
     },
     "ru": {
+        "version_channel_title": "Канал версий и поддержки",
+        "rto_paid_label": "оплачено",
         "btn_send_code": "Отправить код",
         "otp_resend": "Повторить",
         "otp_sent": "Код отправлен! (5 мин)",
@@ -4228,7 +4266,7 @@ const translations = {
         "motor_status_label": "Статус двигателя: ",
         "motor_status_val": "ОТКЛЮЧЕН",
         "title_ignition": "Пусковой отсек",
-        "body_ignition": "Суверенитет подтвержден. Все проверки пройдены. Готов к запуску.",
+        "body_ignition": "Предполётная проверка в норме, готово к взлёту.",
         "th_model": "Модель / Двигатель",
         "th_status": "Предполетная проверка",
         "model_es": "Испанский",
@@ -4383,6 +4421,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Оплата подтверждена Stripe! Обработка активации..."
     },
     "sv": {
+        "version_channel_title": "Versions- och supportkanal",
+        "rto_paid_label": "betald",
         "btn_send_code": "Skicka kod",
         "otp_resend": "Skicka igen",
         "otp_sent": "Kod skickad! (5 min)",
@@ -4455,7 +4495,7 @@ const translations = {
         "motor_status_label": "Motorstatus: ",
         "motor_status_val": "INAKTIVERAD",
         "title_ignition": "Startkabin",
-        "body_ignition": "Suveränitet validerad och bekräftad. Alla Pre-Flight Checks är gröna. Klar för start.",
+        "body_ignition": "Pre-Flight Check grön, redo för start.",
         "th_model": "Modell / Motor",
         "th_status": "Pre-Flight Check",
         "model_es": "Spanska",
@@ -4610,6 +4650,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Betalning bekräftad av Stripe! Bearbetar aktivering..."
     },
     "tr": {
+        "version_channel_title": "Sürüm ve Destek Kanalı",
+        "rto_paid_label": "ödendi",
         "btn_send_code": "Kodu gönder",
         "otp_resend": "Tekrar gönder",
         "otp_sent": "Kod gönderildi! (5 dk)",
@@ -4682,7 +4724,7 @@ const translations = {
         "motor_status_label": "Motor durumu: ",
         "motor_status_val": "DEVRE DIŞI",
         "title_ignition": "Çalıştırma Kabini",
-        "body_ignition": "Egemenlik doğrulandı ve onaylandı. Tüm Pre-Flight Check'ler yeşil. Kalkışa hazır.",
+        "body_ignition": "Uçuş Öncesi Kontrol yeşil, kalkışa hazır.",
         "th_model": "Model / Motor",
         "th_status": "Uçuş Öncesi Kontrol",
         "model_es": "İspanyolca",
@@ -4837,6 +4879,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Ödeme Stripe tarafından onaylandı! Etkinleştirme işleniyor..."
     },
     "uk": {
+        "version_channel_title": "Канал версій та підтримки",
+        "rto_paid_label": "оплачено",
         "btn_send_code": "Надіслати код",
         "otp_resend": "Повторити",
         "otp_sent": "Код надіслано! (5 хв)",
@@ -4909,7 +4953,7 @@ const translations = {
         "motor_status_label": "Статус двигуна: ",
         "motor_status_val": "ВІДКЛЮЧЕНО",
         "title_ignition": "Пусковий відсік",
-        "body_ignition": "Суверенітет підтверджено. Усі перевірки пройдено. Готовий до запуску.",
+        "body_ignition": "Передпольотна перевірка зелена, готово до зльоту.",
         "th_model": "Модель / Двигун",
         "th_status": "Передпольотна перевірка",
         "model_es": "Іспанська",
@@ -5064,6 +5108,8 @@ const translations = {
         "log_stripe_confirmed": "✅ Оплату підтверджено Stripe! Обробка активації..."
     },
     "uz": {
+        "version_channel_title": "Versiyalar va qo‘llab-quvvatlash kanali",
+        "rto_paid_label": "to‘langan",
         "btn_send_code": "Kodni yuborish",
         "otp_resend": "Qayta yuborish",
         "otp_sent": "Kod yuborildi! (5 daq)",
@@ -5136,7 +5182,7 @@ const translations = {
         "motor_status_label": "Dvigatel holati: ",
         "motor_status_val": "O'CHIRILGAN",
         "title_ignition": "Ishga tushirish kabinasi",
-        "body_ignition": "Suverenitet tasdiqlandi. Barcha tekshiruvlar yashil. Uchishga tayyor.",
+        "body_ignition": "Parvoz oldi tekshiruvi yashil, uchishga tayyor.",
         "th_model": "Model / Dvigatel",
         "th_status": "Parvoz oldi tekshiruvi",
         "model_es": "Ispan tili",
@@ -5291,6 +5337,8 @@ const translations = {
         "log_stripe_confirmed": "✅ To'lov Stripe tomonidan tasdiqlandi! Faollashtirish bajarilmoqda..."
     },
     "vi": {
+        "version_channel_title": "Kênh Phiên bản & Hỗ trợ",
+        "rto_paid_label": "đã thanh toán",
         "btn_send_code": "Gửi mã",
         "otp_resend": "Gửi lại",
         "otp_sent": "Đã gửi mã! (5 phút)",
@@ -5363,7 +5411,7 @@ const translations = {
         "motor_status_label": "Trạng thái động cơ: ",
         "motor_status_val": "ĐÃ TẮT",
         "title_ignition": "Phòng Khởi Động",
-        "body_ignition": "Chủ quyền đã xác minh và xác nhận. Mọi kiểm tra đều xanh. Sẵn sàng cất cánh.",
+        "body_ignition": "Kiểm tra trước khi bay màu xanh, sẵn sàng cất cánh.",
         "th_model": "Mô hình / Động cơ",
         "th_status": "Kiểm tra trước khi cất cánh",
         "model_es": "Tiếng Tây Ban Nha",
