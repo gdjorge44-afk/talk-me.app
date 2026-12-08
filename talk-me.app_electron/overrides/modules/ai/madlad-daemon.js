@@ -668,7 +668,11 @@ class MadladDaemon {
 
         if (t.state === 'IN_FLIGHT' && res.status === 'ok') {
             t.state = 'COMPLETED';
-            this.settleOnce(t, { text: res.result, ok: true, fromFallback: false, reason: 'ok' });
+            let cleanResult = typeof res.result === 'string' ? res.result : '';
+            if (t._addedInternalPeriod) {
+                cleanResult = cleanResult.replace(/\.+$/, '').trim();
+            }
+            this.settleOnce(t, { text: cleanResult, ok: true, fromFallback: false, reason: 'ok' });
         } else if (t.state === 'IN_FLIGHT') {
             t.state = 'FAILED';
             console.warn(`⚠️ [MADLAD-DAEMON] Error de inferencia para ${res.id}:`, res.error);
@@ -863,10 +867,13 @@ class MadladDaemon {
                 this._triggerHardKillAndRespawn(next, 'hard_hang', inFlightDurationMs);
             }, hardKillMs);
 
+            const rawTrimmed = typeof next.text === 'string' ? next.text.trim() : '';
+            const addedInternalPeriod = rawTrimmed.length > 0 && !/[.!?…]$/.test(rawTrimmed);
+            next._addedInternalPeriod = addedInternalPeriod;
             const payloadObj = {
                 id: next.id,
                 target: next.targetPrefix,
-                text: next.text
+                text: addedInternalPeriod ? `${rawTrimmed}.` : next.text
             };
             // [v60.FASE3] Kill-switch en caliente: fuerza parámetros raw del baseline sin tocar el binario .exe
             if (process.env.TALKME_MADLAD_RAW === '1') {
