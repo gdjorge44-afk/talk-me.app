@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-latest    # Apple Silicon (M1 - M6)
+            runner: macos-15        # Apple Silicon (M1 - M6)
           - arch: x64
             runner: macos-15-intel  # Mac Intel x86_64
     runs-on: ${{ matrix.runner }}
