@@ -34,6 +34,10 @@ class TriggerFileSync {
 
         // Mapa de bloqueo anti-eco: filename -> timestamp hasta el que se ignoran eventos de fs.watch
         this.internalWriteLocks = new Map();
+        // Bloqueo global anti-eco durante operaciones masivas (Drag & Drop / guardado / borrado)
+        this.bulkWriteLockUntil = 0;
+        // Conjunto de IDs actualmente consolidados en disco para distinguir triggers locales vs pegados en caliente
+        this._knownIdsOnDisk = new Set();
         // Firma SHA-1 del último catálogo válido en RAM para evitar broadcasts redundantes
         this.lastCatalogSignature = '';
         // Cache de último estado conocido por archivo para resistir lecturas parciales en Windows
@@ -204,6 +208,34 @@ class TriggerFileSync {
     }
 
     /**
+     * Activa ventana de inmunidad anti-eco durante escrituras internas (Drag & Drop, edición, borrado)
+     * para evitar que eventos diferidos de fs.watch (especialmente FSEvents en macOS con filename=null)
+     * disparen un re-escaneo prematuro que compita con triggersCache.
+     */
+    setBulkWriteLock(durationMs = 2500) {
+        const until = Date.now() + durationMs;
+        if (until > this.bulkWriteLockUntil) {
+            this.bulkWriteLockUntil = until;
+        }
+        clearTimeout(this.debounceTimer);
+    }
+
+    _isBulkWriteLocked() {
+        return Date.now() <= this.bulkWriteLockUntil;
+    }
+
+    /**
+     * Sincroniza la firma SHA-1, el conjunto de IDs conocidos y el hash de carpeta
+     * tras cualquier operación legítima iniciada desde el servidor.
+     */
+    syncCatalogState(triggersArray) {
+        const safeList = Array.isArray(triggersArray) ? triggersArray : [];
+        this._knownIdsOnDisk = new Set(safeList.map(t => t && t.id).filter(Boolean));
+        this.lastCatalogSignature = this._computeSignature(safeList);
+        this._updateFolderStatHash();
+    }
+
+    /**
      * Busca la ruta física de un archivo multimedia (/uploads/triggers/xxx)
      * tanto en el directorio escribible (USER_DATA_PATH) como en public/uploads/triggers.
      */
@@ -236,13 +268,16 @@ class TriggerFileSync {
         const clone = JSON.parse(JSON.stringify(trigger));
         delete clone._embeddedMedia;
 
-        const effectiveOrder = (typeof orderIndex === 'number') 
-            ? orderIndex 
-            : (typeof trigger.order === 'number' ? trigger.order : 0);
+        const hasExplicitOrder = typeof orderIndex === 'number' && Number.isFinite(orderIndex);
+        const hasCloneOrder = typeof clone.order === 'number' && Number.isFinite(clone.order);
+        const effectiveOrder = hasExplicitOrder
+            ? orderIndex
+            : (hasCloneOrder ? clone.order : undefined);
+        delete clone.order;
 
         const serialized = {
             _talkmeFormat: 'trigger-v60-tkm',
-            order: effectiveOrder,
+            ...(effectiveOrder !== undefined ? { order: effectiveOrder } : {}),
             ...clone,
             direction: clone.direction === 'IN' ? 'IN' : 'OUT'
         };
@@ -313,9 +348,11 @@ class TriggerFileSync {
         delete clean._embeddedMedia;
         delete clean._talkmeFormat;
 
-        // Preservar metadato de orden
-        if (typeof rawTrigger.order === 'number') {
+        // Preservar metadato de orden únicamente cuando sea un número finito válido
+        if (typeof rawTrigger.order === 'number' && Number.isFinite(rawTrigger.order)) {
             clean.order = rawTrigger.order;
+        } else {
+            delete clean.order;
         }
 
         // Normalizar dirección para retrocompatibilidad con el resto de Talk.me
@@ -433,6 +470,98 @@ class TriggerFileSync {
         } catch (e) {
             console.error(`❌ [TriggerFileSync] Error guardando archivo individual de trigger (${trigger.name}):`, e.message);
             return false;
+        }
+    }
+
+    /**
+     * Actualización quirúrgica ultrarrápida (< 1ms) únicamente del campo `order` dentro del archivo .tkm,
+     * preservando intacto `_embeddedMedia` sin re-leer ni re-codificar megabytes de audio/imagen en Base64.
+     */
+    updateTriggerOrderOnly(trigger, orderIndex, options = {}) {
+        if (!trigger || !trigger.id || typeof orderIndex !== 'number' || !Number.isFinite(orderIndex)) {
+            return false;
+        }
+        this._ensureDir(this.triggersDir);
+
+        try {
+            const expectedFilename = this.buildFilename(trigger);
+            const expectedPath = path.join(this.triggersDir, expectedFilename);
+            let existingFilename = null;
+
+            if (fs.existsSync(expectedPath)) {
+                existingFilename = expectedFilename;
+            } else {
+                const idSuffixTkm = `__${trigger.id}.tkm`;
+                const idSuffixJson = `__${trigger.id}.json`;
+                const files = this._getJsonFilesInTriggersDir();
+                for (const file of files) {
+                    const cached = this.fileTriggerCache.get(file);
+                    if (file.endsWith(idSuffixTkm) || file.endsWith(idSuffixJson) || (cached && cached.id === trigger.id)) {
+                        existingFilename = file;
+                        break;
+                    }
+                }
+            }
+
+            if (!existingFilename) {
+                return this.saveSingleTrigger(trigger, { orderIndex });
+            }
+
+            const existingPath = path.join(this.triggersDir, existingFilename);
+            const rawText = fs.readFileSync(existingPath, 'utf8');
+            const parsed = JSON.parse(rawText);
+
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                return this.saveSingleTrigger(trigger, { orderIndex });
+            }
+
+            if (parsed.order === orderIndex && existingFilename === expectedFilename) {
+                const cached = this.fileTriggerCache.get(existingFilename);
+                if (cached) cached.order = orderIndex;
+                return true;
+            }
+
+            const { _talkmeFormat, order: _oldOrder, ...rest } = parsed;
+            const updatedObj = {
+                _talkmeFormat: _talkmeFormat || 'trigger-v60-tkm',
+                order: orderIndex,
+                ...rest
+            };
+
+            const tempPath = `${expectedPath}.tmp`;
+            this._lockFileInternal(expectedFilename, 2500);
+            if (existingFilename !== expectedFilename) {
+                this._lockFileInternal(existingFilename, 2500);
+            }
+
+            fs.writeFileSync(tempPath, JSON.stringify(updatedObj, null, 2), 'utf8');
+            fs.renameSync(tempPath, expectedPath);
+
+            if (existingFilename !== expectedFilename && fs.existsSync(existingPath)) {
+                try {
+                    fs.unlinkSync(existingPath);
+                    this.fileTriggerCache.delete(existingFilename);
+                } catch (_) { }
+            }
+
+            const cached = this.fileTriggerCache.get(expectedFilename) || this.fileTriggerCache.get(existingFilename);
+            if (cached) {
+                cached.order = orderIndex;
+                this.fileTriggerCache.set(expectedFilename, cached);
+            } else {
+                const cleanCopy = { ...trigger, order: orderIndex };
+                if (cleanCopy.direction !== 'IN') delete cleanCopy.direction;
+                delete cleanCopy._embeddedMedia;
+                this.fileTriggerCache.set(expectedFilename, cleanCopy);
+            }
+
+            if (!options.skipStatUpdate) {
+                this._updateFolderStatHash();
+            }
+            return true;
+        } catch (e) {
+            console.warn(`⚠️ [TriggerFileSync] Fallback en updateTriggerOrderOnly (${trigger.name || trigger.id}):`, e.message);
+            return this.saveSingleTrigger(trigger, { orderIndex });
         }
     }
 
@@ -580,6 +709,7 @@ class TriggerFileSync {
                 if (seenIds.has(parsed.id)) {
                     const newId = 'tr_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
                     parsed.id = newId;
+                    delete parsed.order; // Asignar al final sin colisionar con el índice del original
                     if (!/\(Copia\)/i.test(parsed.name)) {
                         parsed.name = `${parsed.name} (Copia)`;
                     }
@@ -617,14 +747,6 @@ class TriggerFileSync {
             }
         }
 
-        // Ordenar con prioridad absoluta por metadato "order" (ascendente), con desempate alfabético
-        loadedTriggers.sort((a, b) => {
-            const orderA = (typeof a.order === 'number') ? a.order : 9999;
-            const orderB = (typeof b.order === 'number') ? b.order : 9999;
-            if (orderA !== orderB) return orderA - orderB;
-            return (a.name || '').localeCompare(b.name || '');
-        });
-
         // Limpiar del cache de archivos aquellos que ya fueron eliminados de la carpeta
         for (const cachedFile of this.fileTriggerCache.keys()) {
             if (!currentFilesSet.has(cachedFile)) {
@@ -632,7 +754,61 @@ class TriggerFileSync {
             }
         }
 
-        if (hadTransientReadError && this.retryCount < 4) {
+        const deferNormalization = hadTransientReadError && this.retryCount < 4;
+
+        // Ordenación soberana particionada por dirección (IN y OUT independientes):
+        // - Inicialmente / sin `order`: orden alfabético natural (01, 02, 10).
+        // - Con Drag & Drop (`order` numérico): prioridad estricta al `order` guardado en el .tkm.
+        // - Pegado en caliente sobre equipo con triggers previos: mantiene intactos 0..K del equipo destino
+        //   y anexa en K+1..K+M los nuevos .tkm preservando entre sí el orden Drag & Drop del equipo origen.
+        const byName = (a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' });
+        const byOrderThenName = (a, b) => {
+            const oA = (typeof a.order === 'number' && Number.isFinite(a.order)) ? a.order : Number.MAX_SAFE_INTEGER;
+            const oB = (typeof b.order === 'number' && Number.isFinite(b.order)) ? b.order : Number.MAX_SAFE_INTEGER;
+            if (oA !== oB) return oA - oB;
+            return byName(a, b);
+        };
+
+        const sortAndNormalizePartition = (partitionList) => {
+            let ordered;
+            if (!options.isInit && this._knownIdsOnDisk.size > 0) {
+                const existing = [];
+                const newlyPasted = [];
+                for (const item of partitionList) {
+                    if (this._knownIdsOnDisk.has(item.id)) {
+                        existing.push(item);
+                    } else {
+                        newlyPasted.push(item);
+                    }
+                }
+                if (existing.length > 0 && newlyPasted.length > 0) {
+                    ordered = [...existing.sort(byOrderThenName), ...newlyPasted.sort(byOrderThenName)];
+                } else {
+                    ordered = [...partitionList].sort(byOrderThenName);
+                }
+            } else {
+                ordered = [...partitionList].sort(byOrderThenName);
+            }
+
+            ordered.forEach((tr, idx) => {
+                const needsDiskSync = tr.order !== idx;
+                tr.order = idx;
+                if (needsDiskSync && !deferNormalization) {
+                    this.updateTriggerOrderOnly(tr, idx, { skipStatUpdate: true });
+                }
+            });
+
+            return ordered;
+        };
+
+        const inTriggers = loadedTriggers.filter(t => t.direction === 'IN');
+        const outTriggers = loadedTriggers.filter(t => t.direction !== 'IN');
+        const finalTriggers = [
+            ...sortAndNormalizePartition(inTriggers),
+            ...sortAndNormalizePartition(outTriggers)
+        ];
+
+        if (deferNormalization) {
             this.retryCount++;
             clearTimeout(this.retryTimer);
             this.retryTimer = setTimeout(() => {
@@ -640,11 +816,12 @@ class TriggerFileSync {
             }, 350 * this.retryCount);
         } else {
             this.retryCount = 0;
+            this._knownIdsOnDisk = new Set(finalTriggers.map(t => t && t.id).filter(Boolean));
         }
 
-        this.lastCatalogSignature = this._computeSignature(loadedTriggers);
+        this.lastCatalogSignature = this._computeSignature(finalTriggers);
         this._updateFolderStatHash();
-        return loadedTriggers;
+        return finalTriggers;
     }
 
     _handleWatcherTrigger() {
@@ -670,6 +847,8 @@ class TriggerFileSync {
 
         try {
             this.watcher = fs.watch(this.triggersDir, { persistent: false }, (eventType, filename) => {
+                if (this._isBulkWriteLocked()) return;
+
                 if (filename) {
                     const cleanName = String(filename);
                     // Ignorar archivos temporales (.tmp) o ocultos
@@ -680,6 +859,7 @@ class TriggerFileSync {
 
                 clearTimeout(this.debounceTimer);
                 this.debounceTimer = setTimeout(() => {
+                    if (this._isBulkWriteLocked()) return;
                     const prevSig = this.lastCatalogSignature;
                     const updatedTriggers = this.scanFolderAndSync();
                     const newSig = this.lastCatalogSignature;
@@ -706,6 +886,7 @@ class TriggerFileSync {
      */
     checkSyncIfNeeded() {
         try {
+            if (this._isBulkWriteLocked()) return null;
             const prevStatHash = this.lastFolderStatHash;
             this._updateFolderStatHash();
             if (prevStatHash !== this.lastFolderStatHash) {

@@ -37,11 +37,14 @@ function getValueAtTime(keyframes, timeMs, type = 'osc') {
         const end = sorted[i+1];
         
         if (timeMs >= start.time && timeMs <= end.time) {
-            const range = end.time - start.time;
-            if (range === 0) return start.value;
+            const endHold = start.time + (start.hold || 0);
+            if (timeMs <= endHold) return start.value;
+
+            const range = end.time - endHold;
+            if (range <= 0) return end.value;
             
-            const t = (timeMs - start.time) / range;
-            const easing = end.easing || 'linear';
+            const t = (timeMs - endHold) / range;
+            const easing = start.easing || 'linear';
             const easedT = (EasingFunctions[easing] || EasingFunctions.linear)(t);
             
             return start.value + (end.value - start.value) * easedT;

@@ -72,10 +72,10 @@ class TriggerManager extends EventEmitter {
     }
 
     /**
-     * [v60.Elite] Limpieza de estados al desconectar
+     * [v60.Elite] Limpieza unificada de estados, animaciones y decodificadores al desconectar
      */
     cleanupSocket(socketId) {
-        // 1. Limpieza de Animaciones Activas (Detener venas)
+        // 1. Limpieza de Animaciones Activas
         for (const [key, interval] of this.activeAnimations.entries()) {
             if (key.startsWith(`${socketId}_`)) {
                 clearInterval(interval);
@@ -86,11 +86,16 @@ class TriggerManager extends EventEmitter {
         // 2. Limpieza de Estados y Soberanía
         this.userTriggerStates.delete(socketId);
         if (this.lastFiredTime.has(socketId)) this.lastFiredTime.delete(socketId);
-        
-        if (this.smpteDecoders.has(socketId)) {
-            const h = this.smpteDecoders.get(socketId);
-            if (h && typeof h.stop === 'function') h.stop();
-            this.smpteDecoders.delete(socketId);
+
+        // 3. Purga de recursos SMPTE únicamente si la clave de soberanía era el propio socketId (no identificado)
+        for (const [key] of this._smpteStates.entries()) {
+            if (key === socketId) {
+                this._smpteStates.delete(key);
+                this.smpteDecoders.get(key)?.stop();
+                this.smpteDecoders.delete(key);
+                this.activeSmpteTriggers.delete(key);
+                console.log(`🧹 [SMPTE] Limpieza inmediata de socket no identificado: ${socketId}`);
+            }
         }
     }
 
@@ -142,25 +147,9 @@ class TriggerManager extends EventEmitter {
     }
 
     /**
-     * Limpia recursos cuando un socket se desconecta
+     * [v60.Elite] Mantiene la identidad persistente SMPTE (Usuario_IP) tras F5;
+     * la limpieza real se realiza en el método unificado cleanupSocket().
      */
-    cleanupSocket(socketId) {
-        // [v60.Elite] Purga de recursos SMPTE para evitar leaks de memoria y bloqueos de identidad
-        // Buscamos cualquier estado o decodificador vinculado a este socket
-        for (const [key, state] of this._smpteStates.entries()) {
-            if (key === socketId) { // Si la clave de soberanía era el socketId (usuario no identificado)
-                this._smpteStates.delete(key);
-                this.smpteDecoders.get(key)?.stop();
-                this.smpteDecoders.delete(key);
-                this.activeSmpteTriggers.delete(key);
-                console.log(`🧹 [SMPTE] Limpieza inmediata de socket no identificado: ${socketId}`);
-            }
-        }
-
-        // [v60.Elite] Los decodificadores con sovereigntyKey persistente (ej. Usuario_IP) 
-        // NO se borran aquí para permitir el Handover tras un F5. 
-        // Solo se borran si el servidor explícitamente detecta que la identidad ha caducado.
-    }
 
     /**
      * [v60.Elite] Valida que una cadena sea un Timecode SMPTE real (HH:MM:SS:FF)
@@ -434,7 +423,8 @@ class TriggerManager extends EventEmitter {
         return text.toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
-            .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "")
+            .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, " ")
+            .replace(/\s+/g, " ")
             .trim();
     }
 
@@ -532,19 +522,31 @@ class TriggerManager extends EventEmitter {
         // --- MOTOR DE ANIMACIÓN INTERNO (60 FPS) ---
         const duration = Math.max(...keyframes.map(k => k.time)) || 0;
         const startTime = Date.now();
-        
+
+        // Emitir inmediatamente el frame t = 0ms (garantiza flanco 0 -> 1 incluso en triggers de 10ms)
+        let lastSentVal = engine.getValueAtTime(keyframes, 0, trigger.type);
+        this.sendHardwareValue(trigger, lastSentVal, targetIp);
+
+        if (duration <= 0) return;
+
         const interval = setInterval(() => {
             const elapsed = Date.now() - startTime;
-            
-            if (elapsed > duration) {
+
+            if (elapsed >= duration) {
                 clearInterval(interval);
                 this.activeAnimations.delete(animKey);
-                this.sendHardwareValue(trigger, engine.getValueAtTime(keyframes, duration, trigger.type), targetIp);
+                const finalVal = engine.getValueAtTime(keyframes, duration, trigger.type);
+                if (finalVal !== lastSentVal) {
+                    this.sendHardwareValue(trigger, finalVal, targetIp);
+                }
                 return;
             }
 
             const val = engine.getValueAtTime(keyframes, elapsed, trigger.type);
-            this.sendHardwareValue(trigger, val, targetIp);
+            if (Math.abs(val - lastSentVal) > 0.0005) {
+                lastSentVal = val;
+                this.sendHardwareValue(trigger, val, targetIp);
+            }
         }, 16); // ~60fps
 
         // Guardamos la referencia para poder cancelarla si entra otro trigger igual
@@ -581,17 +583,16 @@ class TriggerManager extends EventEmitter {
             }
 
             // Inyección de Animación (Solo si hay keyframes)
-            if (trigger.keyframes && trigger.keyframes.length > 0 && finalArgs.length > 0) {
-                const lastNumIdx = finalArgs.findLastIndex(a => a.type === 'f' || a.type === 'i');
-                if (lastNumIdx !== -1) {
-                    const arg = finalArgs[lastNumIdx];
-                    // [v60.Elite] Forzamos flotante en animaciones OSC para suavidad total (Fades)
-                    if (type === 'osc') {
+            if (trigger.keyframes && trigger.keyframes.length > 0) {
+                if (finalArgs.length > 0) {
+                    const lastNumIdx = finalArgs.findLastIndex(a => a.type === 'f' || a.type === 'i');
+                    if (lastNumIdx !== -1) {
+                        const arg = finalArgs[lastNumIdx];
                         arg.type = 'f';
                         arg.value = value;
-                    } else {
-                        arg.value = arg.type === 'i' ? Math.round(value) : value;
                     }
+                } else {
+                    finalArgs.push({ type: 'f', value: value });
                 }
             }
 

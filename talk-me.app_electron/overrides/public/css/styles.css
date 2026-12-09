@@ -1,7 +1,6 @@
-/* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
+/* 
    SISTEMA DE TEMAS (CSS VARIABLES)
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-
+*/
 :root {
     /* ESTRUCTURA ORIGINAL */
     --panel-width: 380px;
@@ -22,7 +21,7 @@
     --bubble-bg: color-mix(in srgb, var(--secondary-bg) 90%, var(--accent-primary) 10%);
     --bubble-border: rgba(123, 104, 238, 0.2);
     --bubble-border: color-mix(in srgb, var(--accent-primary) 15%, transparent);
-    --accent-primary: #7B68EE;
+    --accent-primary: #6a59ce;
     --accent-secondary: #FF6B35;
     --text-primary: #FFFFFF;
     --text-secondary: rgba(255, 255, 255, 0.6);
@@ -5457,20 +5456,25 @@ body.modal-active .custom-alert-overlay {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
     padding: 4px 0;
 }
+
 .custom-cat-menu::-webkit-scrollbar {
     width: 6px;
 }
+
 .custom-cat-menu::-webkit-scrollbar-track {
     background: rgba(255, 255, 255, 0.03);
     border-radius: 3px;
 }
+
 .custom-cat-menu::-webkit-scrollbar-thumb {
     background: rgba(123, 104, 238, 0.5);
     border-radius: 3px;
 }
+
 .custom-cat-menu::-webkit-scrollbar-thumb:hover {
     background: rgba(123, 104, 238, 0.8);
 }
+
 .custom-cat-option {
     text-transform: uppercase;
 }
@@ -5483,6 +5487,7 @@ body.modal-active .custom-alert-overlay {
     font-weight: 600;
     transition: background 0.15s;
 }
+
 .custom-cat-option:hover,
 .custom-cat-option.selected {
     background: rgba(123, 104, 238, 0.22);
