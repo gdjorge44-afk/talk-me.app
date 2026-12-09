@@ -526,9 +526,12 @@ class TranslationEngine {
     }
 
     /**
-     * [v60.FASE4] Recorte de segunda oración inventada por MADLAD en fragmentos cortos (<= 6 palabras).
+     * [v60.FASE4] Recorte de segunda oración inventada o parafraseada por MADLAD en fragmentos cortos.
+     * - count <= 6 (sin puntos internos): recorta siempre la segunda oración inventada.
+     * - 7 <= count <= 14 (sin puntos internos): recorta la segunda oración solo si es paráfrasis/repetición
+     *   de la primera (>= 2 prefijos de 4 letras compartidos y >= 40% de las palabras >= 4 letras de S2).
      * Blindado contra decimales (5.0, 2.5), siglas (U.S.A., A.I.), abreviaturas (No. 5, Núm. 5, Dr., etc.)
-     * y Unicode en 24 idiomas.
+     * y Unicode en 24 idiomas (incluidas lenguas aglutinantes como el euskera).
      */
     trimHallucinatedSecondSentence(translatedText, originalText, wordCount) {
         if (!translatedText || typeof translatedText !== 'string') return translatedText || '';
@@ -537,7 +540,7 @@ class TranslationEngine {
             const count = typeof wordCount === 'number'
                 ? wordCount
                 : orig.split(/\s+/).filter(Boolean).length;
-            if (count > 6) return translatedText;
+            if (count > 14) return translatedText;
 
             const hasInternalSentenceBreak = /(?<!\b(?:núm|num|no|dr|mr|mrs|ms|st|vs|etc))[.!?。？！؟]\s+\p{L}/iu.test(orig);
             if (hasInternalSentenceBreak) return translatedText;
@@ -546,8 +549,26 @@ class TranslationEngine {
             const firstSentenceMatch = trimmed.match(
                 /^.*?(?<!\b(?:No|Núm|núm|Num|num|Dr|Mr|Mrs|Ms|St|vs|etc))(?<!\b\p{Lu})[.!?。？！؟](?=\s+\p{L}|\p{Lu}\p{Ll}|$)/u
             );
-            if (firstSentenceMatch && firstSentenceMatch[0].trim().length >= 2) {
-                return firstSentenceMatch[0].trim();
+            if (!firstSentenceMatch || firstSentenceMatch[0].trim().length < 2) {
+                return translatedText;
+            }
+
+            const firstSentence = firstSentenceMatch[0].trim();
+            if (count <= 6) {
+                return firstSentence;
+            }
+
+            const rest = trimmed.slice(firstSentenceMatch[0].length).trim();
+            if (rest.length < 2) return translatedText;
+
+            const getPrefixes = (s) => (s.toLowerCase().match(/\p{L}{4,}/gu) || []).map((w) => w.slice(0, 4));
+            const p1 = new Set(getPrefixes(firstSentence));
+            const p2 = getPrefixes(rest);
+            if (p2.length === 0) return translatedText;
+
+            const shared = p2.filter((px) => p1.has(px)).length;
+            if (shared >= 2 && (shared / p2.length) >= 0.4) {
+                return firstSentence;
             }
             return translatedText;
         } catch (_) {
@@ -662,7 +683,8 @@ class TranslationEngine {
             const wIn = this.countUnits(processedText);
             const needsClosure = (wIn <= 2) && !hasPunct;
             const needsHeadlineClosure = (wIn > 2 && wIn <= 6) && !hasPunct;
-            const textToInfer = (needsClosure || needsHeadlineClosure) ? (processedText + '.') : processedText;
+            const rawTextToInfer = (needsClosure || needsHeadlineClosure) ? (processedText + '.') : processedText;
+            const textToInfer = rawTextToInfer.replace(/^\p{Ll}/u, (ch) => ch.toUpperCase());
 
             // Inferencia en demonio persistente con contrato estructurado (Fase 1)
             const daemonRes = (typeof madladDaemon.translateWithMeta === 'function')
@@ -714,11 +736,16 @@ class TranslationEngine {
             const limOut = isOutCJK ? 8 : 4;
             const noCachear = (uIn <= limIn && uOut > limOut);
 
+            const isUnchanged = Boolean(
+                baseSrc && baseTgt && baseSrc !== 'auto' && baseTgt !== 'auto' && baseSrc !== baseTgt &&
+                translatedText.trim().toLowerCase() === processedText.trim().toLowerCase()
+            );
+
             if (noCachear) {
                 global.babelStats = global.babelStats || { blocked: 0 };
                 global.babelStats.blocked++;
                 console.warn(`⚠️ [BABEL-GUARD] Bloqueado en caché por alucinación: "${processedText}" -> "${translatedText}"`);
-            } else if (isShort) {
+            } else if (isShort && !isUnchanged) {
                 if (this.cache.size >= this.MAX_CACHE_SIZE) {
                     const firstKey = this.cache.keys().next().value;
                     this.cache.delete(firstKey);
