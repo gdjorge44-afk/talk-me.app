@@ -36,6 +36,7 @@ process_logs.txt
 .DS_Store
 Thumbs.db
 *.zip
+!bin/translate/Release/_internal/base_library.zip
 *.tmp
 *.bak
 *.spec
