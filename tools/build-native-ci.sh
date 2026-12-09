@@ -56,7 +56,8 @@ cmake -S /tmp/whisper_cpp_build -B /tmp/whisper_cpp_build/build \
   -DBUILD_SHARED_LIBS=OFF \
   -DWHISPER_BUILD_TESTS=OFF \
   -DWHISPER_BUILD_SERVER=ON \
-  -DWHISPER_BUILD_EXAMPLES=ON
+  -DWHISPER_BUILD_EXAMPLES=ON \
+  -DGGML_NATIVE=OFF
 cmake --build /tmp/whisper_cpp_build/build --target whisper-server --config Release -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
 
 rm -rf bin/whisper/Release
