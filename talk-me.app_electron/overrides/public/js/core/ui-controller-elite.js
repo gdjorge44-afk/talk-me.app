@@ -3573,13 +3573,17 @@ if (triggersModal) {
     });
     triggersModal.addEventListener('click', (e) => {
         if (e.target === triggersModal && backdropDown) {
-            triggersModal.classList.add('hidden');
-            document.body.classList.remove('modal-active');
-            if (window.openedFromSettings && typeof settingsModal !== 'undefined' && settingsModal) {
-                settingsModal.classList.add('no-fade');
-                settingsModal.classList.remove('hidden');
-                document.body.classList.add('modal-active');
-                window.openedFromSettings = false;
+            if (triggersModule && typeof triggersModule.closeTriggerForm === 'function') {
+                triggersModule.closeTriggerForm();
+            } else {
+                triggersModal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+                if (window.openedFromSettings && typeof settingsModal !== 'undefined' && settingsModal) {
+                    settingsModal.classList.add('no-fade');
+                    settingsModal.classList.remove('hidden');
+                    document.body.classList.add('modal-active');
+                    window.openedFromSettings = false;
+                }
             }
         }
         backdropDown = false;
@@ -4775,6 +4779,12 @@ document.addEventListener('visibilitychange', () => {
                     console.log('  Sesión recuperada de sessionStorage tras despertar');
                     currentUsername = saved.username;
                     window.currentUsername = saved.username;
+                    if (typeof window.setCurrentUsername === 'function') {
+                        window.setCurrentUsername(saved.username);
+                    }
+                    if (typeof window.migrateTriggersStorage === 'function') {
+                        window.migrateTriggersStorage(saved.username);
+                    }
                     currentRoomPin = saved.roomPin || '';
                     if (Array.isArray(saved.categories) && saved.categories.length > 0) {
                         window.selectedCategories = saved.categories
@@ -5406,6 +5416,12 @@ async function startChat() {
     selectedCategories = [categorySelect.value];
 
     currentUsername = username;
+    if (typeof window.setCurrentUsername === 'function') {
+        window.setCurrentUsername(username);
+    }
+    if (typeof window.migrateTriggersStorage === 'function') {
+        window.migrateTriggersStorage(username);
+    }
     if (typeof window.unlockAudio === 'function') window.unlockAudio(); // Desbloquear audio en iPhone/Safari (VAD Context)
     if (typeof window.activateWakeLock === 'function') window.activateWakeLock(); // Sistema anti-bloqueo de pantalla
 

@@ -672,6 +672,7 @@ export function openEditCategoryInline(itemElement, cat, envState = {}) {
     function syncMenu() {
         const selectedOpt = sel.options[sel.selectedIndex];
         trigger.textContent = selectedOpt ? selectedOpt.textContent : 'Selecciona Dpto...';
+        trigger.style.textTransform = (selectedOpt && !selectedOpt.disabled && selectedOpt.value) ? 'uppercase' : 'none';
         menu.innerHTML = '';
         Array.from(sel.options).forEach(opt => {
             if (opt.disabled) return;

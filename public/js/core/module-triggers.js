@@ -534,6 +534,7 @@ class TriggersModule {
         // Tipos (MIDI/OSC/sACN) - OUT Editor
         document.querySelectorAll('#editorFormOut .type-btn').forEach(btn => {
             btn.addEventListener('click', () => {
+                this.saveCurrentTypeConfig();
                 this.state.triggerType = btn.getAttribute('data-type');
                 document.querySelectorAll('#editorFormOut .type-btn').forEach(b => b.classList.toggle('active', b === btn));
                 this.renderTypeFields();
@@ -1222,10 +1223,12 @@ class TriggersModule {
             const k1 = sorted[i];
             const k2 = sorted[i + 1];
             if (timeMs >= k1.time && timeMs <= k2.time) {
-                const range = k2.time - k1.time;
-                if (range === 0) return k2.value;
-                const t = (timeMs - k1.time) / range;
-                const easedT = applyEasing(t, k2.easing || 'linear');
+                const endHold = k1.time + (k1.hold || 0);
+                if (timeMs <= endHold) return k1.value;
+                const range = k2.time - endHold;
+                if (range <= 0) return k2.value;
+                const t = (timeMs - endHold) / range;
+                const easedT = applyEasing(t, k1.easing || 'linear');
                 return k1.value + (k2.value - k1.value) * easedT;
             }
         }
@@ -1319,21 +1322,21 @@ class TriggersModule {
         const cfg = this.state.typeConfig[type];
 
         if (type === 'osc') {
-            cfg.host = document.getElementById('oscHost')?.value || '';
-            cfg.port = parseInt(document.getElementById('oscPort')?.value) || 9000;
-            cfg.address = document.getElementById('oscAddress')?.value || '';
-            cfg.arg = document.getElementById('oscArg')?.value || '';
+            cfg.host = (document.getElementById('oscHost')?.value || '').trim();
+            cfg.port = parseInt(document.getElementById('oscPort')?.value, 10) || 9000;
+            cfg.address = (document.getElementById('oscAddress')?.value || '').trim();
+            cfg.arg = (document.getElementById('oscArg')?.value || '').trim();
         } else if (type === 'midi') {
             cfg.deviceId = document.getElementById('midiDeviceId')?.value || 'default';
             cfg.subtype = document.getElementById('midiSubtype')?.value || 'note';
-            cfg.channel = parseInt(document.getElementById('midiChannel')?.value) || 1;
-            cfg.note = parseInt(document.getElementById('midiNote')?.value) || 60;
-            cfg.velocity = parseInt(document.getElementById('midiVelocity')?.value) || 127;
+            cfg.channel = parseInt(document.getElementById('midiChannel')?.value, 10) || 1;
+            cfg.note = parseInt(document.getElementById('midiNote')?.value, 10) || 60;
+            cfg.velocity = parseInt(document.getElementById('midiVelocity')?.value, 10) || 127;
         } else if (type === 'sacn') {
-            cfg.universe = parseInt(document.getElementById('sacnUniverse')?.value) || 1;
-            cfg.priority = parseInt(document.getElementById('sacnPriority')?.value) || 100;
+            cfg.universe = parseInt(document.getElementById('sacnUniverse')?.value, 10) || 1;
+            cfg.priority = parseInt(document.getElementById('sacnPriority')?.value, 10) || 100;
             cfg.mode = document.getElementById('sacnMode')?.value || 'multicast';
-            cfg.destinationIp = document.getElementById('sacnIp')?.value || '';
+            cfg.destinationIp = (document.getElementById('sacnIp')?.value || '').trim();
             cfg.channels = document.getElementById('sacnChannels')?.value || '[]';
         }
     }
@@ -1408,8 +1411,9 @@ class TriggersModule {
 
         // [v60.Elite] El botón de añadir en Ajustes permanece disponible sin desvanecerse
 
-        // Decidir qué formulario mostrar según la pestaña activa
-        const isEditingIn = (editIndex !== null && getMergedTriggers()[editIndex]?.direction === 'IN') || (editIndex === null && this.state.currentTab === 'IN');
+        // Decidir qué formulario mostrar según el trigger objetivo o la pestaña activa
+        const targetTrigger = this._getTriggerByRef(editIndex);
+        const isEditingIn = (targetTrigger && targetTrigger.direction === 'IN') || (!targetTrigger && this.state.currentTab === 'IN');
 
         const titleEl = document.getElementById('lblTriggersAdvancedTitle');
         const subtitleEl = document.getElementById('lblTriggersAdvancedSubtitle');
@@ -1439,8 +1443,17 @@ class TriggersModule {
         this.renderSaveTriggerButtonLabel();
     }
 
+    _getTriggerByRef(editRef) {
+        if (editRef === null || editRef === undefined) return null;
+        const all = getMergedTriggers();
+        if (typeof editRef === 'string') {
+            return all.find(t => t && t.id === editRef) || null;
+        }
+        return (typeof editRef === 'number' && editRef >= 0) ? (all[editRef] || null) : null;
+    }
+
     prepareEditorOut(editIndex) {
-        let tr = editIndex !== null ? getMergedTriggers()[editIndex] : null;
+        let tr = this._getTriggerByRef(editIndex);
         if (tr) {
             this.state.currentTriggerId = tr.id;
 
@@ -1597,7 +1610,7 @@ class TriggersModule {
     }
 
     prepareEditorIn(editIndex) {
-        let tr = editIndex !== null ? getMergedTriggers()[editIndex] : null;
+        let tr = this._getTriggerByRef(editIndex);
         this.resetMediaStateIn();
 
         if (tr) {
@@ -2005,6 +2018,12 @@ class TriggersModule {
         const localesTriggers = window.localesData?.triggers_v60 || {};
         this.dom.get('triggers', 'triggerName').value = localesTriggers.default_name_out || 'Nombre Trigger OUT';
         this.state.triggerType = 'osc';
+        this.state.typeConfig = {
+            osc: { host: '127.0.0.1', port: 9000, address: '/test', arg: '1.0' },
+            midi: { deviceId: 'default', subtype: 'note', channel: 1, note: 60, velocity: 127 },
+            sacn: { universe: 1, priority: 100, mode: 'multicast', destinationIp: '', channels: '[{"channel":1,"value":255}]' }
+        };
+        document.querySelectorAll('#editorFormOut .type-btn').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-type') === 'osc'));
         this.state.keyframes = [
             { time: 0, value: 0, easing: 'linear', hold: 0, name: 'Inicio' },
             { time: 500, value: 1, easing: 'easeOutCubic', hold: 0, name: 'Pico' }
@@ -2443,12 +2462,14 @@ class TriggersModule {
             };
         }
 
-        // [v60] Preparar Media para envío (FormData si hay blobs)
+        // [v60] Preparar Media para envío (FormData si hay blobs) preservando el orden actual si es edición
+        const existingTrIn = getMergedTriggers(true).find(t => t && t.id === triggerId);
         const triggerData = {
             id: triggerId,
             name,
             direction: 'IN',
             type: type,
+            ...(typeof existingTrIn?.order === 'number' && Number.isFinite(existingTrIn.order) ? { order: existingTrIn.order } : {}),
             external: hwConfig,
             message: {
                 text: document.getElementById('triggerMsgTextIn').value,
@@ -2477,6 +2498,13 @@ class TriggersModule {
             const res = await response.json();
 
             if (res && res.success) {
+                if (res.trigger) {
+                    const currentServer = getMergedTriggers(true).map(t => ({ ...t }));
+                    const existingIdx = currentServer.findIndex(t => t && t.id === res.trigger.id);
+                    if (existingIdx !== -1) currentServer[existingIdx] = res.trigger;
+                    else currentServer.push(res.trigger);
+                    setServerTriggers(currentServer);
+                }
                 setTriggerEnabled(triggerId, true);
                 this.safeEmit('sync-triggers-state', { enabledTriggerIds: getEnabledTriggerIds() });
                 this.closeTriggerForm();
@@ -2757,10 +2785,12 @@ class TriggersModule {
         if (!name) { showCatFeedback(window.localesData?.alerts?.trigger_name_required || "Ingrese un nombre para el trigger", "error"); return; }
 
         const triggerId = this.state.currentTriggerId || this._generateId();
+        const existingTrOut = getMergedTriggers(true).find(t => t && t.id === triggerId);
         const triggerData = {
             id: triggerId,
             name,
             type: this.state.triggerType,
+            ...(typeof existingTrOut?.order === 'number' && Number.isFinite(existingTrOut.order) ? { order: existingTrOut.order } : {}),
             keyframes: this.state.keyframes.map(k => ({ ...k })),
             triggerOn: this.dom.get('triggers', 'triggerOnSelect').value,
             keyword: this.dom.get('triggers', 'triggerOnSelect').value === 'keyword' ? this.dom.get('triggers', 'keywordInput').value.trim() : undefined
@@ -2780,6 +2810,13 @@ class TriggersModule {
                 this.renderSaveTriggerButtonLabel();
             }
             if (res && res.success) {
+                if (res.trigger) {
+                    const currentServer = getMergedTriggers(true).map(t => ({ ...t }));
+                    const existingIdx = currentServer.findIndex(t => t && t.id === res.trigger.id);
+                    if (existingIdx !== -1) currentServer[existingIdx] = res.trigger;
+                    else currentServer.push(res.trigger);
+                    setServerTriggers(currentServer);
+                }
                 setTriggerEnabled(triggerId, true);
                 this.safeEmit('sync-triggers-state', { enabledTriggerIds: getEnabledTriggerIds() });
                 this.stop();
@@ -2874,9 +2911,15 @@ class TriggersModule {
         container.innerHTML = '';
         const ICONS = this._getIcons();
 
-        // [v60] Filtrar por pestaña activa
+        // [v60] Filtrar por pestaña activa y ordenar de forma determinista por `order`
         const allTriggers = getMergedTriggers();
-        const triggers = allTriggers.filter(t => (t.direction || 'OUT') === this.state.currentTab);
+        const triggers = allTriggers
+            .filter(t => (t.direction || 'OUT') === this.state.currentTab)
+            .sort((a, b) => {
+                const oA = (typeof a.order === 'number' && Number.isFinite(a.order)) ? a.order : Number.MAX_SAFE_INTEGER;
+                const oB = (typeof b.order === 'number' && Number.isFinite(b.order)) ? b.order : Number.MAX_SAFE_INTEGER;
+                return oA - oB;
+            });
 
         const countSpan = document.getElementById('lblTriggersGuardados');
         const triggersLabel = window.localesData?.alerts?.triggers_saved || 'Triggers guardados';
@@ -3114,9 +3157,10 @@ class TriggersModule {
                 if (this._isDraggingTriggerSession) return;
                 if (e.target.closest('.trigger-toggle') || e.target.closest('.trigger-btn-delete')) return;
 
-                // [v60] Fix Quirúrgico: Buscar el índice real en la lista completa para que openTriggerForm cargue el correcto
-                const realIdx = allTriggers.indexOf(tr);
-                this.openTriggerForm(realIdx);
+                // [v60] Fix Quirúrgico: Resolver por ID contra la lista fresca para soportar actualizaciones optimistas
+                const freshAll = getMergedTriggers();
+                const realIdx = freshAll.findIndex(itemTr => itemTr && itemTr.id === tr.id);
+                this.openTriggerForm(realIdx !== -1 ? realIdx : tr.id);
             };
 
             item.querySelector('.trigger-toggle').onclick = (e) => {
@@ -3191,6 +3235,7 @@ class TriggersModule {
         if (!isMaster || isSearchActive) {
             container.ondragstart = null;
             container.ondragover = null;
+            container.ondrop = null;
             container.ondragend = null;
             container.onpointerdown = null;
             return;
@@ -3207,7 +3252,46 @@ class TriggersModule {
             if (orderedIds.length === 0) return;
 
             const direction = this.state.currentTab || 'OUT';
-            this.safeEmit('reorder-triggers', { orderedIds, direction });
+
+            // 1. Actualización optimista inmediata (0 ms) en memoria local para evitar saltos visuales
+            const prevServerTriggers = getMergedTriggers(true).map(t => ({ ...t }));
+            const partitionTriggers = prevServerTriggers.filter(t => (t.direction || 'OUT') === direction);
+            const otherTriggers = prevServerTriggers.filter(t => (t.direction || 'OUT') !== direction);
+            const idMap = new Map(partitionTriggers.map(t => [t.id, { ...t }]));
+            const reorderedPartition = [];
+
+            for (const id of orderedIds) {
+                if (idMap.has(id)) {
+                    reorderedPartition.push(idMap.get(id));
+                    idMap.delete(id);
+                }
+            }
+            for (const remaining of idMap.values()) {
+                reorderedPartition.push(remaining);
+            }
+            reorderedPartition.forEach((tr, idx) => {
+                tr.order = idx;
+            });
+
+            const nextServerTriggers = direction === 'IN'
+                ? [...reorderedPartition, ...otherTriggers]
+                : [...otherTriggers, ...reorderedPartition];
+            setServerTriggers(nextServerTriggers);
+
+            // 2. Persistencia inmediata en servidor + archivos .tkm con rollback seguro si falla
+            let hostToken;
+            try { hostToken = sessionStorage.getItem('talkme_host_token') || undefined; } catch (_) { }
+            const payload = hostToken ? { orderedIds, direction, hostToken } : { orderedIds, direction };
+
+            this.safeEmit('reorder-triggers', payload, (res) => {
+                if (res && res.success === false) {
+                    setServerTriggers(prevServerTriggers);
+                    this.renderTriggersList();
+                    if (typeof showCatFeedback === 'function') {
+                        showCatFeedback(res.error || 'No se pudo guardar el orden de triggers', 'error');
+                    }
+                }
+            });
         };
 
         const getDragAfterElement = (y) => {
@@ -3263,6 +3347,10 @@ class TriggersModule {
                     container.insertBefore(draggedItem, afterElement);
                 }
             }
+        };
+
+        container.ondrop = (e) => {
+            e.preventDefault();
         };
 
         container.ondragend = () => {
@@ -3389,14 +3477,15 @@ class TriggersModule {
     _getTriggerDetail(tr) {
         if (!tr) return '';
         const type = (tr.type || '').toLowerCase();
+        const isIn = tr.direction === 'IN';
         const ext = tr.external || {};
 
         if (type === 'osc') {
-            const osc = ext.osc || {};
+            const osc = isIn ? (ext.osc || {}) : (tr.osc || ext.osc || {});
             return `${osc.host || 'localhost'}:${osc.port || 9000}${osc.address || ''}`;
         }
         if (type === 'midi') {
-            const midi = ext.midi || {};
+            const midi = isIn ? (ext.midi || {}) : (tr.midi || ext.midi || {});
             const devName = midi.deviceId === 'default' ? 'MIDI' : (midi.deviceId || 'MIDI');
             return `${devName} | Vel:${midi.velocity || 127}`;
         }
@@ -3406,7 +3495,7 @@ class TriggersModule {
             return `${savedDevLabel} | Ch:${smpte.audioChannel || 1} | LTC`;
         }
         if (type === 'sacn') {
-            const sacn = ext.sacn || {};
+            const sacn = isIn ? (ext.sacn || {}) : (tr.sacn || ext.sacn || {});
             return `Univ:${sacn.universe || 1} | ${sacn.mode || 'multicast'}`;
         }
         return '';

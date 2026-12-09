@@ -381,9 +381,12 @@ class SocketHandlers {
             window.currentRoomPin = pinInput.value.trim();
         }
 
-        // Migrar estados ON/OFF de triggers
+        // Migrar estados ON/OFF de triggers y confirmar soberanía al servidor tras identificar usuario
         if (typeof window.migrateTriggersStorage === 'function') {
             window.migrateTriggersStorage(data.username);
+        }
+        if (this.socket && this.socket.connected && typeof window.getEnabledTriggerIds === 'function') {
+            this.socket.emit('sync-triggers-state', { enabledTriggerIds: window.getEnabledTriggerIds() });
         }
 
         const userModal = this.dom.get('modals', 'user');
@@ -927,9 +930,7 @@ class SocketHandlers {
 
         // [v60.Elite] Verificación de Activación Local: Respetar estado OFF del usuario
         if (data.isAutomated && data.triggerId) {
-            const localTriggers = JSON.parse(localStorage.getItem('talkme_triggers_enabled') || '{}');
-            // Si el trigger está explícitamente en false, abortamos el procesado para este terminal
-            if (localTriggers[data.triggerId] === false) {
+            if (typeof window.isTriggerEnabled === 'function' && !window.isTriggerEnabled(data.triggerId)) {
                 console.log(`🚫 [TRIGGER-SHIELD] Ignorando trigger desactivado localmente: ${data.triggerId}`);
                 return;
             }
@@ -1778,7 +1779,7 @@ class SocketHandlers {
                 window.updateChatHeaderTimecode(data);
             }
 
-            if (!this.triggersModule) {
+            if (!this.triggers) {
                 const clock = document.getElementById('smpteClockDisplay');
                 if (clock && data.timecode) clock.innerText = data.timecode;
             }

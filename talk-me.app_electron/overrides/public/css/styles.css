@@ -5471,7 +5471,6 @@ body.modal-active .custom-alert-overlay {
 .custom-cat-menu::-webkit-scrollbar-thumb:hover {
     background: rgba(123, 104, 238, 0.8);
 }
-#customCategoryTrigger,
 .custom-cat-option {
     text-transform: uppercase;
 }
