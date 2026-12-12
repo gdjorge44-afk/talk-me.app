@@ -40,6 +40,15 @@ jobs:
       - name: 5. Asignar permisos de ejecución al script
         run: chmod +x talk-me.app_electron/prepare-build.sh
 
+      - name: 5b. Compilar demonio nativo de audio (ALSA/PulseAudio C++17)
+        run: |
+          sudo apt-get update && sudo apt-get install -y libasound2-dev libpulse-dev
+          cmake -S native/audio-daemon -B native/audio-daemon/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build native/audio-daemon/build -j
+          mkdir -p bin/audio
+          cp native/audio-daemon/build/talkme-audio-daemon bin/audio/talkme-audio-daemon
+          chmod +x bin/audio/talkme-audio-daemon
+
       - name: 6. Compilar instalador para Linux (AppImage y .deb)
         env:
           USE_HARD_LINKS: "false"
