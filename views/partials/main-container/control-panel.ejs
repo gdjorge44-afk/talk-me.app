@@ -267,7 +267,9 @@
             try {
                 const currentUsername = localStorage.getItem('talkme_username') || '';
                 const currentUserData = (window.lastUsersData || []).find(u => u.username === currentUsername) || {};
-                const localSubusers = currentUserData.subUsers || JSON.parse(localStorage.getItem('talkme_cached_subusers') || '[]');
+                const localSubusers = Array.isArray(window.lastUsersData)
+                    ? (currentUserData.subUsers || [])
+                    : JSON.parse(localStorage.getItem('talkme_cached_subusers') || '[]');
                 localSubusers.forEach(su => {
                     if (su.mic && su.mic.deviceId && !assigned.some(a => a.subUserId === su.subUserId)) {
                         assigned.push({ deviceId: su.mic.deviceId, channel: parseInt(su.mic.channel, 10), subUserId: su.subUserId });
@@ -618,7 +620,9 @@
             try {
                 const currentUsername = localStorage.getItem('talkme_username') || '';
                 const currentUserData = (window.lastUsersData || []).find(u => u.username === currentUsername) || {};
-                const localSubusers = currentUserData.subUsers || JSON.parse(localStorage.getItem('talkme_cached_subusers') || '[]');
+                const localSubusers = Array.isArray(window.lastUsersData)
+                    ? (currentUserData.subUsers || [])
+                    : JSON.parse(localStorage.getItem('talkme_cached_subusers') || '[]');
                 localSubusers.forEach(su => {
                     if (su.mic && su.mic.deviceId && !assigned.some(a => a.subUserId === su.subUserId)) {
                         assigned.push({ deviceId: su.mic.deviceId, channel: parseInt(su.mic.channel, 10), subUserId: su.subUserId });

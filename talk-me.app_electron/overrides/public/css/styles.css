@@ -4583,6 +4583,11 @@ body.modal-active .global-toast {
     z-index: 3000 !important;
 }
 
+body.modal-active .global-toast > * {
+    background-color: rgba(11, 15, 25, 0.95) !important;
+    backdrop-filter: blur(12px);
+}
+
 body.modal-active.message-bg-flash::after {
     z-index: 1999 !important;
 }

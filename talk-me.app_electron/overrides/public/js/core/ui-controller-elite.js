@@ -2246,8 +2246,11 @@ async function getAudioDevices() {
             const hasInputOption = (id) => id && (audioInputs.some(d => d.deviceId === id) || nativeInputs.some(d => d.id === id));
             if (stateInputId && stateInputId !== 'default' && hasInputOption(stateInputId)) {
                 resolvedInputId = stateInputId;
-            } else if (savedInput && hasInputOption(savedInput)) {
+            } else if (savedInput && savedInput !== 'default' && hasInputOption(savedInput)) {
                 resolvedInputId = savedInput;
+            } else if (nativeInputs.length > 0) {
+                const asioPref = nativeInputs.find(d => d.id && d.id.startsWith('native:asio:'));
+                resolvedInputId = (asioPref || nativeInputs[0]).id;
             } else if (savedInputLabel) {
                 const cleanSavedLbl = savedInputLabel.replace(/^\[(Nativo\s*\/\s*ASIO|Nativo\s*\/\s*WASAPI|CoreAudio\s+Nativo|Nativo)\]\s*/i, '').trim();
                 const matchedByLabel = Array.from(audioDeviceSelect.options).find(opt => opt.text === savedInputLabel || opt.text.replace(/^\[[^\]]+\]\s*/, '').trim() === cleanSavedLbl)
