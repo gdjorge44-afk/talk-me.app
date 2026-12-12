@@ -2025,13 +2025,8 @@ window.switchMic = async function (deviceId) {
                 window._nativeMasterRmsHandler = (d) => {
                     if (!d || d.role !== 'master') return;
                     if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
-                    const now = Date.now();
-                    if (window._lastNativeRmsUi && now - window._lastNativeRmsUi < 50) return;
-                    window._lastNativeRmsUi = now;
-                    const vol = Math.min(100, Math.max(0, (d.rms || 0) * 1000));
-                    const cur = parseFloat(volumeLevel.style.width) || 0;
-                    const smoothed = cur + (vol - cur) * 0.18;
-                    volumeLevel.style.width = smoothed.toFixed(1) + '%';
+                    const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
+                    volumeLevel.style.width = vol + '%';
                 };
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
@@ -2268,6 +2263,10 @@ async function getAudioDevices() {
             if (resolvedInputId) {
                 audioDeviceSelect.value = resolvedInputId;
                 localStorage.setItem('talkme_preferred_audio_input', resolvedInputId);
+                if (typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(resolvedInputId) && stateInputId !== resolvedInputId && !window._nativeAutoSwitching) {
+                    window._nativeAutoSwitching = true;
+                    Promise.resolve(switchMic(resolvedInputId)).finally(() => { window._nativeAutoSwitching = false; });
+                }
                 const selectedOpt = audioDeviceSelect.options[audioDeviceSelect.selectedIndex];
                 if (selectedOpt && selectedOpt.text) {
                     localStorage.setItem('talkme_preferred_audio_label', selectedOpt.text);
@@ -4789,13 +4788,8 @@ if (audioDeviceChannelSelect) {
                 window._nativeMasterRmsHandler = (d) => {
                     if (!d || d.role !== 'master') return;
                     if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
-                    const now = Date.now();
-                    if (window._lastNativeRmsUi && now - window._lastNativeRmsUi < 50) return;
-                    window._lastNativeRmsUi = now;
-                    const vol = Math.min(100, Math.max(0, (d.rms || 0) * 1000));
-                    const cur = parseFloat(volumeLevel.style.width) || 0;
-                    const smoothed = cur + (vol - cur) * 0.18;
-                    volumeLevel.style.width = smoothed.toFixed(1) + '%';
+                    const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
+                    volumeLevel.style.width = vol + '%';
                 };
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
@@ -5804,13 +5798,8 @@ async function startRecording() {
                 window._nativeMasterRmsHandler = (d) => {
                     if (!d || d.role !== 'master') return;
                     if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
-                    const now = Date.now();
-                    if (window._lastNativeRmsUi && now - window._lastNativeRmsUi < 50) return;
-                    window._lastNativeRmsUi = now;
-                    const vol = Math.min(100, Math.max(0, (d.rms || 0) * 1000));
-                    const cur = parseFloat(volumeLevel.style.width) || 0;
-                    const smoothed = cur + (vol - cur) * 0.18;
-                    volumeLevel.style.width = smoothed.toFixed(1) + '%';
+                    const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
+                    volumeLevel.style.width = vol + '%';
                 };
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
