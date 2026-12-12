@@ -4580,7 +4580,7 @@ body.modal-active .message.alert-flash {
 
 /* Colocar toasts y overlays de alerta por debajo del modal (z-index 2000) en Desktop */
 body.modal-active .global-toast {
-    z-index: 1999 !important;
+    z-index: 3000 !important;
 }
 
 body.modal-active.message-bg-flash::after {
