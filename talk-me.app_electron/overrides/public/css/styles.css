@@ -4584,8 +4584,8 @@ body.modal-active .global-toast {
 }
 
 body.modal-active .global-toast > * {
-    background-color: rgba(11, 15, 25, 0.95) !important;
-    backdrop-filter: blur(12px);
+    background: #0b0f19 !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
 }
 
 body.modal-active.message-bg-flash::after {
