@@ -2672,5 +2672,125 @@
     "filters_used": 1,
     "hermes_msg_count": 0,
     "synced": false
+  },
+  {
+    "sessionId": 1797089944987,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "12/12/2026, 16:39:04",
+    "duration_mins": 3,
+    "msg_count": 2,
+    "text_msg_count": 0,
+    "audio_msg_count": 2,
+    "trigger_count": 0,
+    "users_connected": 1,
+    "categories_used": 2,
+    "photos_taken": 0,
+    "languages": [
+      "EN",
+      "ES"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 1,
+    "filters_used": 2,
+    "hermes_msg_count": 0,
+    "synced": false
+  },
+  {
+    "sessionId": 1797090406567,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "12/12/2026, 16:46:46",
+    "duration_mins": 2,
+    "msg_count": 0,
+    "text_msg_count": 0,
+    "audio_msg_count": 0,
+    "trigger_count": 0,
+    "users_connected": 1,
+    "categories_used": 2,
+    "photos_taken": 0,
+    "languages": [
+      "EN",
+      "ES"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 1,
+    "filters_used": 2,
+    "hermes_msg_count": 0,
+    "synced": false
+  },
+  {
+    "sessionId": 1797090660747,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "12/12/2026, 16:51:00",
+    "duration_mins": 3,
+    "msg_count": 0,
+    "text_msg_count": 0,
+    "audio_msg_count": 0,
+    "trigger_count": 0,
+    "users_connected": 1,
+    "categories_used": 2,
+    "photos_taken": 0,
+    "languages": [
+      "EN",
+      "ES"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 1,
+    "filters_used": 2,
+    "hermes_msg_count": 0,
+    "synced": false
+  },
+  {
+    "sessionId": 1797090882776,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "12/12/2026, 16:54:42",
+    "duration_mins": 1,
+    "msg_count": 0,
+    "text_msg_count": 0,
+    "audio_msg_count": 0,
+    "trigger_count": 0,
+    "users_connected": 1,
+    "categories_used": 2,
+    "photos_taken": 0,
+    "languages": [
+      "EN",
+      "ES"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 1,
+    "filters_used": 2,
+    "hermes_msg_count": 0,
+    "synced": false
   }
 ]

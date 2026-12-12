@@ -1,0 +1,70 @@
+[
+  {
+    "_msgId": "mxkljuhgcrsrd",
+    "user": "Sub-usuario",
+    "text": "Perfecto",
+    "time": "16:55:48",
+    "timestamp": 1797090948628,
+    "audioData": null,
+    "audioUrl": "/recordings/mxkljuhgcrsrd.wav",
+    "mimeType": "audio/wav",
+    "category": "cat_luzfx",
+    "streamId": "sub-st-75cd7285-fb8d-4b3e-81a2-42c8bdf97de9-1797090948623",
+    "imageUrl": null,
+    "subUserId": "75cd7285-fb8d-4b3e-81a2-42c8bdf97de9",
+    "rootUser": "sss",
+    "rootCategory": "Regiduria"
+  },
+  {
+    "_msgId": "mxkllrfg13f0k",
+    "user": "sss",
+    "text": "Are you listen to me",
+    "time": "16:57:17",
+    "timestamp": 1797091037980,
+    "audioData": null,
+    "audioUrl": null,
+    "mimeType": null,
+    "category": "Regiduria",
+    "streamId": null,
+    "imageUrl": null
+  },
+  {
+    "_msgId": "mxkllu7qrcgfq",
+    "user": "sss",
+    "text": "Preferred",
+    "time": "16:57:21",
+    "timestamp": 1797091041590,
+    "audioData": null,
+    "audioUrl": null,
+    "mimeType": null,
+    "category": "Regiduria",
+    "streamId": null,
+    "imageUrl": null
+  },
+  {
+    "_msgId": "mxkllwtwyz73u",
+    "user": "sss",
+    "text": "Preferred",
+    "time": "16:57:24",
+    "timestamp": 1797091044981,
+    "audioData": null,
+    "audioUrl": null,
+    "mimeType": null,
+    "category": "Regiduria",
+    "streamId": null,
+    "imageUrl": null
+  },
+  {
+    "_msgId": "mxkllzlyhmyhl",
+    "user": "sss",
+    "text": "Perfect is working correctly",
+    "time": "16:57:28",
+    "timestamp": 1797091048582,
+    "audioData": null,
+    "audioUrl": null,
+    "mimeType": null,
+    "category": "Regiduria",
+    "streamId": null,
+    "imageUrl": null
+  }
+]

@@ -2009,7 +2009,7 @@ window.switchMic = async function (deviceId) {
     // [Puerta 3] Vía nativa (sin getUserMedia) para interfaces multicanal locales
     if (window.isNativeDeviceId(deviceId)) {
         try {
-            const old = audioState.get('mediaStream');
+            const old = audioState.get('mediaStream') || window.mediaStream;
             if (old) {
                 old.getTracks().forEach(t => { try { t.stop(); } catch (_) { } });
                 audioState.setState({ mediaStream: null });

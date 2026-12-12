@@ -317,7 +317,8 @@ class NativeCaptureCoordinator extends EventEmitter {
         });
 
         if (!this.openDevices.has(deviceId)) {
-            this._sendCmd({ cmd: 'start', deviceId });
+            this.activeDeviceId = deviceId;
+        this._sendCmd({ cmd: 'start', deviceId });
             this.openDevices.add(deviceId);
         }
 
@@ -423,7 +424,8 @@ class NativeCaptureCoordinator extends EventEmitter {
         this.openDevices.delete(deviceId);
         setTimeout(() => {
             if (!this.available) return;
-            this._sendCmd({ cmd: 'start', deviceId });
+            this.activeDeviceId = deviceId;
+        this._sendCmd({ cmd: 'start', deviceId });
             this.openDevices.add(deviceId);
             this._syncDeviceChannels(deviceId);
         }, 300);
