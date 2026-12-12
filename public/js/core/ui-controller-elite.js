@@ -5643,14 +5643,18 @@ async function startChat() {
     if (typeof getAudioDevices === "function") getAudioDevices();
     if (typeof window.initAudioCtx === "function") window.initAudioCtx();
 
-    navigator.mediaDevices.getUserMedia(startConstraints).then(async stream => {
-        window.mediaStream = stream;
-        await setupAudioAnalysis(stream);
-        getAudioDevices();
-    }).catch(err => {
-        console.warn("ℹ️ Modo Oyente activo: microfono local omitido:", err.message || err);
-        if (typeof window.activateIOSAudioSession === "function") window.activateIOSAudioSession();
-    });
+    if (typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(preferredId)) {
+        console.log('🎙️ [ELITE] Dispositivo nativo guardado en arranque; omitiendo getUserMedia para no competir por el hardware.');
+    } else {
+        navigator.mediaDevices.getUserMedia(startConstraints).then(async stream => {
+            window.mediaStream = stream;
+            await setupAudioAnalysis(stream);
+            getAudioDevices();
+        }).catch(err => {
+            console.warn("ℹ️ Modo Oyente activo: microfono local omitido:", err.message || err);
+            if (typeof window.activateIOSAudioSession === "function") window.activateIOSAudioSession();
+        });
+    }
 }
 
 // Asignar el handler del botn Talk
