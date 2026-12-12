@@ -2,10 +2,6 @@ name: Build Native Audio Daemon (Puerta 2)
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'native/audio-daemon/**'
-      - '.github/workflows/build-audio-daemon.yml'
 
 jobs:
   build-windows:
