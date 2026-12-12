@@ -1562,6 +1562,27 @@ class SocketHandlers {
         let pendingBlobUrl = this.audio.get('pendingAudioBlobUrl');
         let pendingMimeType = this.audio.get('pendingMimeType') || 'audio/wav';
 
+        if (sendAudio && !pendingAudioBlob && data && data.audioData) {
+            try {
+                let buf = data.audioData;
+                if (buf && buf.type === 'Buffer' && Array.isArray(buf.data)) buf = new Uint8Array(buf.data);
+                if (buf instanceof ArrayBuffer || ArrayBuffer.isView(buf)) {
+                    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf.buffer || buf);
+                    if (typeof window.encodeWAV === 'function' && (!data.mimeType || data.mimeType.includes('pcm'))) {
+                        const i16 = new Int16Array(u8.buffer, u8.byteOffset, Math.floor(u8.byteLength / 2));
+                        const f32 = new Float32Array(i16.length);
+                        for (let i = 0; i < i16.length; i++) f32[i] = i16[i] / 32768;
+                        pendingAudioBlob = window.encodeWAV(f32, 16000);
+                        pendingMimeType = 'audio/wav';
+                    } else {
+                        pendingMimeType = data.mimeType || 'audio/wav';
+                        pendingAudioBlob = new Blob([u8], { type: pendingMimeType });
+                    }
+                    pendingBlobUrl = URL.createObjectURL(pendingAudioBlob);
+                }
+            } catch (e) { console.warn('⚠️ [SocketHandlers] Error construyendo audioData nativo para Master:', e); }
+        }
+
         const audioPromise = this.audio.get('currentAudioPromise');
         if (sendAudio && !pendingAudioBlob && audioPromise) {
             try {

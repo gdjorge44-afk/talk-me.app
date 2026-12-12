@@ -130,7 +130,11 @@ class NativeChannelProcessor {
             this.dispatch.voskStart({ subUserId: this.subUserId, lang: this.lang });
         }
         if (this.dispatch.streamStart) {
-            this.dispatch.streamStart({ streamId: this.streamId, category: this.category });
+            this.dispatch.streamStart({
+                streamId: this.streamId,
+                category: this.category,
+                subUserId: this.subUserId === 'root' ? null : this.subUserId
+            });
         }
         for (const pre of this.preRoll) this._enqueueAudio(pre);
         this.preRoll = [];
