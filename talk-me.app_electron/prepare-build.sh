@@ -105,17 +105,23 @@ if [ -d "../bin/whisper/Release" ]; then
     mkdir -p app_build/bin/whisper
     rsync -a "${BIN_EXCLUDE[@]}" ../bin/whisper/Release app_build/bin/whisper/
 fi
+if [ -d "../bin/audio" ]; then
+    mkdir -p app_build/bin/audio
+    rsync -a "${BIN_EXCLUDE[@]}" ../bin/audio/ app_build/bin/audio/
+fi
 
 if [ "$IS_WIN" = false ]; then
     [ -f "app_build/bin/translate/Release/madlad-translator" ] && chmod +x app_build/bin/translate/Release/madlad-translator
     [ -f "app_build/bin/tts/Release/piper" ] && chmod +x app_build/bin/tts/Release/piper
     [ -f "app_build/bin/whisper/Release/whisper-server" ] && chmod +x app_build/bin/whisper/Release/whisper-server
+[ -f "app_build/bin/audio/talkme-audio-daemon" ] && chmod +x app_build/bin/audio/talkme-audio-daemon
     if [ "$(uname -s)" = "Darwin" ]; then
         xattr -cr app_build/bin 2>/dev/null || true
         find app_build/bin -type f \( -name "*.dylib" -o -name "*.so" -o -name "Python" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
         [ -f "app_build/bin/translate/Release/madlad-translator" ] && codesign --force --sign - app_build/bin/translate/Release/madlad-translator || true
         [ -f "app_build/bin/tts/Release/piper" ] && codesign --force --sign - app_build/bin/tts/Release/piper || true
         [ -f "app_build/bin/whisper/Release/whisper-server" ] && codesign --force --sign - app_build/bin/whisper/Release/whisper-server || true
+[ -f "app_build/bin/audio/talkme-audio-daemon" ] && codesign --force --sign - app_build/bin/audio/talkme-audio-daemon || true
     fi
 fi
 if [ -d "../storage/models/tts" ]; then

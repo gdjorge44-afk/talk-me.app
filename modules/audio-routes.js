@@ -12,7 +12,8 @@ const audioManager = require('./audio-device-manager');
 // 1. List all devices and their basic metadata
 router.get('/devices', async (req, res) => {
     try {
-        const devices = await audioManager.getDevices();
+        const clientKey = req.ip || (req.connection && req.connection.remoteAddress) || 'global';
+        const devices = await audioManager.getDevices(clientKey);
         res.json({
             success: true,
             data: devices

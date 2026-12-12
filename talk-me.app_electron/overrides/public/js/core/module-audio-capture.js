@@ -152,9 +152,9 @@ class AudioCapture {
         // sanamos la caché inmediatamente y notificamos a la interfaz para podar canales fantasma.
         const currentDeviceId = this.audio.get('deviceId') || (track && track.getSettings && track.getSettings().deviceId);
         const deviceLabel = (track && track.label) || '';
-        const isUltraDensity = /soundgrid|waves|dante|madi|digico|ravenna/i.test(deviceLabel);
+        const isProInterface = /soundgrid|waves|dante|madi|digico|ravenna|x32|m32|behringer|focusrite|scarlett|motu|rme|presonus|audiobox|steinberg|midas|allen|heath|uaudio|universal audio|apollo|apogee|ssl|antelope|asio/i.test(deviceLabel);
 
-        if (currentDeviceId && !isUltraDensity) {
+        if (currentDeviceId && !isProInterface) {
             const cacheKey = `talkme_caps_${currentDeviceId}`;
             const cachedCaps = localStorage.getItem(cacheKey);
             if (cachedCaps && parseInt(cachedCaps, 10) > realHardwareChannels) {
@@ -171,10 +171,18 @@ class AudioCapture {
         console.log(`🔌 [AUDIO-HW] Pipeline: Hardware(${realHardwareChannels} ch) | Selección(Ch ${selectedChannel + 1}) | Worklet: ${workletLoaded}`);
 
         if (selectedChannel >= realHardwareChannels) {
-            selectedChannel = 0;
-            this.audio.setState({ inputChannel: 0 });
-            const select = document.getElementById('audioDeviceChannelSelect');
-            if (select) select.value = 0;
+            const msg = `El modo navegador solo entrega ${realHardwareChannels} canal(es) para ${deviceLabel || 'este dispositivo'}; no se puede capturar el Ch ${selectedChannel + 1}.`;
+            console.warn(`⚠️ [AUDIO-HW] ${msg}`);
+            if (typeof window.showCatFeedback === 'function') {
+                window.showCatFeedback(msg, 'error');
+            }
+            if (this.audio.get('isRecording')) {
+                this.audio.setState({ isRecording: false });
+                if (typeof window.stopRecording === 'function') {
+                    window.stopRecording();
+                }
+            }
+            return { ok: false, reason: 'insufficient_channels', realHardwareChannels, requestedChannel: selectedChannel };
         }
 
         const splitterChannels = Math.max(realHardwareChannels, selectedChannel + 1, 2);
@@ -775,6 +783,49 @@ class AudioCapture {
 
         console.log(`🎙️ [SUB-USER] Iniciando captura paralela para: ${subUserId} (Mic: ${mic.deviceId}, Ch: ${mic.channel}, Lang: ${lang}, Thresh: ${threshold}, Cat: ${category})`);
 
+        // [Puerta 3] Vía nativa para subusuarios cuando mic.deviceId empieza por native:
+        if (String(mic.deviceId || '').startsWith('native:')) {
+            const reqChannel = parseInt(mic.channel, 10) || 0;
+            const sensitivityVal = Math.max(0, Math.min(100, Math.round((parseFloat(threshold) || 0.5) * 100)));
+            const rmsHandler = (d) => {
+                if (!d || d.deviceId !== mic.deviceId || d.channel !== reqChannel) return;
+                const pl = window._subUserPipelines && window._subUserPipelines[subUserId];
+                if (!pl) return;
+                pl.smoothedVolume = d.rms || 0;
+                try {
+                    window.dispatchEvent(new CustomEvent('remote-vu', {
+                        detail: { subUserId, rms: pl.smoothedVolume, local: true }
+                    }));
+                } catch (_) { }
+            };
+            if (window.socket && window.socket.connected) {
+                window.socket.on('native-rms', rmsHandler);
+                window.socket.emit('native-audio-subscribe', {
+                    role: `subuser:${subUserId}`,
+                    deviceId: mic.deviceId,
+                    channelIndex: reqChannel,
+                    mode: 'capture',
+                    subUserId,
+                    config: {
+                        lang,
+                        category,
+                        micMode: 'auto',
+                        sensitivity: sensitivityVal
+                    }
+                });
+            }
+            window._subUserPipelines[subUserId] = {
+                isNative: true,
+                rmsHandler,
+                mic,
+                lang,
+                category,
+                threshold,
+                smoothedVolume: 0
+            };
+            return { ok: true, native: true };
+        }
+
         try {
             // [v60.ELITE] Adquisición compartida de stream para evitar bloqueos exclusivos de hardware en Windows
             const wasStreamShared = !!(window.mediaStream && window.mediaStream.active) ||
@@ -812,8 +863,8 @@ class AudioCapture {
 
             // [v60.ELITE] Auto-Sanación Murphy en Sub-usuarios
             const subDeviceLabel = (track && track.label) || (mic && mic.label) || '';
-            const isSubUltraDensity = /soundgrid|waves|dante|madi|digico|ravenna/i.test(subDeviceLabel);
-            if (mic && mic.deviceId && !isSubUltraDensity) {
+            const isSubProInterface = /soundgrid|waves|dante|madi|digico|ravenna|x32|m32|behringer|focusrite|scarlett|motu|rme|presonus|audiobox|steinberg|midas|allen|heath|uaudio|universal audio|apollo|apogee|ssl|antelope|asio/i.test(subDeviceLabel);
+            if (mic && mic.deviceId && !isSubProInterface) {
                 const subCacheKey = `talkme_caps_${mic.deviceId}`;
                 const subCachedCaps = localStorage.getItem(subCacheKey);
                 if (subCachedCaps && parseInt(subCachedCaps, 10) > realHardwareChannels) {
@@ -827,22 +878,13 @@ class AudioCapture {
 
             let requestedChannel = reqChannel;
             if (requestedChannel >= realHardwareChannels) {
-                console.warn(`⚠️ [SUB-USER] DESVIACIÓN DETECTADA: Canal ${requestedChannel + 1} excede capacidad (${realHardwareChannels} ch).`);
-                
-                // [v60.ELITE] Prevención de Colisión: Comprobar si Ch 1 (0) está ocupado por el Usuario Raíz
-                const rootChannel = (window.audioState && typeof window.audioState.get === 'function') ? (parseInt(window.audioState.get('inputChannel'), 10) || 0) : 0;
-                const rootDeviceId = (window.audioState && typeof window.audioState.get === 'function') ? window.audioState.get('deviceId') : null;
-                const isSameDeviceAsRoot = rootDeviceId && (window.areDevicesIdentical ? window.areDevicesIdentical(rootDeviceId, mic.deviceId) : (rootDeviceId === mic.deviceId));
-
-                if (isSameDeviceAsRoot && rootChannel === 0 && realHardwareChannels > 1) {
-                    // Si Root usa Ch 1 y tenemos Ch 2 disponible, asignar Ch 2 para evitar pisarlo
-                    requestedChannel = 1;
-                    mic.channel = 1;
-                    console.log(`🛡️ [SUB-USER] Prevención de colisión: Canal 1 ocupado por Root en ${mic.deviceId}. Asignando Ch 2 automáticamente a ${subUserId}.`);
-                } else {
-                    requestedChannel = 0;
-                    mic.channel = 0;
+                const msg = `Subusuario ${subUserId}: el navegador solo entrega ${realHardwareChannels} canal(es); no puede capturar Ch ${requestedChannel + 1}.`;
+                console.warn(`⚠️ [SUB-USER] ${msg}`);
+                if (typeof window.showCatFeedback === 'function') {
+                    window.showCatFeedback(msg, 'error');
                 }
+                try { if (!wasStreamShared) stream.getTracks().forEach(t => t.stop()); } catch (_) { }
+                return { ok: false, error: 'insufficient_channels', realHardwareChannels, requestedChannel };
             }
             const splitterChannels = Math.max(realHardwareChannels, requestedChannel + 1, 2);
             const splitter = ctx.createChannelSplitter(splitterChannels);
@@ -1165,6 +1207,22 @@ class AudioCapture {
         if (!window._subUserPipelines || !window._subUserPipelines[subUserId]) return;
         try {
             const p = window._subUserPipelines[subUserId];
+
+            if (p.isNative) {
+                if (window.socket) {
+                    if (p.rmsHandler) {
+                        try { window.socket.off('native-rms', p.rmsHandler); } catch (_) { }
+                    }
+                    if (window.socket.connected) {
+                        window.socket.emit('native-audio-unsubscribe', { role: `subuser:${subUserId}` });
+                    }
+                }
+                delete window._subUserPipelines[subUserId];
+                if (window.safeEmit) {
+                    try { window.safeEmit('vosk-end', { subUserId: subUserId, silent: silent }); } catch (e) { }
+                }
+                return;
+            }
 
             if (p.isWorklet) {
                 if (p.processor.port) p.processor.port.onmessage = null;

@@ -1,0 +1,1545 @@
+
+---
+events:
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineSystem.cmake:218 (message)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      The system is: Windows - 10.0.19045 - AMD64
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:501 (find_file)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:538 (CMAKE_DETERMINE_COMPILER_ID_WRITE)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:8 (CMAKE_DETERMINE_COMPILER_ID_BUILD)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCCompiler.cmake:122 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "file"
+    variable: "src_in"
+    description: "Path to a file."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: true
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "CMakeCCompilerId.c.in"
+    candidate_directories:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/"
+    found: "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeCCompilerId.c.in"
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCCompiler.cmake:122 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Compiling the C compiler identification source file "CMakeCCompilerId.c" succeeded.
+      Compiler:  
+      Build flags: 
+      Id flags:  
+      
+      The output was:
+      0
+      Versi├│n de MSBuild 17.14.60+43b635718 para .NET Framework
+      Compilaci├│n iniciada a las 10/12/2026 16:37:04.
+      
+      Proyecto "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\4.4.4\\CompilerIdC\\CompilerIdC.vcxproj" en nodo 1 (destinos predeterminados).
+      PrepareForBuild:
+        Creando directorio "Debug\\".
+        La salida estructurada est├í habilitada. El formato del diagn├│stico del compilador reflejar├í la jerarqu├¡a de errores. Consulte https://aka.ms/cpp/structured-output para obtener m├ís detalles.
+        Creando directorio "Debug\\CompilerIdC.tlog\\".
+      InitializeBuildStatus:
+        Se crear├í "Debug\\CompilerIdC.tlog\\unsuccessfulbuild" porque se especific├│ "AlwaysCreate".
+        Aplicando tarea Touch a "Debug\\CompilerIdC.tlog\\unsuccessfulbuild".
+      ClCompile:
+        C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /nologo /W0 /WX- /diagnostics:column /Od /D _MBCS /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"Debug\\\\" /Fd"Debug\\vc143.pdb" /external:W0 /Gd /TC /FC /errorReport:queue CMakeCCompilerId.c
+        CMakeCCompilerId.c
+      Link:
+        C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:".\\CompilerIdC.exe" /INCREMENTAL:NO /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /PDB:".\\CompilerIdC.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:".\\CompilerIdC.lib" /MACHINE:X64 Debug\\CMakeCCompilerId.obj
+        CompilerIdC.vcxproj -> F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\4.4.4\\CompilerIdC\\CompilerIdC.exe
+      PostBuildEvent:
+        for %%i in (cl.exe) do @echo CMAKE_C_COMPILER=%%~$PATH:i
+        :VCEnd
+        CMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe
+      FinalizeBuildStatus:
+        Se eliminar├í el archivo "Debug\\CompilerIdC.tlog\\unsuccessfulbuild".
+        Aplicando tarea Touch a "Debug\\CompilerIdC.tlog\\CompilerIdC.lastbuildstate".
+      Compilaci├│n del proyecto terminada "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\4.4.4\\CompilerIdC\\CompilerIdC.vcxproj" (destinos predeterminados).
+      
+      Compilaci├│n correcta.
+          0 Advertencia(s)
+          0 Errores
+      
+      Tiempo transcurrido 00:00:02.37
+      
+      
+      Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "CompilerIdC.exe"
+      
+      Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "CompilerIdC.vcxproj"
+      
+      The C compiler identification is MSVC, found in:
+        F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/4.4.4/CompilerIdC/CompilerIdC.exe
+      
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:37 (find_program)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:64 (__resolve_tool_path)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:102 (__resolve_linker_path)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCCompiler.cmake:200 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "program"
+    variable: "_CMAKE_TOOL_WITH_PATH"
+    description: "Path to a program."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: false
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: false
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "link"
+    candidate_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/"
+      - "C:/Python314/Scripts/"
+      - "C:/Python314/"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/"
+      - "C:/Windows/System32/"
+      - "C:/Windows/"
+      - "C:/Windows/System32/wbem/"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/"
+      - "C:/Windows/System32/OpenSSH/"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/"
+      - "C:/wamp64/bin/php/php7.4.33/"
+      - "C:/composer/"
+      - "C:/Program Files/Docker/Docker/resources/bin/"
+      - "C:/Program Files/dotnet/"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/"
+      - "C:/ProgramData/codecs/Visio/"
+      - "C:/Program Files/Git/cmd/"
+      - "C:/ProgramData/chocolatey/bin/"
+      - "C:/Program Files/nodejs/"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/"
+      - "C:/Users/Jorge/AppData/Roaming/npm/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/"
+    searched_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/link.com"
+    found: "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/link.exe"
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:37 (find_program)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:64 (__resolve_tool_path)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:103 (__resolve_linker_path)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCCompiler.cmake:200 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "program"
+    variable: "_CMAKE_TOOL_WITH_PATH"
+    description: "Path to a program."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: false
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: false
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "lld-link"
+    candidate_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/"
+      - "C:/Python314/Scripts/"
+      - "C:/Python314/"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/"
+      - "C:/Windows/System32/"
+      - "C:/Windows/"
+      - "C:/Windows/System32/wbem/"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/"
+      - "C:/Windows/System32/OpenSSH/"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/"
+      - "C:/wamp64/bin/php/php7.4.33/"
+      - "C:/composer/"
+      - "C:/Program Files/Docker/Docker/resources/bin/"
+      - "C:/Program Files/dotnet/"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/"
+      - "C:/ProgramData/codecs/Visio/"
+      - "C:/Program Files/Git/cmd/"
+      - "C:/ProgramData/chocolatey/bin/"
+      - "C:/Program Files/nodejs/"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/"
+      - "C:/Users/Jorge/AppData/Roaming/npm/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/"
+    searched_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lld-link.com"
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lld-link.exe"
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lld-link"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/lld-link.com"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/lld-link.exe"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/lld-link"
+      - "C:/Python314/Scripts/lld-link.com"
+      - "C:/Python314/Scripts/lld-link.exe"
+      - "C:/Python314/Scripts/lld-link"
+      - "C:/Python314/lld-link.com"
+      - "C:/Python314/lld-link.exe"
+      - "C:/Python314/lld-link"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/lld-link.com"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/lld-link.exe"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/lld-link"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/lld-link.com"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/lld-link.exe"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/lld-link"
+      - "C:/Windows/System32/lld-link.com"
+      - "C:/Windows/System32/lld-link.exe"
+      - "C:/Windows/System32/lld-link"
+      - "C:/Windows/lld-link.com"
+      - "C:/Windows/lld-link.exe"
+      - "C:/Windows/lld-link"
+      - "C:/Windows/System32/wbem/lld-link.com"
+      - "C:/Windows/System32/wbem/lld-link.exe"
+      - "C:/Windows/System32/wbem/lld-link"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/lld-link.com"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/lld-link.exe"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/lld-link"
+      - "C:/Windows/System32/OpenSSH/lld-link.com"
+      - "C:/Windows/System32/OpenSSH/lld-link.exe"
+      - "C:/Windows/System32/OpenSSH/lld-link"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/lld-link.com"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/lld-link.exe"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/lld-link"
+      - "C:/wamp64/bin/php/php7.4.33/lld-link.com"
+      - "C:/wamp64/bin/php/php7.4.33/lld-link.exe"
+      - "C:/wamp64/bin/php/php7.4.33/lld-link"
+      - "C:/composer/lld-link.com"
+      - "C:/composer/lld-link.exe"
+      - "C:/composer/lld-link"
+      - "C:/Program Files/Docker/Docker/resources/bin/lld-link.com"
+      - "C:/Program Files/Docker/Docker/resources/bin/lld-link.exe"
+      - "C:/Program Files/Docker/Docker/resources/bin/lld-link"
+      - "C:/Program Files/dotnet/lld-link.com"
+      - "C:/Program Files/dotnet/lld-link.exe"
+      - "C:/Program Files/dotnet/lld-link"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/lld-link.com"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/lld-link.exe"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/lld-link"
+      - "C:/ProgramData/codecs/Visio/lld-link.com"
+      - "C:/ProgramData/codecs/Visio/lld-link.exe"
+      - "C:/ProgramData/codecs/Visio/lld-link"
+      - "C:/Program Files/Git/cmd/lld-link.com"
+      - "C:/Program Files/Git/cmd/lld-link.exe"
+      - "C:/Program Files/Git/cmd/lld-link"
+      - "C:/ProgramData/chocolatey/bin/lld-link.com"
+      - "C:/ProgramData/chocolatey/bin/lld-link.exe"
+      - "C:/ProgramData/chocolatey/bin/lld-link"
+      - "C:/Program Files/nodejs/lld-link.com"
+      - "C:/Program Files/nodejs/lld-link.exe"
+      - "C:/Program Files/nodejs/lld-link"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/lld-link.com"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/lld-link.exe"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/lld-link"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/lld-link.com"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/lld-link.exe"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/lld-link"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/lld-link"
+      - "C:/Users/Jorge/AppData/Roaming/npm/lld-link.com"
+      - "C:/Users/Jorge/AppData/Roaming/npm/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Roaming/npm/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/lld-link"
+    found: false
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:247 (find_program)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCCompiler.cmake:200 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "program"
+    variable: "CMAKE_LINKER"
+    description: "Path to a program."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: false
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: false
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "link"
+    candidate_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/"
+      - "C:/Python314/Scripts/"
+      - "C:/Python314/"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/"
+      - "C:/Windows/System32/"
+      - "C:/Windows/"
+      - "C:/Windows/System32/wbem/"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/"
+      - "C:/Windows/System32/OpenSSH/"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/"
+      - "C:/wamp64/bin/php/php7.4.33/"
+      - "C:/composer/"
+      - "C:/Program Files/Docker/Docker/resources/bin/"
+      - "C:/Program Files/dotnet/"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/"
+      - "C:/ProgramData/codecs/Visio/"
+      - "C:/Program Files/Git/cmd/"
+      - "C:/ProgramData/chocolatey/bin/"
+      - "C:/Program Files/nodejs/"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/"
+      - "C:/Users/Jorge/AppData/Roaming/npm/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/"
+    searched_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/link.com"
+    found: "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/link.exe"
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:247 (find_program)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCCompiler.cmake:200 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "program"
+    variable: "CMAKE_MT"
+    description: "Path to a program."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: false
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: false
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "mt"
+    candidate_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/"
+      - "C:/Python314/Scripts/"
+      - "C:/Python314/"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/"
+      - "C:/Windows/System32/"
+      - "C:/Windows/"
+      - "C:/Windows/System32/wbem/"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/"
+      - "C:/Windows/System32/OpenSSH/"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/"
+      - "C:/wamp64/bin/php/php7.4.33/"
+      - "C:/composer/"
+      - "C:/Program Files/Docker/Docker/resources/bin/"
+      - "C:/Program Files/dotnet/"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/"
+      - "C:/ProgramData/codecs/Visio/"
+      - "C:/Program Files/Git/cmd/"
+      - "C:/ProgramData/chocolatey/bin/"
+      - "C:/Program Files/nodejs/"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/"
+      - "C:/Users/Jorge/AppData/Roaming/npm/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/"
+    searched_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/mt.com"
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/mt.exe"
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/mt"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/mt.com"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/mt.exe"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/mt"
+      - "C:/Python314/Scripts/mt.com"
+      - "C:/Python314/Scripts/mt.exe"
+      - "C:/Python314/Scripts/mt"
+      - "C:/Python314/mt.com"
+      - "C:/Python314/mt.exe"
+      - "C:/Python314/mt"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/mt.com"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/mt.exe"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/mt"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/mt.com"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/mt.exe"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/mt"
+      - "C:/Windows/System32/mt.com"
+      - "C:/Windows/System32/mt.exe"
+      - "C:/Windows/System32/mt"
+      - "C:/Windows/mt.com"
+      - "C:/Windows/mt.exe"
+      - "C:/Windows/mt"
+      - "C:/Windows/System32/wbem/mt.com"
+      - "C:/Windows/System32/wbem/mt.exe"
+      - "C:/Windows/System32/wbem/mt"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/mt.com"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/mt.exe"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/mt"
+      - "C:/Windows/System32/OpenSSH/mt.com"
+      - "C:/Windows/System32/OpenSSH/mt.exe"
+      - "C:/Windows/System32/OpenSSH/mt"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/mt.com"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/mt.exe"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/mt"
+      - "C:/wamp64/bin/php/php7.4.33/mt.com"
+      - "C:/wamp64/bin/php/php7.4.33/mt.exe"
+      - "C:/wamp64/bin/php/php7.4.33/mt"
+      - "C:/composer/mt.com"
+      - "C:/composer/mt.exe"
+      - "C:/composer/mt"
+      - "C:/Program Files/Docker/Docker/resources/bin/mt.com"
+      - "C:/Program Files/Docker/Docker/resources/bin/mt.exe"
+      - "C:/Program Files/Docker/Docker/resources/bin/mt"
+      - "C:/Program Files/dotnet/mt.com"
+      - "C:/Program Files/dotnet/mt.exe"
+      - "C:/Program Files/dotnet/mt"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/mt.com"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/mt.exe"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/mt"
+      - "C:/ProgramData/codecs/Visio/mt.com"
+      - "C:/ProgramData/codecs/Visio/mt.exe"
+      - "C:/ProgramData/codecs/Visio/mt"
+      - "C:/Program Files/Git/cmd/mt.com"
+      - "C:/Program Files/Git/cmd/mt.exe"
+      - "C:/Program Files/Git/cmd/mt"
+      - "C:/ProgramData/chocolatey/bin/mt.com"
+      - "C:/ProgramData/chocolatey/bin/mt.exe"
+      - "C:/ProgramData/chocolatey/bin/mt"
+      - "C:/Program Files/nodejs/mt.com"
+      - "C:/Program Files/nodejs/mt.exe"
+      - "C:/Program Files/nodejs/mt"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/mt.com"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/mt.exe"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/mt"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/mt.com"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/mt.exe"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/mt"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/mt"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/mt"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/mt"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/mt"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/mt"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/mt.com"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/mt.exe"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/mt"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/mt"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/mt"
+      - "C:/Users/Jorge/AppData/Roaming/npm/mt.com"
+      - "C:/Users/Jorge/AppData/Roaming/npm/mt.exe"
+      - "C:/Users/Jorge/AppData/Roaming/npm/mt"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/mt"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/mt"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/mt.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/mt.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/mt"
+    found: false
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:247 (find_program)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCCompiler.cmake:200 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "program"
+    variable: "CMAKE_AR"
+    description: "Path to a program."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: false
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: false
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "lib"
+    candidate_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/"
+      - "C:/Python314/Scripts/"
+      - "C:/Python314/"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/"
+      - "C:/Windows/System32/"
+      - "C:/Windows/"
+      - "C:/Windows/System32/wbem/"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/"
+      - "C:/Windows/System32/OpenSSH/"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/"
+      - "C:/wamp64/bin/php/php7.4.33/"
+      - "C:/composer/"
+      - "C:/Program Files/Docker/Docker/resources/bin/"
+      - "C:/Program Files/dotnet/"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/"
+      - "C:/ProgramData/codecs/Visio/"
+      - "C:/Program Files/Git/cmd/"
+      - "C:/ProgramData/chocolatey/bin/"
+      - "C:/Program Files/nodejs/"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/"
+      - "C:/Users/Jorge/AppData/Roaming/npm/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/"
+    searched_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lib.com"
+    found: "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lib.exe"
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:501 (find_file)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:538 (CMAKE_DETERMINE_COMPILER_ID_WRITE)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:8 (CMAKE_DETERMINE_COMPILER_ID_BUILD)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCXXCompiler.cmake:125 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "file"
+    variable: "src_in"
+    description: "Path to a file."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: true
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "CMakeCXXCompilerId.cpp.in"
+    candidate_directories:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/"
+    found: "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeCXXCompilerId.cpp.in"
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCXXCompiler.cmake:125 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Compiling the CXX compiler identification source file "CMakeCXXCompilerId.cpp" succeeded.
+      Compiler:  
+      Build flags: 
+      Id flags:  
+      
+      The output was:
+      0
+      Versi├│n de MSBuild 17.14.60+43b635718 para .NET Framework
+      Compilaci├│n iniciada a las 10/12/2026 16:37:07.
+      
+      Proyecto "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\4.4.4\\CompilerIdCXX\\CompilerIdCXX.vcxproj" en nodo 1 (destinos predeterminados).
+      PrepareForBuild:
+        Creando directorio "Debug\\".
+        La salida estructurada est├í habilitada. El formato del diagn├│stico del compilador reflejar├í la jerarqu├¡a de errores. Consulte https://aka.ms/cpp/structured-output para obtener m├ís detalles.
+        Creando directorio "Debug\\CompilerIdCXX.tlog\\".
+      InitializeBuildStatus:
+        Se crear├í "Debug\\CompilerIdCXX.tlog\\unsuccessfulbuild" porque se especific├│ "AlwaysCreate".
+        Aplicando tarea Touch a "Debug\\CompilerIdCXX.tlog\\unsuccessfulbuild".
+      ClCompile:
+        C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /nologo /W0 /WX- /diagnostics:column /Od /D _MBCS /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"Debug\\\\" /Fd"Debug\\vc143.pdb" /external:W0 /Gd /TP /FC /errorReport:queue CMakeCXXCompilerId.cpp
+        CMakeCXXCompilerId.cpp
+      Link:
+        C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:".\\CompilerIdCXX.exe" /INCREMENTAL:NO /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /PDB:".\\CompilerIdCXX.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:".\\CompilerIdCXX.lib" /MACHINE:X64 Debug\\CMakeCXXCompilerId.obj
+        CompilerIdCXX.vcxproj -> F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\4.4.4\\CompilerIdCXX\\CompilerIdCXX.exe
+      PostBuildEvent:
+        for %%i in (cl.exe) do @echo CMAKE_CXX_COMPILER=%%~$PATH:i
+        :VCEnd
+        CMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe
+      FinalizeBuildStatus:
+        Se eliminar├í el archivo "Debug\\CompilerIdCXX.tlog\\unsuccessfulbuild".
+        Aplicando tarea Touch a "Debug\\CompilerIdCXX.tlog\\CompilerIdCXX.lastbuildstate".
+      Compilaci├│n del proyecto terminada "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\4.4.4\\CompilerIdCXX\\CompilerIdCXX.vcxproj" (destinos predeterminados).
+      
+      Compilaci├│n correcta.
+          0 Advertencia(s)
+          0 Errores
+      
+      Tiempo transcurrido 00:00:02.21
+      
+      
+      Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.exe"
+      
+      Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.vcxproj"
+      
+      The CXX compiler identification is MSVC, found in:
+        F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/4.4.4/CompilerIdCXX/CompilerIdCXX.exe
+      
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:37 (find_program)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:64 (__resolve_tool_path)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeFindBinUtils.cmake:103 (__resolve_linker_path)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCXXCompiler.cmake:206 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "program"
+    variable: "_CMAKE_TOOL_WITH_PATH"
+    description: "Path to a program."
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: false
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: false
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "lld-link"
+    candidate_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/"
+      - "C:/Python314/Scripts/"
+      - "C:/Python314/"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/"
+      - "C:/Windows/System32/"
+      - "C:/Windows/"
+      - "C:/Windows/System32/wbem/"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/"
+      - "C:/Windows/System32/OpenSSH/"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/"
+      - "C:/wamp64/bin/php/php7.4.33/"
+      - "C:/composer/"
+      - "C:/Program Files/Docker/Docker/resources/bin/"
+      - "C:/Program Files/dotnet/"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/"
+      - "C:/ProgramData/codecs/Visio/"
+      - "C:/Program Files/Git/cmd/"
+      - "C:/ProgramData/chocolatey/bin/"
+      - "C:/Program Files/nodejs/"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/"
+      - "C:/Users/Jorge/AppData/Roaming/npm/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/"
+    searched_directories:
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lld-link.com"
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lld-link.exe"
+      - "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lld-link"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/lld-link.com"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/lld-link.exe"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/lld-link"
+      - "C:/Python314/Scripts/lld-link.com"
+      - "C:/Python314/Scripts/lld-link.exe"
+      - "C:/Python314/Scripts/lld-link"
+      - "C:/Python314/lld-link.com"
+      - "C:/Python314/lld-link.exe"
+      - "C:/Python314/lld-link"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/lld-link.com"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/lld-link.exe"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/lld-link"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/lld-link.com"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/lld-link.exe"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/lld-link"
+      - "C:/Windows/System32/lld-link.com"
+      - "C:/Windows/System32/lld-link.exe"
+      - "C:/Windows/System32/lld-link"
+      - "C:/Windows/lld-link.com"
+      - "C:/Windows/lld-link.exe"
+      - "C:/Windows/lld-link"
+      - "C:/Windows/System32/wbem/lld-link.com"
+      - "C:/Windows/System32/wbem/lld-link.exe"
+      - "C:/Windows/System32/wbem/lld-link"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/lld-link.com"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/lld-link.exe"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/lld-link"
+      - "C:/Windows/System32/OpenSSH/lld-link.com"
+      - "C:/Windows/System32/OpenSSH/lld-link.exe"
+      - "C:/Windows/System32/OpenSSH/lld-link"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/lld-link.com"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/lld-link.exe"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/lld-link"
+      - "C:/wamp64/bin/php/php7.4.33/lld-link.com"
+      - "C:/wamp64/bin/php/php7.4.33/lld-link.exe"
+      - "C:/wamp64/bin/php/php7.4.33/lld-link"
+      - "C:/composer/lld-link.com"
+      - "C:/composer/lld-link.exe"
+      - "C:/composer/lld-link"
+      - "C:/Program Files/Docker/Docker/resources/bin/lld-link.com"
+      - "C:/Program Files/Docker/Docker/resources/bin/lld-link.exe"
+      - "C:/Program Files/Docker/Docker/resources/bin/lld-link"
+      - "C:/Program Files/dotnet/lld-link.com"
+      - "C:/Program Files/dotnet/lld-link.exe"
+      - "C:/Program Files/dotnet/lld-link"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/lld-link.com"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/lld-link.exe"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/lld-link"
+      - "C:/ProgramData/codecs/Visio/lld-link.com"
+      - "C:/ProgramData/codecs/Visio/lld-link.exe"
+      - "C:/ProgramData/codecs/Visio/lld-link"
+      - "C:/Program Files/Git/cmd/lld-link.com"
+      - "C:/Program Files/Git/cmd/lld-link.exe"
+      - "C:/Program Files/Git/cmd/lld-link"
+      - "C:/ProgramData/chocolatey/bin/lld-link.com"
+      - "C:/ProgramData/chocolatey/bin/lld-link.exe"
+      - "C:/ProgramData/chocolatey/bin/lld-link"
+      - "C:/Program Files/nodejs/lld-link.com"
+      - "C:/Program Files/nodejs/lld-link.exe"
+      - "C:/Program Files/nodejs/lld-link"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/lld-link.com"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/lld-link.exe"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/lld-link"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/lld-link.com"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/lld-link.exe"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/lld-link"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/lld-link"
+      - "C:/Users/Jorge/AppData/Roaming/npm/lld-link.com"
+      - "C:/Users/Jorge/AppData/Roaming/npm/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Roaming/npm/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/lld-link"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/lld-link.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/lld-link.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/lld-link"
+    found: false
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+  -
+    kind: "find-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineRCCompiler.cmake:40 (find_program)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/Platform/Windows-MSVC.cmake:592 (enable_language)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/Platform/Windows-MSVC.cmake:565 (__windows_compiler_msvc_enable_rc)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/Platform/Windows-MSVC-C.cmake:5 (__windows_compiler_msvc)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeCInformation.cmake:48 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "program"
+    variable: "CMAKE_RC_COMPILER"
+    description: "RC compiler"
+    settings:
+      SearchFramework: "NEVER"
+      SearchAppBundle: "NEVER"
+      CMAKE_FIND_USE_CMAKE_PATH: true
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "rc"
+    candidate_directories:
+      - "C:/Users/Jorge/.gemini/antigravity/bin/"
+      - "C:/Python314/Scripts/"
+      - "C:/Python314/"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/"
+      - "C:/Windows/System32/"
+      - "C:/Windows/"
+      - "C:/Windows/System32/wbem/"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/"
+      - "C:/Windows/System32/OpenSSH/"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/"
+      - "C:/wamp64/bin/php/php7.4.33/"
+      - "C:/composer/"
+      - "C:/Program Files/Docker/Docker/resources/bin/"
+      - "C:/Program Files/dotnet/"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/"
+      - "C:/ProgramData/codecs/Visio/"
+      - "C:/Program Files/Git/cmd/"
+      - "C:/ProgramData/chocolatey/bin/"
+      - "C:/Program Files/nodejs/"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/"
+      - "C:/Users/Jorge/AppData/Roaming/npm/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/"
+      - "C:/Program Files/bin/"
+      - "C:/Program Files/sbin/"
+      - "C:/Program Files/"
+      - "C:/Program Files (x86)/bin/"
+      - "C:/Program Files (x86)/sbin/"
+      - "C:/Program Files (x86)/"
+      - "C:/Program Files/CMake/bin/"
+      - "C:/Program Files/CMake/sbin/"
+      - "C:/Program Files/CMake/"
+      - "C:/Program Files/talkme_audio_daemon/bin/"
+      - "C:/Program Files/talkme_audio_daemon/sbin/"
+      - "C:/Program Files/talkme_audio_daemon/"
+    searched_directories:
+      - "C:/Users/Jorge/.gemini/antigravity/bin/rc.com"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/rc.exe"
+      - "C:/Users/Jorge/.gemini/antigravity/bin/rc"
+      - "C:/Python314/Scripts/rc.com"
+      - "C:/Python314/Scripts/rc.exe"
+      - "C:/Python314/Scripts/rc"
+      - "C:/Python314/rc.com"
+      - "C:/Python314/rc.exe"
+      - "C:/Python314/rc"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/rc.com"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/rc.exe"
+      - "C:/Program Files (x86)/Common Files/Oracle/Java/javapath/rc"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/rc.com"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/rc.exe"
+      - "C:/Program Files (x86)/Common Files/Intel/Shared Libraries/redist/intel64_win/compiler/rc"
+      - "C:/Windows/System32/rc.com"
+      - "C:/Windows/System32/rc.exe"
+      - "C:/Windows/System32/rc"
+      - "C:/Windows/rc.com"
+      - "C:/Windows/rc.exe"
+      - "C:/Windows/rc"
+      - "C:/Windows/System32/wbem/rc.com"
+      - "C:/Windows/System32/wbem/rc.exe"
+      - "C:/Windows/System32/wbem/rc"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/rc.com"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/rc.exe"
+      - "C:/Windows/System32/WindowsPowerShell/v1.0/rc"
+      - "C:/Windows/System32/OpenSSH/rc.com"
+      - "C:/Windows/System32/OpenSSH/rc.exe"
+      - "C:/Windows/System32/OpenSSH/rc"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/rc.com"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/rc.exe"
+      - "C:/Program Files (x86)/NVIDIA Corporation/PhysX/Common/rc"
+      - "C:/wamp64/bin/php/php7.4.33/rc.com"
+      - "C:/wamp64/bin/php/php7.4.33/rc.exe"
+      - "C:/wamp64/bin/php/php7.4.33/rc"
+      - "C:/composer/rc.com"
+      - "C:/composer/rc.exe"
+      - "C:/composer/rc"
+      - "C:/Program Files/Docker/Docker/resources/bin/rc.com"
+      - "C:/Program Files/Docker/Docker/resources/bin/rc.exe"
+      - "C:/Program Files/Docker/Docker/resources/bin/rc"
+      - "C:/Program Files/dotnet/rc.com"
+      - "C:/Program Files/dotnet/rc.exe"
+      - "C:/Program Files/dotnet/rc"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/rc.com"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/rc.exe"
+      - "C:/Program Files/Syncronorm/Depence3/codecs/Visio/rc"
+      - "C:/ProgramData/codecs/Visio/rc.com"
+      - "C:/ProgramData/codecs/Visio/rc.exe"
+      - "C:/ProgramData/codecs/Visio/rc"
+      - "C:/Program Files/Git/cmd/rc.com"
+      - "C:/Program Files/Git/cmd/rc.exe"
+      - "C:/Program Files/Git/cmd/rc"
+      - "C:/ProgramData/chocolatey/bin/rc.com"
+      - "C:/ProgramData/chocolatey/bin/rc.exe"
+      - "C:/ProgramData/chocolatey/bin/rc"
+      - "C:/Program Files/nodejs/rc.com"
+      - "C:/Program Files/nodejs/rc.exe"
+      - "C:/Program Files/nodejs/rc"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/rc.com"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/rc.exe"
+      - "C:/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR/rc"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/rc.com"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/rc.exe"
+      - "C:/Program Files/Syncronorm/Depence4/codecs/Visio/rc"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/Scripts/rc"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Python/Python312/rc"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WindowsApps/rc"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/platform-tools/rc"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Android/Sdk/tools/rc"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/rc.com"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/rc.exe"
+      - "C:/Users/Jorge/AppData/Roaming/Composer/vendor/bin/rc"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/rc"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity/bin/rc"
+      - "C:/Users/Jorge/AppData/Roaming/npm/rc.com"
+      - "C:/Users/Jorge/AppData/Roaming/npm/rc.exe"
+      - "C:/Users/Jorge/AppData/Roaming/npm/rc"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Ollama/rc"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Microsoft VS Code/bin/rc"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/rc.com"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/rc.exe"
+      - "C:/Users/Jorge/AppData/Local/Programs/Antigravity IDE/bin/rc"
+      - "C:/Program Files/bin/rc.com"
+      - "C:/Program Files/bin/rc.exe"
+      - "C:/Program Files/bin/rc"
+      - "C:/Program Files/sbin/rc.com"
+      - "C:/Program Files/sbin/rc.exe"
+      - "C:/Program Files/sbin/rc"
+      - "C:/Program Files/rc.com"
+      - "C:/Program Files/rc.exe"
+      - "C:/Program Files/rc"
+      - "C:/Program Files (x86)/bin/rc.com"
+      - "C:/Program Files (x86)/bin/rc.exe"
+      - "C:/Program Files (x86)/bin/rc"
+      - "C:/Program Files (x86)/sbin/rc.com"
+      - "C:/Program Files (x86)/sbin/rc.exe"
+      - "C:/Program Files (x86)/sbin/rc"
+      - "C:/Program Files (x86)/rc.com"
+      - "C:/Program Files (x86)/rc.exe"
+      - "C:/Program Files (x86)/rc"
+      - "C:/Program Files/CMake/bin/rc.com"
+      - "C:/Program Files/CMake/bin/rc.exe"
+      - "C:/Program Files/CMake/bin/rc"
+      - "C:/Program Files/CMake/sbin/rc.com"
+      - "C:/Program Files/CMake/sbin/rc.exe"
+      - "C:/Program Files/CMake/sbin/rc"
+      - "C:/Program Files/CMake/rc.com"
+      - "C:/Program Files/CMake/rc.exe"
+      - "C:/Program Files/CMake/rc"
+      - "C:/Program Files/talkme_audio_daemon/bin/rc.com"
+      - "C:/Program Files/talkme_audio_daemon/bin/rc.exe"
+      - "C:/Program Files/talkme_audio_daemon/bin/rc"
+      - "C:/Program Files/talkme_audio_daemon/sbin/rc.com"
+      - "C:/Program Files/talkme_audio_daemon/sbin/rc.exe"
+      - "C:/Program Files/talkme_audio_daemon/sbin/rc"
+      - "C:/Program Files/talkme_audio_daemon/rc.com"
+      - "C:/Program Files/talkme_audio_daemon/rc.exe"
+      - "C:/Program Files/talkme_audio_daemon/rc"
+    found: false
+    search_context:
+      ENV{PATH}:
+        - "C:/Users/Jorge/.gemini/antigravity/bin"
+        - "C:\\Python314\\Scripts\\"
+        - "C:\\Python314\\"
+        - "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath"
+        - "C:\\Program Files (x86)\\Common Files\\Intel\\Shared Libraries\\redist\\intel64_win\\compiler"
+        - "C:\\Windows\\system32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "C:\\Windows\\System32\\OpenSSH\\"
+        - "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common"
+        - "C:\\wamp64\\bin\\php\\php7.4.33"
+        - "C:\\composer"
+        - "C:\\Program Files\\Docker\\Docker\\resources\\bin"
+        - "C:\\Program Files\\dotnet\\"
+        - "C:\\Program Files\\Syncronorm\\Depence3\\codecs\\Visio"
+        - "C:\\ProgramData\\codecs\\Visio"
+        - "C:\\Program Files\\Git\\cmd"
+        - "C:\\ProgramData\\chocolatey\\bin"
+        - "C:\\Program Files\\nodejs\\"
+        - "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR"
+        - "C:\\Program Files\\Syncronorm\\Depence4\\codecs\\Visio"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Python\\Python312\\"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WindowsApps"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\platform-tools"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Android\\Sdk\\tools"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\Composer\\vendor\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Roaming\\npm"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Ollama"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Microsoft VS Code\\bin"
+        - "C:\\Users\\Jorge\\AppData\\Local\\Programs\\Antigravity IDE\\bin"
+      CMAKE_INSTALL_PREFIX: "C:/Program Files/talkme_audio_daemon"
+      CMAKE_SYSTEM_PREFIX_PATH:
+        - "C:/Program Files"
+        - "C:/Program Files (x86)"
+        - "C:/Program Files/CMake"
+        - "C:/Program Files/talkme_audio_daemon"
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerABI.cmake:123 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    checks:
+      - "Detecting C compiler ABI info"
+    directories:
+      source: "F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-k4g8wc"
+      binary: "F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-k4g8wc"
+    cmakeVariables:
+      CMAKE_CXX_STDLIB_MODULES_JSON: ""
+      CMAKE_C_FLAGS: "/DWIN32 /D_WINDOWS"
+      CMAKE_C_FLAGS_DEBUG: "/Zi /Ob0 /Od /RTC1"
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+    buildResult:
+      variable: "CMAKE_C_ABI_COMPILED"
+      cached: false
+      stdout: |
+        Change Dir: 'F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-k4g8wc'
+        
+        Run Build Command(s): "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_0409f.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versi├│n de MSBuild 17.14.60+43b635718 para .NET Framework
+        Compilaci├│n iniciada a las 10/12/2026 16:37:10.
+        
+        Proyecto "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-k4g8wc\\cmTC_0409f.vcxproj" en nodo 1 (destinos predeterminados).
+        PrepareForBuild:
+          La salida estructurada est├í habilitada. El formato del diagn├│stico del compilador reflejar├í la jerarqu├¡a de errores. Consulte https://aka.ms/cpp/structured-output para obtener m├ís detalles.
+          Creando directorio "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-k4g8wc\\Debug\\".
+          Creando directorio "cmTC_0409f.dir\\Debug\\cmTC_0409f.tlog\\".
+        InitializeBuildStatus:
+          Se crear├í "cmTC_0409f.dir\\Debug\\cmTC_0409f.tlog\\unsuccessfulbuild" porque se especific├│ "AlwaysCreate".
+          Aplicando tarea Touch a "cmTC_0409f.dir\\Debug\\cmTC_0409f.tlog\\unsuccessfulbuild".
+        ClCompile:
+          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D _MBCS /D "CMAKE_INTDIR=\\"Debug\\"" /RTC1 /MDd /Fo"cmTC_0409f.dir\\Debug\\\\" /Fd"cmTC_0409f.dir\\Debug\\vc143.pdb" /external:W1 /TC /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-4.4\\Modules\\CMakeCCompilerABI.c"
+          Compilador de optimizaci├│n de C/C++ de Microsoft (R) versi├│n 19.44.35230 para x64
+          (C) Microsoft Corporation. Todos los derechos reservados.
+          cl /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D _MBCS /D "CMAKE_INTDIR=\\"Debug\\"" /RTC1 /MDd /Fo"cmTC_0409f.dir\\Debug\\\\" /Fd"cmTC_0409f.dir\\Debug\\vc143.pdb" /external:W1 /TC /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-4.4\\Modules\\CMakeCCompilerABI.c"
+          CMakeCCompilerABI.c
+        Link:
+          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /OUT:"F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-k4g8wc\\Debug\\cmTC_0409f.exe" /INCREMENTAL /ILK:"cmTC_0409f.dir\\Debug\\cmTC_0409f.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-k4g8wc/Debug/cmTC_0409f.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /IMPLIB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-k4g8wc/Debug/cmTC_0409f.lib" /MACHINE:X64  /machine:x64 cmTC_0409f.dir\\Debug\\CMakeCCompilerABI.obj
+          cmTC_0409f.vcxproj -> F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-k4g8wc\\Debug\\cmTC_0409f.exe
+        FinalizeBuildStatus:
+          Se eliminar├í el archivo "cmTC_0409f.dir\\Debug\\cmTC_0409f.tlog\\unsuccessfulbuild".
+          Aplicando tarea Touch a "cmTC_0409f.dir\\Debug\\cmTC_0409f.tlog\\cmTC_0409f.lastbuildstate".
+        Compilaci├│n del proyecto terminada "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-k4g8wc\\cmTC_0409f.vcxproj" (destinos predeterminados).
+        
+        Compilaci├│n correcta.
+            0 Advertencia(s)
+            0 Errores
+        
+        Tiempo transcurrido 00:00:02.16
+        
+      exitCode: 0
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerABI.cmake:291 (message)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Parsed C implicit link information:
+        link line regex: [^( *|.*[/\\])(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|link\\.exe|lld-link(\\.exe)?|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
+        linker tool regex: [^[ 	]*(->|"|[0-9]+>[ 	-]*Build:[ 	0-9]+ ms[ 	]*)?[ 	]*(([^"]*[/\\])?(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|link\\.exe|lld-link(\\.exe)?))("|,| |$)]
+        link line: [  C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /OUT:"F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-k4g8wc\\Debug\\cmTC_0409f.exe" /INCREMENTAL /ILK:"cmTC_0409f.dir\\Debug\\cmTC_0409f.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-k4g8wc/Debug/cmTC_0409f.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /IMPLIB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-k4g8wc/Debug/cmTC_0409f.lib" /MACHINE:X64  /machine:x64 cmTC_0409f.dir\\Debug\\CMakeCCompilerABI.obj] ==> linker [C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe]
+        linker tool for 'C': C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/link.exe 
+        implicit libs: []
+        implicit objs: []
+        implicit dirs: []
+        implicit fwks: []
+      
+      
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/Internal/CMakeDetermineLinkerId.cmake:41 (message)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerABI.cmake:337 (cmake_determine_linker_id)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Running the C compiler's linker: "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/link.exe" "-v"
+      Microsoft (R) Incremental Linker Version 14.44.35230.0
+      Copyright (C) Microsoft Corporation.  All rights reserved.
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerABI.cmake:123 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    checks:
+      - "Detecting CXX compiler ABI info"
+    directories:
+      source: "F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-qmh079"
+      binary: "F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-qmh079"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: "/DWIN32 /D_WINDOWS /GR /EHsc"
+      CMAKE_CXX_FLAGS_DEBUG: "/Zi /Ob0 /Od /RTC1"
+      CMAKE_CXX_SCAN_FOR_MODULES: "OFF"
+      CMAKE_CXX_STDLIB_MODULES_JSON: ""
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+    buildResult:
+      variable: "CMAKE_CXX_ABI_COMPILED"
+      cached: false
+      stdout: |
+        Change Dir: 'F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-qmh079'
+        
+        Run Build Command(s): "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_b766d.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versi├│n de MSBuild 17.14.60+43b635718 para .NET Framework
+        Compilaci├│n iniciada a las 10/12/2026 16:37:14.
+        
+        Proyecto "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-qmh079\\cmTC_b766d.vcxproj" en nodo 1 (destinos predeterminados).
+        PrepareForBuild:
+          La salida estructurada est├í habilitada. El formato del diagn├│stico del compilador reflejar├í la jerarqu├¡a de errores. Consulte https://aka.ms/cpp/structured-output para obtener m├ís detalles.
+          Creando directorio "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-qmh079\\Debug\\".
+          Creando directorio "cmTC_b766d.dir\\Debug\\cmTC_b766d.tlog\\".
+        InitializeBuildStatus:
+          Se crear├í "cmTC_b766d.dir\\Debug\\cmTC_b766d.tlog\\unsuccessfulbuild" porque se especific├│ "AlwaysCreate".
+          Aplicando tarea Touch a "cmTC_b766d.dir\\Debug\\cmTC_b766d.tlog\\unsuccessfulbuild".
+        ClCompile:
+          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D _MBCS /D "CMAKE_INTDIR=\\"Debug\\"" /EHsc /RTC1 /MDd /GR /Fo"cmTC_b766d.dir\\Debug\\\\" /Fd"cmTC_b766d.dir\\Debug\\vc143.pdb" /external:W1 /TP /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-4.4\\Modules\\CMakeCXXCompilerABI.cpp"
+          Compilador de optimizaci├│n de C/C++ de Microsoft (R) versi├│n 19.44.35230 para x64
+          (C) Microsoft Corporation. Todos los derechos reservados.
+          cl /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D _MBCS /D "CMAKE_INTDIR=\\"Debug\\"" /EHsc /RTC1 /MDd /GR /Fo"cmTC_b766d.dir\\Debug\\\\" /Fd"cmTC_b766d.dir\\Debug\\vc143.pdb" /external:W1 /TP /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-4.4\\Modules\\CMakeCXXCompilerABI.cpp"
+          CMakeCXXCompilerABI.cpp
+        Link:
+          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /OUT:"F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-qmh079\\Debug\\cmTC_b766d.exe" /INCREMENTAL /ILK:"cmTC_b766d.dir\\Debug\\cmTC_b766d.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-qmh079/Debug/cmTC_b766d.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /IMPLIB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-qmh079/Debug/cmTC_b766d.lib" /MACHINE:X64  /machine:x64 cmTC_b766d.dir\\Debug\\CMakeCXXCompilerABI.obj
+          cmTC_b766d.vcxproj -> F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-qmh079\\Debug\\cmTC_b766d.exe
+        FinalizeBuildStatus:
+          Se eliminar├í el archivo "cmTC_b766d.dir\\Debug\\cmTC_b766d.tlog\\unsuccessfulbuild".
+          Aplicando tarea Touch a "cmTC_b766d.dir\\Debug\\cmTC_b766d.tlog\\cmTC_b766d.lastbuildstate".
+        Compilaci├│n del proyecto terminada "F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-qmh079\\cmTC_b766d.vcxproj" (destinos predeterminados).
+        
+        Compilaci├│n correcta.
+            0 Advertencia(s)
+            0 Errores
+        
+        Tiempo transcurrido 00:00:01.86
+        
+      exitCode: 0
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerABI.cmake:291 (message)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Parsed CXX implicit link information:
+        link line regex: [^( *|.*[/\\])(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|link\\.exe|lld-link(\\.exe)?|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
+        linker tool regex: [^[ 	]*(->|"|[0-9]+>[ 	-]*Build:[ 	0-9]+ ms[ 	]*)?[ 	]*(([^"]*[/\\])?(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|link\\.exe|lld-link(\\.exe)?))("|,| |$)]
+        link line: [  C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /OUT:"F:\\Talk-me\\Octubre\\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\\native\\audio-daemon\\build\\CMakeFiles\\CMakeScratch\\TryCompile-qmh079\\Debug\\cmTC_b766d.exe" /INCREMENTAL /ILK:"cmTC_b766d.dir\\Debug\\cmTC_b766d.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-qmh079/Debug/cmTC_b766d.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /IMPLIB:"F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/CMakeScratch/TryCompile-qmh079/Debug/cmTC_b766d.lib" /MACHINE:X64  /machine:x64 cmTC_b766d.dir\\Debug\\CMakeCXXCompilerABI.obj] ==> linker [C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe]
+        linker tool for 'CXX': C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/link.exe 
+        implicit libs: []
+        implicit objs: []
+        implicit dirs: []
+        implicit fwks: []
+      
+      
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/Internal/CMakeDetermineLinkerId.cmake:41 (message)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeDetermineCompilerABI.cmake:337 (cmake_determine_linker_id)"
+      - "C:/Program Files/CMake/share/cmake-4.4/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Running the CXX compiler's linker: "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/link.exe" "-v"
+      Microsoft (R) Incremental Linker Version 14.44.35230.0
+      Copyright (C) Microsoft Corporation.  All rights reserved.
+...

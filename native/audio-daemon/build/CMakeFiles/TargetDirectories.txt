@@ -1,0 +1,3 @@
+F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/talkme-audio-daemon.dir
+F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/ALL_BUILD.dir
+F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/CMakeFiles/ZERO_CHECK.dir

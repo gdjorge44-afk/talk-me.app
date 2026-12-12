@@ -150,6 +150,37 @@ class SMPTECapture {
         this.lastPeak = 0;
         let chanIdx = this.currentChannelIndex;
 
+        // [Puerta 3] Suscripción nativa para SMPTE LTC (sin getUserMedia)
+        if (String(this.currentDeviceId).startsWith('native:')) {
+            this.isNative = true;
+            this.isActive = true;
+            const sock = this.socket || window.socket;
+            if (sock) {
+                this._nativeSmpteHandler = (data) => {
+                    if (!this.isActive || this.isMonitoringOnly || !data) return;
+                    this.lastPeak = data.peak || 0;
+                    if (window.AudioStateManager) {
+                        window.AudioStateManager.set('smptePeak', this.lastPeak);
+                        window.AudioStateManager.set('smpteClipping', this.lastPeak > 0.95);
+                    }
+                    if (typeof window.updateChatHeaderTimecode === 'function') {
+                        window.updateChatHeaderTimecode(data);
+                    }
+                };
+                sock.on('smpte-sync', this._nativeSmpteHandler);
+                if (sock.connected) {
+                    sock.emit('native-audio-subscribe', {
+                        role: 'smpte',
+                        deviceId: this.currentDeviceId,
+                        channelIndex: chanIdx,
+                        mode: 'monitor'
+                    });
+                }
+            }
+            return true;
+        }
+        this.isNative = false;
+
         let resolvedLabel = deviceLabel || '';
         if (!resolvedLabel && this.currentDeviceId && window.lastAudioDevices) {
             const dev = window.lastAudioDevices.find(d => d.deviceId === this.currentDeviceId);
@@ -408,10 +439,25 @@ class SMPTECapture {
             clearTimeout(this._diagTimer);
             this._diagTimer = null;
         }
-        const hadResources = this.isActive || this.audioContext || this.sourceNode || this.splitterNode || this.analyserNode || this.smpteNode || this.silentGain || this.stream;
+        const hadResources = this.isActive || this.isNative || this.audioContext || this.sourceNode || this.splitterNode || this.analyserNode || this.smpteNode || this.silentGain || this.stream;
         if (!hadResources) return;
 
         this.isActive = false;
+
+        if (this.isNative) {
+            this.isNative = false;
+            const sock = this.socket || window.socket;
+            if (sock) {
+                if (this._nativeSmpteHandler) {
+                    try { sock.off('smpte-sync', this._nativeSmpteHandler); } catch (_) { }
+                    this._nativeSmpteHandler = null;
+                }
+                if (sock.connected) {
+                    sock.emit('native-audio-unsubscribe', { role: 'smpte' });
+                }
+            }
+            return;
+        }
 
         if (this.sourceNode) {
             try { this.sourceNode.disconnect(); } catch (_) { }

@@ -2126,6 +2126,7 @@ app.use('/api/', limiter); // Apply to potential API routes
 // but we apply this as a general safety measure.
 
 // Mount audio API routes (ASIO / SoundGrid / Virtual device management)
+const nativeCaptureCoordinator = require(path.join(__dirname, 'modules', 'native-capture-coordinator.js'));
 try {
   const audioRoutes = require(path.join(__dirname, 'modules', 'audio-routes.js'));
   // [v60.ELITE] Fix CRÍTICO: express.json() debe inyectarse ANTES de audioRoutes 
@@ -3370,6 +3371,7 @@ async function initServer() {
     });
 
     socket.on('disconnect', (reason) => {
+      try { nativeCaptureCoordinator.cleanupSocket(socket.id); } catch (_) { }
       ttsLimits.delete(socket.id);
       if (global.updateTelemetry) global.updateTelemetry();
       try { console.log(`🔌 Socket disconnected: ${socket.id} reason=${reason}`); } catch (e) { }
@@ -6141,6 +6143,60 @@ async function initServer() {
       }
     });
 
+    // [Puerta 3] Control de captura multicanal nativa para el Host local (TALKME_NATIVE_AUDIO=1)
+    const isLocalHostSocket = () => {
+      const ip = String(getCleanIp(socket) || '').trim().toLowerCase();
+      return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip === 'localhost';
+    };
+    const buildNativeDispatch = () => ({
+      voskStart: (d) => { const fn = socket.listeners('vosk-start')[0]; if (fn) fn(d); },
+      voskChunk: (d) => { const fn = socket.listeners('vosk-chunk')[0]; if (fn) fn(d); },
+      voskEnd: (d) => { const fn = socket.listeners('vosk-end')[0]; if (fn) fn(d); },
+      streamStart: (d) => { const fn = socket.listeners('audio-stream-start')[0]; if (fn) fn(d); },
+      streamChunk: (d) => { const fn = socket.listeners('audio-stream-chunk')[0]; if (fn) fn(d); },
+      streamEnd: (d) => { const fn = socket.listeners('audio-stream-end')[0]; if (fn) fn(d); }
+    });
+
+    socket.on('native-audio-subscribe', async (data, callback) => {
+      if (!isLocalHostSocket()) {
+        if (callback) callback({ ok: false, error: 'forbidden_remote' });
+        return;
+      }
+      try {
+        const res = await nativeCaptureCoordinator.subscribe({
+          socketId: socket.id,
+          role: (data && data.role) || 'master',
+          deviceId: data && data.deviceId,
+          channelIndex: data ? data.channelIndex : 0,
+          mode: (data && data.mode) || 'monitor',
+          subUserId: (data && data.subUserId) || 'root',
+          socket,
+          config: (data && data.config) || {},
+          dispatch: buildNativeDispatch()
+        });
+        if (callback) callback(res);
+      } catch (err) {
+        if (callback) callback({ ok: false, error: err.message });
+      }
+    });
+
+    socket.on('native-audio-unsubscribe', (data) => {
+      if (!isLocalHostSocket()) return;
+      nativeCaptureCoordinator.unsubscribe({
+        socketId: socket.id,
+        role: (data && data.role) || 'master'
+      });
+    });
+
+    socket.on('native-audio-state', (data) => {
+      if (!isLocalHostSocket() || !data) return;
+      nativeCaptureCoordinator.updateChannelState({
+        socketId: socket.id,
+        role: data.role || 'master',
+        config: data.config || {}
+      });
+    });
+
     // [v60.Elite] Receptor de metadatos SMPTE (Tanque Ágil - Edge Decoding)
     socket.on('smpte-sync', (data) => {
       if (triggerManager && typeof triggerManager.processSMPTESync === 'function') {
@@ -6510,9 +6566,21 @@ initServer().catch(err => {
   console.error("❌ Fallo crítico al iniciar el servidor:", err);
 });
 
+// [Puerta 3] Puente de eventos SMPTE desde el demonio nativo y limpieza en salida
+nativeCaptureCoordinator.on('smpte-sync', (data) => {
+  try {
+    if (triggerManager && typeof triggerManager.processSMPTESync === 'function') {
+      triggerManager.processSMPTESync(data);
+    }
+    io.emit('smpte-sync', data);
+  } catch (e) { }
+});
+
 // ✅ LIMPIEZA AL CERRAR SERVIDOR: Borrar todo (media + historial) de forma ordenada
 function gracefulShutdown(signal) {
   console.log(`\n🛑 Señal ${signal} recibida. Deteniendo servicios ordenadamente...`);
+
+  try { nativeCaptureCoordinator.shutdown(); } catch (e) { console.error('Error deteniendo NativeAudio:', e); }
 
   if (whisperMgr) {
     try { whisperMgr.stop(); } catch (e) { console.error('Error deteniendo Whisper:', e); }
@@ -6541,3 +6609,4 @@ function gracefulShutdown(signal) {
 
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('exit', () => { try { nativeCaptureCoordinator.shutdown(); } catch (_) { } });

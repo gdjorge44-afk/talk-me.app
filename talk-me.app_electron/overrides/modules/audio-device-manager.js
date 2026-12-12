@@ -47,6 +47,10 @@ class AudioDeviceManager {
         return await soundgrid.discoverNodes();
     }
 
+    _isProHardwareLabel(label = '') {
+        return /soundgrid|waves|dante|madi|digico|ravenna|x32|m32|behringer|focusrite|scarlett|motu|rme|presonus|audiobox|steinberg|midas|allen|heath|uaudio|universal audio|apollo|apogee|ssl|antelope|asio/i.test(String(label || ''));
+    }
+
     _isLocalClient(clientKey) {
         const key = String(clientKey || '').trim().toLowerCase();
         return key === '127.0.0.1' || key === '::1' || key === '::ffff:127.0.0.1' || key === 'localhost';
@@ -193,6 +197,18 @@ class AudioDeviceManager {
 
     async getDeviceChannelInfo(deviceId, deviceLabel = '', clientKey = 'global', direction = 'input') {
         const dir = (direction === 'output') ? 'output' : 'input';
+        // [Puerta 3] Resolución directa para deviceId native: sin pasar por system_profiler ni channelOverrides
+        if (dir === 'input' && String(deviceId || '').startsWith('native:') && process.env.TALKME_NATIVE_AUDIO === '1' && this._isLocalClient(clientKey)) {
+            const nativeCoordinator = require('./native-capture-coordinator');
+            const nativeDevs = await nativeCoordinator.listDevices();
+            const found = nativeDevs.find(d => d.id === deviceId);
+            if (found && found.inputChannels > 0) {
+                return {
+                    channels: this._buildChannelList(found.inputChannels),
+                    meta: { source: 'native', driver: found.driver, name: found.name, sampleRate: found.sampleRate }
+                };
+            }
+        }
         if (process.platform === 'darwin' && this._isLocalClient(clientKey) && deviceLabel) {
             const coreDevices = await this._getMacCoreAudioDevices();
             const matched = this._matchCoreAudioDevice(coreDevices, deviceLabel, dir);
@@ -220,11 +236,35 @@ class AudioDeviceManager {
     /**
      * Get list of all available devices with channel metadata
      */
-    async getDevices() {
+    async getDevices(clientKey = 'global') {
         const devices = {
             input: [],
             output: []
         };
+
+        if (!this._isLocalClient(clientKey || 'global')) {
+            return devices;
+        }
+
+        // [Puerta 3] Dispositivos nativos reales del demonio C++ (solo Host local con TALKME_NATIVE_AUDIO=1)
+        if (process.env.TALKME_NATIVE_AUDIO === '1') {
+            try {
+                const nativeCoordinator = require('./native-capture-coordinator');
+                const nativeDevices = await nativeCoordinator.listDevices();
+                for (const nd of nativeDevices) {
+                    devices.input.push({
+                        id: nd.id,
+                        name: nd.name,
+                        driver: nd.driver,
+                        channels: nd.inputChannels,
+                        sampleRate: nd.sampleRate,
+                        backend: 'native'
+                    });
+                }
+            } catch (e) {
+                console.warn('⚠️ [AUDIO-HW] Degradación automática a modo navegador:', e.message);
+            }
+        }
 
         // 1. Enumerate ASIO Devices (if supported)
         if (this.asioSupported && this.asioInstance) {
@@ -316,6 +356,12 @@ class AudioDeviceManager {
         const dir = (direction === 'output') ? 'output' : 'input';
         const isGenericId = (deviceId === 'default' || deviceId === 'communications');
 
+        // [Puerta 1] Nunca sobrescribir a la baja tarjetas Pro con el tope de 2ch de getUserMedia()
+        const existingCount = this.channelOverrides.get(`${safeClient}:${dir}:${deviceId}`) || this.channelOverrides.get(`${dir}:${deviceId}`) || 0;
+        if (count <= 2 && (existingCount > 2 || this._isProHardwareLabel(label))) {
+            return;
+        }
+
         this.channelOverrides.set(`${safeClient}:${dir}:${deviceId}`, count);
         if (label) {
             this.channelOverrides.set(`${safeClient}:${dir}:${label}`, count);
@@ -343,6 +389,18 @@ class AudioDeviceManager {
         const safeClient = clientKey || 'global';
         const dir = (direction === 'output') ? 'output' : 'input';
         const isGenericId = (deviceId === 'default' || deviceId === 'communications');
+
+        // [Puerta 3] Resolución directa para deviceId native: sin caer en channelOverrides
+        if (dir === 'input' && String(deviceId || '').startsWith('native:') && process.env.TALKME_NATIVE_AUDIO === '1' && this._isLocalClient(safeClient)) {
+            try {
+                const nativeCoordinator = require('./native-capture-coordinator');
+                const nativeDevs = await nativeCoordinator.listDevices();
+                const found = nativeDevs.find(d => d.id === deviceId);
+                if (found && found.inputChannels > 0) {
+                    return this._buildChannelList(found.inputChannels);
+                }
+            } catch (_) { }
+        }
 
         // 0. Prioridad absoluta: Sobrescritura dinámica aislada por cliente y sentido (input/output)
         if (deviceId && this.channelOverrides.has(`${safeClient}:${dir}:${deviceId}`)) {
@@ -394,7 +452,7 @@ class AudioDeviceManager {
             }
         }
 
-        const all = await this.getDevices();
+        const all = await this.getDevices(safeClient);
         const dirDevices = (dir === 'output') ? all.output : all.input;
         
         // 1. Intentar coincidencia exacta por ID de backend nativo según sentido (ej. "asio:..." o "soundgrid:...")
@@ -458,8 +516,18 @@ class AudioDeviceManager {
             if (fs.existsSync(filePath)) {
                 const raw = fs.readFileSync(filePath, 'utf8');
                 const json = JSON.parse(raw);
+                let purged = false;
                 for (const [k, v] of Object.entries(json)) {
-                    this.channelOverrides.set(k, Number(v));
+                    const num = Number(v);
+                    if (num <= 2 && this._isProHardwareLabel(k)) {
+                        purged = true;
+                        continue;
+                    }
+                    this.channelOverrides.set(k, num);
+                }
+                if (purged) {
+                    console.log('🧹 [AUDIO] Purgadas entradas <=2ch contaminadas de tarjetas Pro en channelOverrides.json');
+                    this._saveChannelOverrides();
                 }
                 console.log('🔧 [AUDIO] Channel overrides loaded from JSON');
             }

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\build\CMakeFiles\3566687140aa19375f3d2043057a5e76\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{98AB4BE4-7EF4-3ECF-927B-23BD6EC055EB}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

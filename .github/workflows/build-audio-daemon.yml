@@ -1,0 +1,62 @@
+name: Build Native Audio Daemon (Puerta 2)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/audio-daemon/**'
+      - '.github/workflows/build-audio-daemon.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Optional Steinberg ASIO SDK injection from private secret
+        shell: pwsh
+        env:
+          ASIO_SDK_ZIP_BASE64: ${{ secrets.ASIO_SDK_ZIP_BASE64 }}
+        run: |
+          if ($env:ASIO_SDK_ZIP_BASE64) {
+            [IO.File]::WriteAllBytes("asio_sdk.zip", [Convert]::FromBase64String($env:ASIO_SDK_ZIP_BASE64))
+            Expand-Archive -Path "asio_sdk.zip" -DestinationPath "asio_sdk" -Force
+            Remove-Item "asio_sdk.zip"
+            echo "ASIO_CMAKE_ARG=-DASIO_SDK_DIR=${{ github.workspace }}/asio_sdk" >> $env:GITHUB_ENV
+          } else {
+            echo "ASIO_CMAKE_ARG=" >> $env:GITHUB_ENV
+          }
+
+      - name: Configure & Build (MSVC Static /MT)
+        shell: pwsh
+        run: |
+          cmake -S native/audio-daemon -B build-win -A x64 $env:ASIO_CMAKE_ARG
+          cmake --build build-win --config Release
+          New-Item -ItemType Directory -Force -Path bin/audio | Out-Null
+          Copy-Item build-win/Release/talkme-audio-daemon.exe bin/audio/talkme-audio-daemon.exe -Force
+
+      - name: Upload Windows Daemon Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: talkme-audio-daemon-win-x64
+          path: bin/audio/talkme-audio-daemon.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure & Build (Universal arm64 + x86_64)
+        run: |
+          cmake -S native/audio-daemon -B build-mac -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-mac --config Release
+          mkdir -p bin/audio
+          cp build-mac/talkme-audio-daemon bin/audio/talkme-audio-daemon
+          chmod +x bin/audio/talkme-audio-daemon
+          codesign --force --sign - bin/audio/talkme-audio-daemon
+
+      - name: Upload macOS Daemon Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: talkme-audio-daemon-macos-universal
+          path: bin/audio/talkme-audio-daemon

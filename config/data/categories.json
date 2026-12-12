@@ -1,9 +1,19 @@
 {
   "categories": [
     {
+      "id": "cat_luzfx",
+      "name": "Sonido",
+      "color": "#574fff"
+    },
+    {
       "id": "cat_mmk5tya3txwvf",
       "name": "Luz / FX",
       "color": "#ffc671"
+    },
+    {
+      "id": "cat_mxesz2r1grap1",
+      "name": "VIDEO",
+      "color": "#45bbe2"
     },
     {
       "id": "cat_mmmgly9w15tzw",
@@ -11,24 +21,19 @@
       "color": "#be5ffe"
     },
     {
-      "id": "cat_luzfx",
-      "name": "Sonido",
-      "color": "#574fff"
+      "id": "cat_produccion",
+      "name": "Producción",
+      "color": "#70af89"
     },
     {
       "id": "cat_artistas",
       "name": "Artista",
       "color": "#ff9ebe"
-    },
-    {
-      "id": "cat_produccion",
-      "name": "Producción",
-      "color": "#70af89"
     }
   ],
-  "masterId": "7rAKdyjkJoZ9aQqrAAAF",
+  "masterId": null,
   "masterUsername": "uiuyi",
   "masterCategory": "Sonido",
   "roomPin": null,
-  "lastModified": "2026-11-18T15:57:41.104Z"
+  "lastModified": "2026-12-12T14:33:39.892Z"
 }

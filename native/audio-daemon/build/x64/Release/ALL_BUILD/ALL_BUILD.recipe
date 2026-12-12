@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <ProjectOutputs>
+    <ProjectOutput>
+      <FullPath>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\build\x64\Release\ZERO_CHECK</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\build\Release\talkme-audio-daemon.exe</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\build\x64\Release\ALL_BUILD</FullPath>
+    </ProjectOutput>
+  </ProjectOutputs>
+  <ContentFiles />
+  <SatelliteDlls />
+  <NonRecipeFileRefs />
+</Project>

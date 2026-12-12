@@ -479,9 +479,27 @@
                 }
 
                 const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+                let nativeInputs = Array.isArray(window.lastNativeAudioDevices) ? window.lastNativeAudioDevices : [];
+                if (nativeInputs.length === 0) {
+                    try {
+                        const nr = await fetch('/api/audio/devices');
+                        if (nr.ok) {
+                            const nj = await nr.json();
+                            if (nj && nj.success && nj.data && Array.isArray(nj.data.input)) {
+                                nativeInputs = nj.data.input.filter(d => d && d.backend === 'native');
+                            }
+                        }
+                    } catch (_) { }
+                }
 
                 if (deviceSelect) {
                     deviceSelect.innerHTML = '';
+                    nativeInputs.forEach((nd) => {
+                        const opt = document.createElement('option');
+                        opt.value = nd.id;
+                        opt.textContent = window.formatNativeDeviceLabel ? window.formatNativeDeviceLabel(nd) : `[Nativo] ${nd.name}`;
+                        deviceSelect.appendChild(opt);
+                    });
                     inputs.forEach((dev, idx) => {
                         const opt = document.createElement('option');
                         opt.value = dev.deviceId;
@@ -493,7 +511,13 @@
                     if (warningEl) warningEl.style.display = 'none';
 
                     if (subUser && subUser.mic && subUser.mic.deviceId) {
-                        const exists = inputs.some(d => d.deviceId === subUser.mic.deviceId);
+                        const hasExact = Array.from(deviceSelect.options).some(o => o.value === subUser.mic.deviceId);
+                        if (!hasExact && subUser.mic.label) {
+                            const cleanSubLbl = String(subUser.mic.label).replace(/^\[[^\]]+\]\s*/, '').trim().toLowerCase();
+                            const matchedOpt = Array.from(deviceSelect.options).find(o => o.textContent.replace(/^\[[^\]]+\]\s*/, '').trim().toLowerCase() === cleanSubLbl);
+                            if (matchedOpt) deviceSelect.value = matchedOpt.value;
+                        }
+                        const exists = inputs.some(d => d.deviceId === subUser.mic.deviceId) || nativeInputs.some(d => d.id === subUser.mic.deviceId);
                         if (!exists) {
                             // [v60.ELITE] RECONCILIACIÓN FALLIDA: El hardware ya no está
                             if (warningEl) warningEl.style.display = 'block';
@@ -797,6 +821,36 @@
                     console.log('🔗 [ELITE] Modo Monitor: Sincronizado con hardware activo');
                 }
 
+                // [Puerta 3] Preview en modo nativo (sin getUserMedia) vía evento native-rms
+                if (window.isNativeDeviceId && window.isNativeDeviceId(deviceId)) {
+                    if (window.socket && window.socket.connected) {
+                        window._nativePreviewHandler = (rmsData) => {
+                            if (!rmsData || rmsData.deviceId !== deviceId || rmsData.channel !== channelIndex) return;
+                            const pct = Math.min(100, Math.round((rmsData.rms || 0) * 1000));
+                            const lv = document.getElementById('subUserVolumeLevel');
+                            const thrVal = parseInt(document.getElementById('subUserThreshold')?.value || '50', 10);
+                            if (lv) {
+                                lv.style.width = pct + '%';
+                                if (pct >= thrVal) {
+                                    lv.style.setProperty('background', 'var(--accent-orange)', 'important');
+                                    lv.style.boxShadow = '0 0 10px var(--accent-orange)';
+                                } else {
+                                    lv.style.setProperty('background', 'var(--accent-blue)', 'important');
+                                    lv.style.boxShadow = 'none';
+                                }
+                            }
+                        };
+                        window.socket.on('native-rms', window._nativePreviewHandler);
+                        window.socket.emit('native-audio-subscribe', {
+                            role: 'preview',
+                            deviceId,
+                            channelIndex,
+                            mode: 'monitor'
+                        });
+                    }
+                    return;
+                }
+
                 // [v60.ELITE] 1. PUENTE AL MASTER (Solo si el Master está activo y su hardware soporta el canal pedido)
                 if (window.audioCapture && window.audioCapture.activeSource && window.audioCapture.activeSplitter) {
                     const masterTrack = window.audioCapture.activeSource.mediaStream.getAudioTracks()[0];
@@ -830,7 +884,7 @@
                 }
                 if (!_testStream) {
                     const previewConstraints = window.getEliteConstraints
-                        ? window.getEliteConstraints(deviceId, selectedDevLabel, channelIndex)
+                        ? window.getEliteConstraints(deviceId, selectedDevLabel, cdex)
                         : { audio: { deviceId: (deviceId && deviceId !== 'default') ? { exact: deviceId } : undefined, channelCount: { ideal: Math.max(channelIndex + 1, 2) }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
                     _testStream = await navigator.mediaDevices.getUserMedia(previewConstraints);
                 }
@@ -838,7 +892,20 @@
                 _testSource = _testCtx.createMediaStreamSource(_testStream);
                 const testTrack = _testStream.getAudioTracks()[0];
                 const testSettings = (testTrack && testTrack.getSettings) ? testTrack.getSettings() : {};
-                const maxCh = Math.max(testSettings.channelCount || 1, _testSource.channelCount || 1, channelIndex + 1, 2);
+                const realStreamCh = testSettings.channelCount || _testSource.channelCount || 1;
+                if (channelIndex >= realStreamCh) {
+                    console.warn(`⚠️ [ELITE] Preview Subusuario: el navegador solo entrega ${realStreamCh} canal(es); Ch ${channelIndex + 1} no tiene señal.`);
+                    if (typeof window.showCatFeedback === 'function') {
+                        window.showCatFeedback(`El modo navegador solo entrega ${realStreamCh} canal(es); Ch ${channelIndex + 1} no tiene señal.`, 'error');
+                    }
+                    const isShared = (_testStream === window.mediaStream) || (window._deviceStreamCache && Object.values(window._deviceStreamCache).some(c => c && c.stream === _testStream));
+                    if (!isShared && _testStream) {
+                        try { _testStream.getTracks().forEach(t => t.stop()); } catch (_) { }
+                        _testStream = null;
+                    }
+                    return;
+                }
+                const maxCh = Math.max(realStreamCh, channelIndex + 1, 2);
                 _testSplitter = _testCtx.createChannelSplitter(maxCh);
                 _testAnalyser = _testCtx.createAnalyser();
                 _testAnalyser.fftSize = 1024;
@@ -884,7 +951,7 @@
             const targetPct = Math.min(100, Math.round((d.rms || 0) * 1000));
 
             if (sidebarEl) {
-                // [v60.ELITE] SOBERANÍA: Si estamos editando este usuario en la modal, 
+                // [v60.ELITE] SOBERANÍAmos editando este usuario en la modal, 
                 // ignoramos los datos de red para la sidebar para evitar colisiones con el motor local.
                 const modalIdHidden = document.getElementById('subUserIdHidden')?.value;
                 if (window._modalInManualPreview && modalIdHidden === cleanId) return;

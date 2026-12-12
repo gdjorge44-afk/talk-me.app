@@ -50,7 +50,8 @@
       "gatekeeperAssess": false,
       "identity": "-",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Talk.me necesita acceso al micrófono para transcribir y transmitir voz en tiempo real."
+        "NSMicrophoneUsageDescription": "Talk.me necesita acceso al micrófono para transcribir y transmitir voz en tiempo real.",
+        "NSLocalNetworkUsageDescription": "Talk.me necesita acceso a la red local para enviar comandos OSC/sACN en tiempo real y conectar dispositivos."
       }
     },
     "pkg": {

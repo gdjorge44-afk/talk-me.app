@@ -1,5 +1,6 @@
 [
   {
+    "order": 0,
     "id": "tr_mp5tddxyveb4",
     "name": "01 INTRO+MEZU BAT",
     "direction": "IN",
@@ -341,6 +342,7 @@
     }
   },
   {
+    "order": 0,
     "id": "tr_mp5u2q9k4wh6",
     "name": "01 Intro+Mezu Bat ",
     "type": "osc",
@@ -370,14 +372,14 @@
     "triggerOn": "keyword",
     "keyword": "Intro+Mezu Bat TC",
     "osc": {
-      "host": "192.168.0.34",
+      "host": "192.168.0.23",
       "port": 7000,
       "address": "/composition/layers/1/clips/1/connect",
       "arg": "1"
     }
   },
   {
-    "order": 15,
+    "order": 1,
     "id": "tr_mp5u5i3l0krw",
     "name": "02 ALESARDUI",
     "type": "osc",
@@ -407,7 +409,7 @@
     }
   },
   {
-    "order": 16,
+    "order": 2,
     "id": "tr_mp5u6gqwwlx7",
     "name": "03 FRIO",
     "type": "osc",
@@ -437,7 +439,7 @@
     }
   },
   {
-    "order": 17,
+    "order": 3,
     "id": "tr_mp5u7dv0ov3c",
     "name": "04 Q Si Q No",
     "type": "osc",
@@ -467,7 +469,7 @@
     }
   },
   {
-    "order": 18,
+    "order": 4,
     "id": "tr_mp5ucb4c5qlo",
     "name": "05 Se Piensa ",
     "type": "osc",
@@ -497,7 +499,7 @@
     }
   },
   {
-    "order": 19,
+    "order": 5,
     "id": "tr_mp5ud918yb63",
     "name": "06 Donde Estas",
     "type": "osc",
@@ -527,7 +529,7 @@
     }
   },
   {
-    "order": 20,
+    "order": 6,
     "id": "tr_mp5uei0opbs2",
     "name": "07 Si Muriera",
     "type": "osc",
@@ -557,7 +559,7 @@
     }
   },
   {
-    "order": 21,
+    "order": 7,
     "id": "tr_mp5ufd3gxrpu",
     "name": "08 Que Te De Un Poco El Aire",
     "type": "osc",
@@ -587,7 +589,7 @@
     }
   },
   {
-    "order": 22,
+    "order": 8,
     "id": "tr_mp5ug3tgjkm2",
     "name": "09 Bihotzian",
     "type": "osc",
@@ -617,7 +619,7 @@
     }
   },
   {
-    "order": 23,
+    "order": 9,
     "id": "tr_mp5ugw4psexo",
     "name": "10 Una Rumba",
     "type": "osc",
@@ -647,7 +649,7 @@
     }
   },
   {
-    "order": 24,
+    "order": 10,
     "id": "tr_mp5uj5n9wnh9",
     "name": "11 Zure Falta Dut",
     "type": "osc",
@@ -677,7 +679,7 @@
     }
   },
   {
-    "order": 25,
+    "order": 11,
     "id": "tr_mp5ujwy39tmv",
     "name": "12 Wheezy+Maritxu",
     "type": "osc",
@@ -707,7 +709,7 @@
     }
   },
   {
-    "order": 26,
+    "order": 12,
     "id": "tr_mp5ukwtcjkxs",
     "name": "13 Zure Atzetik",
     "type": "osc",
@@ -737,7 +739,7 @@
     }
   },
   {
-    "order": 27,
+    "order": 13,
     "id": "tr_mp5ulhz7ee5r",
     "name": "14 Sin Preocuparme TC",
     "type": "osc",
@@ -767,7 +769,7 @@
     }
   },
   {
-    "order": 28,
+    "order": 14,
     "id": "tr_mmk8feypuzfq",
     "name": "DONDE ESTAS OSC",
     "type": "osc",
@@ -850,6 +852,35 @@
       "port": 7000,
       "address": "/composition/layers/4/video/opacity",
       "arg": "1"
+    }
+  },
+  {
+    "order": 15,
+    "id": "tr_mxdcf2qpodzb",
+    "name": "Nombre Trigger OUTlkl",
+    "type": "osc",
+    "keyframes": [
+      {
+        "time": 0,
+        "value": 0,
+        "easing": "linear",
+        "hold": 0,
+        "name": "Inicio"
+      },
+      {
+        "time": 500,
+        "value": 1,
+        "easing": "easeOutCubic",
+        "hold": 0,
+        "name": "Pico"
+      }
+    ],
+    "triggerOn": "any_message",
+    "osc": {
+      "host": "127.0.0.1",
+      "port": 9000,
+      "address": "/test",
+      "arg": "1.0"
     }
   }
 ]

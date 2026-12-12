@@ -1422,7 +1422,9 @@ class SocketHandlers {
             return;
         }
 
-        if (this.audio.get('messageSentForCurrentCapture')) return;
+        const activeMasterDevPartial = (document.getElementById('audioDeviceSelect') && document.getElementById('audioDeviceSelect').value) || localStorage.getItem('talkme_preferred_audio_input') || localStorage.getItem('talkme_deviceId') || '';
+        const isNativeMasterPartial = typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(activeMasterDevPartial);
+        if (!isNativeMasterPartial && this.audio.get('messageSentForCurrentCapture')) return;
         let text = (data.text || '').trim();
         if (!text) return;
 
@@ -1579,7 +1581,10 @@ class SocketHandlers {
 
         this.audio.setState({ isWaitingForVosk: false, currentAudioPromise: null });
 
-        if (this.audio.get('messageSentForCurrentCapture')) {
+        const activeMasterDev = (document.getElementById('audioDeviceSelect') && document.getElementById('audioDeviceSelect').value) || localStorage.getItem('talkme_preferred_audio_input') || localStorage.getItem('talkme_deviceId') || '';
+        const isNativeMasterActive = typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(activeMasterDev);
+
+        if (!isNativeMasterActive && this.audio.get('messageSentForCurrentCapture')) {
             console.warn('⚠️ [SocketHandlers] El mensaje para esta captura ya fue enviado. Abortando duplicado.');
             return;
         }

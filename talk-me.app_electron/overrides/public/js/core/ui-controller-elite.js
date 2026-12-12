@@ -283,11 +283,13 @@ window.getEliteConstraints = function (deviceId, label = '', requiredChannel = n
         const minNeeded = Math.max(2, selectedChannel + 1);
         const isUltraHighDensity = /soundgrid|waves|dante|madi|digico|ravenna/i.test(label || '');
 
-        if (parsedCaps > 0 && parsedCaps >= minNeeded) {
+        // [Puerta 1] Nunca pedir exact > 32 en getUserMedia (límite WebAudio kMaxNumberOfChannels=32)
+        // ni forzar exact en matrices de red donde WDM/WASAPI falla con OverconstrainedError.
+        if (!isUltraHighDensity && parsedCaps > 0 && parsedCaps <= 32 && parsedCaps >= minNeeded) {
             baseConstraints.channelCount = { exact: parsedCaps };
             console.log(`🎯 [ELITE] Forzando constraint exacto a ${parsedCaps} canales para evitar downmix del OS.`);
         } else if (isUltraHighDensity) {
-            baseConstraints.channelCount = { ideal: Math.max(32, minNeeded) };
+            baseConstraints.channelCount = { ideal: 32 };
         } else {
             baseConstraints.channelCount = { ideal: minNeeded };
         }
@@ -1807,6 +1809,18 @@ window._deviceStreamCacheCleanup = function () {
 
 window._deviceStreamPromises = window._deviceStreamPromises || {};
 
+window.hasSufficientChannels = function (stream, minChannelIndex) {
+    if (minChannelIndex === null || minChannelIndex === undefined || minChannelIndex <= 0) return true;
+    try {
+        const track = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+        const settings = (track && track.getSettings) ? track.getSettings() : {};
+        const chCount = settings.channelCount || 1;
+        return chCount > minChannelIndex;
+    } catch (_) {
+        return false;
+    }
+};
+
 window.getDeviceStream = async function (deviceId, options = {}) {
     const force = options.force || false;
     const reqCh = (options.requiredChannel !== undefined && options.requiredChannel !== null && !isNaN(parseInt(options.requiredChannel, 10)))
@@ -1817,17 +1831,7 @@ window.getDeviceStream = async function (deviceId, options = {}) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no_media');
     if (!deviceId) deviceId = 'default';
 
-    const hasSufficientChannels = (stream, minChannelIndex) => {
-        if (minChannelIndex === null || minChannelIndex <= 0) return true;
-        try {
-            const track = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
-            const settings = (track && track.getSettings) ? track.getSettings() : {};
-            const chCount = settings.channelCount || 1;
-            return chCount > minChannelIndex;
-        } catch (_) {
-            return false;
-        }
-    };
+    const hasSufficientChannels = window.hasSufficientChannels;
 
     // 1. Si no forzamos, revisar si hay un stream live en caché con suficientes canales
     const cached = window._deviceStreamCache[deviceId];
@@ -1979,6 +1983,16 @@ function queueOrEmit(event, data, callback) {
     }
 }
 
+window.isNativeDeviceId = function (deviceId) {
+    return String(deviceId || '').startsWith('native:');
+};
+
+window.formatNativeDeviceLabel = function (dev) {
+    const drv = String(dev && dev.driver || '').toLowerCase();
+    const badge = drv === 'asio' ? '[Nativo / ASIO]' : (drv === 'coreaudio' ? '[CoreAudio Nativo]' : (drv === 'wasapi' ? '[Nativo / WASAPI]' : '[Nativo]'));
+    return `${badge} ${dev.name}`;
+};
+
 window.switchMic = async function (deviceId) {
     if (!deviceId) {
         deviceId = (typeof audioDeviceSelect !== 'undefined' && audioDeviceSelect) ? audioDeviceSelect.value : null;
@@ -1991,6 +2005,58 @@ window.switchMic = async function (deviceId) {
     window._isSwitchingMic = true;
 
     console.log(` [AUDIO] Cambiando micrófono a: ${deviceId}`);
+
+    // [Puerta 3] Vía nativa (sin getUserMedia) para interfaces multicanal locales
+    if (window.isNativeDeviceId(deviceId)) {
+        try {
+            const old = audioState.get('mediaStream');
+            if (old) {
+                old.getTracks().forEach(t => { try { t.stop(); } catch (_) { } });
+                audioState.setState({ mediaStream: null });
+                window.mediaStream = null;
+            }
+            const channelIndex = (typeof audioState !== 'undefined' && audioState.get) ? (parseInt(audioState.get('inputChannel'), 10) || 0) : 0;
+            audioState.setState({ deviceId });
+            localStorage.setItem('talkme_preferred_audio_input', deviceId);
+            if (window.socket && window.socket.connected) {
+                if (window._nativeMasterRmsHandler) {
+                    try { window.socket.off('native-rms', window._nativeMasterRmsHandler); } catch (_) { }
+                }
+                window._nativeMasterRmsHandler = (d) => {
+                    if (!d || d.role !== 'master') return;
+                    if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
+                    const vol = Math.min(100, Math.max(0, (d.rms || 0) * 1000));
+                    const cur = parseFloat(volumeLevel.style.width) || 0;
+                    const smoothed = cur + (vol - cur) * 0.3;
+                    volumeLevel.style.width = smoothed + '%';
+                };
+                window.socket.on('native-rms', window._nativeMasterRmsHandler);
+                window.socket.emit('native-audio-subscribe', {
+                    role: 'master',
+                    deviceId,
+                    channelIndex,
+                    mode: (typeof isRecording !== 'undefined' && isRecording) ? 'capture' : 'monitor',
+                    subUserId: 'root',
+                    config: {
+                        lang: window.currentLang || 'es',
+                        category: (window.selectedCategories || [])[0] || 'General',
+                        micMode: audioState.get('micMode') || 'auto',
+                        sensitivity: audioState.get('currentSensitivity') ?? 50
+                    }
+                });
+                window.socket.emit('set-master-mic', { deviceId, channel: channelIndex });
+            } else {
+                window.addEventListener('socket-ready', () => {
+                    if (window.isNativeDeviceId(audioState.get('deviceId')) && window.socket && window.socket.connected) {
+                        window.switchMic(audioState.get('deviceId'));
+                    }
+                }, { once: true });
+            }
+            return;
+        } finally {
+            window._isSwitchingMic = false;
+        }
+    }
 
     // 1. Detener flujo actual de forma agresiva
     try {
@@ -2033,7 +2099,23 @@ window.switchMic = async function (deviceId) {
         console.log(` [AUDIO] Nuevo stream obtenido para: ${deviceId}`);
 
         // 3. Reiniciar el análisis de audio con el nuevo stream
-        await setupAudioAnalysis(stream);
+        const analysisRes = await setupAudioAnalysis(stream);
+        if (analysisRes && analysisRes.ok === false) {
+            const isSharedSub = !!(window._subUserPipelines && Object.values(window._subUserPipelines).some(p => p && p.stream === stream));
+            if (!isSharedSub) {
+                try { stream.getTracks().forEach(t => t.stop()); } catch (_) { }
+                if (window._deviceStreamCache && window._deviceStreamCache[deviceId] && window._deviceStreamCache[deviceId].stream === stream) {
+                    delete window._deviceStreamCache[deviceId];
+                }
+            }
+            if (audioState.get('mediaStream') === stream) {
+                audioState.setState({ mediaStream: null });
+            }
+            if (window.mediaStream === stream) {
+                window.mediaStream = null;
+            }
+            return;
+        }
 
         // [v60.ELITE FIX - Sol.2A] Sincronizar micrófono del Master con el backend tras cambio
         const channelIndex = (typeof audioState !== 'undefined' && audioState.get) ? (parseInt(audioState.get('inputChannel')) || 0) : 0;
@@ -2104,13 +2186,30 @@ async function getAudioDevices() {
 
         // 1. Gestionar Micrfonos
         const audioInputs = devices.filter(device => device.kind === 'audioinput');
+        let nativeInputs = [];
+        try {
+            const devResp = await fetch('/api/audio/devices');
+            if (devResp.ok) {
+                const devJson = await devResp.json();
+                if (devJson && devJson.success && devJson.data && Array.isArray(devJson.data.input)) {
+                    nativeInputs = devJson.data.input.filter(d => d && d.backend === 'native');
+                }
+            }
+        } catch (_) { }
+        window.lastNativeAudioDevices = nativeInputs;
         window.lastAudioDevices = audioInputs; // [v60.Elite] Caché para Match de Etiquetas
         audioDeviceSelect.innerHTML = '';
-        if (audioInputs.length === 0) {
+        if (audioInputs.length === 0 && nativeInputs.length === 0) {
             const option = document.createElement('option');
             option.text = localesData.audio?.no_mics_found || 'No se encontraron micrfonos';
             audioDeviceSelect.appendChild(option);
         } else {
+            nativeInputs.forEach((nd) => {
+                const option = document.createElement('option');
+                option.value = nd.id;
+                option.text = window.formatNativeDeviceLabel ? window.formatNativeDeviceLabel(nd) : `[Nativo] ${nd.name}`;
+                audioDeviceSelect.appendChild(option);
+            });
             audioInputs.forEach((device, index) => {
                 const option = document.createElement('option');
                 option.value = device.deviceId;
@@ -2144,17 +2243,19 @@ async function getAudioDevices() {
 
             // Prioridad real: estado activo no-vacío -> savedInput por ID -> savedInputLabel (rotación USB/macOS CoreAudio) -> primera opción
             let resolvedInputId = null;
-            if (stateInputId && stateInputId !== 'default' && audioInputs.some(d => d.deviceId === stateInputId)) {
+            const hasInputOption = (id) => id && (audioInputs.some(d => d.deviceId === id) || nativeInputs.some(d => d.id === id));
+            if (stateInputId && stateInputId !== 'default' && hasInputOption(stateInputId)) {
                 resolvedInputId = stateInputId;
-            } else if (savedInput && audioInputs.some(d => d.deviceId === savedInput)) {
+            } else if (savedInput && hasInputOption(savedInput)) {
                 resolvedInputId = savedInput;
             } else if (savedInputLabel) {
-                const matchedByLabel = Array.from(audioDeviceSelect.options).find(opt => opt.text === savedInputLabel)
+                const cleanSavedLbl = savedInputLabel.replace(/^\[(Nativo\s*\/\s*ASIO|Nativo\s*\/\s*WASAPI|CoreAudio\s+Nativo|Nativo)\]\s*/i, '').trim();
+                const matchedByLabel = Array.from(audioDeviceSelect.options).find(opt => opt.text === savedInputLabel || opt.text.replace(/^\[[^\]]+\]\s*/, '').trim() === cleanSavedLbl)
                     || audioInputs.find(d => d.label === savedInputLabel);
                 if (matchedByLabel) {
                     resolvedInputId = matchedByLabel.value || matchedByLabel.deviceId;
                 }
-            } else if (stateInputId && audioInputs.some(d => d.deviceId === stateInputId)) {
+            } else if (stateInputId && hasInputOption(stateInputId)) {
                 resolvedInputId = stateInputId;
             }
 
@@ -2432,7 +2533,8 @@ async function updateChannelSelectors(type, deviceId) {
                             } else if (isNetworkPoisoned) {
                                 console.log(`🛡️ [ELITE] Topología Matriz de Red activa: Asignando matriz de 128 canales para (${deviceLabel}).`);
                                 count = 128;
-                                localStorage.setItem(cacheKey, count);
+                                // [Puerta 1] No guardar 128 en talkme_caps_ para evitar { exact: 128 } en getUserMedia()
+                                localStorage.removeItem(cacheKey);
                             }
                         }
 
@@ -3730,13 +3832,27 @@ async function pttDown() {
         }
     };
 
+    const currentMasterDeviceId = (typeof audioDeviceSelect !== 'undefined' && audioDeviceSelect && audioDeviceSelect.value) || localStorage.getItem('talkme_preferred_audio_input') || localStorage.getItem('talkme_deviceId') || '';
+    const isNativeMaster = typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(currentMasterDeviceId);
+
     if (!isRecording) {
-        await startRecording(); // Calentamiento: NECESARIO para que mediaStream exista
+        await startRecording(); // Calentamiento: NECESARIO para que mediaStream exista (o suscripción nativa)
+        if (!isNativeMaster) {
+            reenableIOSTrack();
+            if (!isCapturingSpeech) startSpeechCapture();
+        }
+    } else if (!isNativeMaster) {
         reenableIOSTrack();
         if (!isCapturingSpeech) startSpeechCapture();
-    } else {
-        reenableIOSTrack();
-        if (!isCapturingSpeech) startSpeechCapture();
+    }
+
+    if (isNativeMaster && typeof socket !== 'undefined' && socket && socket.connected) {
+        try {
+            socket.emit('native-audio-state', {
+                role: 'master',
+                config: { micMode: 'ptt', isPTTActive: true }
+            });
+        } catch (_) {}
     }
 
     // Verificacin de carrera: si el usuario solt muy rpido (dar margen 250ms para capturar monopalabra en frío)
@@ -3756,6 +3872,20 @@ async function pttDown() {
 
 function pttUp() {
     isPTTActive = false;
+    const currentMasterDeviceId = (typeof audioDeviceSelect !== 'undefined' && audioDeviceSelect && audioDeviceSelect.value) || localStorage.getItem('talkme_preferred_audio_input') || localStorage.getItem('talkme_deviceId') || '';
+    const isNativeMaster = typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(currentMasterDeviceId);
+    if (isNativeMaster) {
+        if (typeof socket !== 'undefined' && socket && socket.connected) {
+            try {
+                socket.emit('native-audio-state', {
+                    role: 'master',
+                    config: { isPTTActive: false }
+                });
+            } catch (_) {}
+        }
+        updateMicButtonsUI();
+        return;
+    }
     endSpeechCapture(true);
 
     // [v60.ELITE] MANTENER MICRO CALIENTE (Desktop/Android) VS LIBERAR HARDWARE (iOS):
@@ -4645,14 +4775,56 @@ if (audioDeviceChannelSelect) {
             stopRecording();
             // Pequeño delay para asegurar que el hardware libere el recurso
             setTimeout(startRecording, 300);
+        } else if (window.isNativeDeviceId && window.isNativeDeviceId(deviceId)) {
+            if (window.socket && window.socket.connected) {
+                if (window._nativeMasterRmsHandler) {
+                    try { window.socket.off('native-rms', window._nativeMasterRmsHandler); } catch (_) { }
+                }
+                window._nativeMasterRmsHandler = (d) => {
+                    if (!d || d.role !== 'master') return;
+                    if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
+                    const vol = Math.min(100, Math.max(0, (d.rms || 0) * 1000));
+                    const cur = parseFloat(volumeLevel.style.width) || 0;
+                    const smoothed = cur + (vol - cur) * 0.3;
+                    volumeLevel.style.width = smoothed + '%';
+                };
+                window.socket.on('native-rms', window._nativeMasterRmsHandler);
+                window.socket.emit('native-audio-subscribe', {
+                    role: 'master',
+                    deviceId,
+                    channelIndex,
+                    mode: 'monitor',
+                    subUserId: 'root',
+                    config: {
+                        lang: window.currentLang || 'es',
+                        category: (window.selectedCategories || [])[0] || 'General',
+                        micMode: audioState.get('micMode') || 'auto',
+                        sensitivity: audioState.get('currentSensitivity') ?? 50
+                    }
+                });
+                window.socket.emit('set-master-mic', { deviceId, channel: channelIndex });
+            } else {
+                window.addEventListener('socket-ready', () => {
+                    if (window.isNativeDeviceId(audioState.get('deviceId')) && window.socket && window.socket.connected) {
+                        window.switchMic(audioState.get('deviceId'));
+                    }
+                }, { once: true });
+            }
         } else {
             const currentStream = audioState.get('mediaStream') || window.mediaStream;
-            if (currentStream && currentStream.active) {
+            if (currentStream && currentStream.active && (!window.hasSufficientChannels || window.hasSufficientChannels(currentStream, channelIndex))) {
                 console.log('🔌 [AUDIO] Reconectando analizador en caliente para canal:', channelIndex + 1);
                 try {
                     setupAudioAnalysis(currentStream);
                 } catch (e) {
                     console.warn('Error reconectando analizador en caliente:', e);
+                }
+            } else if (deviceId && typeof window.switchMic === 'function') {
+                console.log('🎚️ [AUDIO] Renegociando stream en reposo para alcanzar canal:', channelIndex + 1);
+                try {
+                    await window.switchMic(deviceId);
+                } catch (e) {
+                    console.warn('Error renegociando stream en reposo:', e);
                 }
             }
         }
@@ -5606,17 +5778,55 @@ async function startRecording() {
         // Detener los tracks cada vez (como ocurra en v46.4.9) rompa el MediaRecorder.
         // [v60.Elite] VALIDACIÓN DINÁMICA DE HARDWARE
         const currentUiDeviceId = (audioDeviceSelect && audioDeviceSelect.value) ? audioDeviceSelect.value : '';
+        const reqCh = (window.audioState && typeof window.audioState.get === 'function') ? (parseInt(window.audioState.get('inputChannel'), 10) || 0) : 0;
+
+        // [Puerta 3] Si el dispositivo seleccionado es nativo, activar modo 'capture' en el coordinador sin abrir getUserMedia()
+        if (window.isNativeDeviceId && window.isNativeDeviceId(currentUiDeviceId)) {
+            isRecording = true;
+            audioState.setState({ isRecording: true, deviceId: currentUiDeviceId });
+            if (window.socket && window.socket.connected) {
+                if (window._nativeMasterRmsHandler) {
+                    try { window.socket.off('native-rms', window._nativeMasterRmsHandler); } catch (_) { }
+                }
+                window._nativeMasterRmsHandler = (d) => {
+                    if (!d || d.role !== 'master') return;
+                    if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
+                    const vol = Math.min(100, Math.max(0, (d.rms || 0) * 1000));
+                    const cur = parseFloat(volumeLevel.style.width) || 0;
+                    const smoothed = cur + (vol - cur) * 0.3;
+                    volumeLevel.style.width = smoothed + '%';
+                };
+                window.socket.on('native-rms', window._nativeMasterRmsHandler);
+                window.socket.emit('native-audio-subscribe', {
+                    role: 'master',
+                    deviceId: currentUiDeviceId,
+                    channelIndex: reqCh,
+                    mode: 'capture',
+                    subUserId: 'root',
+                    config: {
+                        lang: window.currentLang || 'es',
+                        category: (window.selectedCategories || [])[0] || 'General',
+                        micMode: audioState.get('micMode') || 'auto',
+                        sensitivity: audioState.get('currentSensitivity') ?? 50
+                    }
+                });
+            }
+            updateMicButtonsUI();
+            return;
+        }
+
         const streamDeviceId = (mediaStream && mediaStream.getAudioTracks()[0]) ? mediaStream.getAudioTracks()[0].getSettings().deviceId : null;
 
         // Si el usuario seleccionó algo, el hardware debe coincidir exactamente.
         const isCorrectDevice = streamDeviceId && currentUiDeviceId && (streamDeviceId === currentUiDeviceId);
-        const existingStreamActive = isCorrectDevice && mediaStream && mediaStream.active && mediaStream.getAudioTracks().every(t => t.readyState === 'live');
+        const hasEnoughCh = !window.hasSufficientChannels || window.hasSufficientChannels(mediaStream, reqCh);
+        const existingStreamActive = isCorrectDevice && hasEnoughCh && mediaStream && mediaStream.active && mediaStream.getAudioTracks().every(t => t.readyState === 'live');
 
         const stream = existingStreamActive ? mediaStream : await (async () => {
             // [v60.ELITE] Negociación multicanal de alto rendimiento
             const deviceId = audioDeviceSelect.value || 'default';
             const deviceLabel = audioDeviceSelect.selectedOptions[0]?.text || '';
-            const eliteConstraints = getEliteConstraints(deviceId, deviceLabel);
+            const eliteConstraints = getEliteConstraints(deviceId, deviceLabel, reqCh);
 
             let newStream = null;
             let lastError = null;
@@ -5628,16 +5838,19 @@ async function startRecording() {
                 lastError = err;
                 console.debug(' Perfil élite falló, reintentando con fallback permisivo:', err.message);
 
-                // Fallback permisivo si el hardware rechaza la negociación multicanal estricta
+                // [Puerta 1] Relajar channelCount a { ideal } manteniendo el deviceId elegido (sin saltar a 'default')
                 try {
-                    const fallbackConstraints = window.getEliteConstraints ? window.getEliteConstraints(deviceId, deviceLabel) : { audio: { deviceId: { exact: deviceId } } };
+                    const fallbackAudio = {
+                        channelCount: { ideal: Math.max(2, reqCh + 1) },
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    };
+                    if (deviceId && deviceId !== 'default') fallbackAudio.deviceId = { exact: deviceId };
+                    const fallbackConstraints = { audio: fallbackAudio };
                     newStream = await navigator.mediaDevices.getUserMedia(fallbackConstraints);
                 } catch (err2) {
                     lastError = err2;
-                    try {
-                        const genericConstraints = window.getEliteConstraints ? window.getEliteConstraints('default', '') : { audio: true };
-                        newStream = await navigator.mediaDevices.getUserMedia(genericConstraints);
-                    } catch (e) { }
                 }
             }
 
@@ -5676,7 +5889,11 @@ async function startRecording() {
         // UI
         updateMicButtonsUI();
 
-        await setupAudioAnalysis(stream);
+        const analysisRes = await setupAudioAnalysis(stream);
+        if (analysisRes && analysisRes.ok === false) {
+            if (typeof stopRecording === 'function') stopRecording();
+            return;
+        }
 
         // Transcripcin se maneja completamente en servidor (Vosk o fallback local)
         // No se necesita configuracin adicional del lado cliente
@@ -5702,6 +5919,30 @@ async function startRecording() {
 
 function stopRecording() {
     isRecording = false;
+    if (typeof audioState !== 'undefined' && audioState && audioState.setState) {
+        audioState.setState({ isRecording: false });
+    }
+
+    // [Puerta 3] En modo nativo, degradar Master de 'capture' a 'monitor' para mantener vivo el vúmetro sin tocar mediaStream
+    const currentUiDeviceId = (typeof audioDeviceSelect !== 'undefined' && audioDeviceSelect) ? audioDeviceSelect.value : (audioState && audioState.get ? audioState.get('deviceId') : '');
+    if (window.isNativeDeviceId && window.isNativeDeviceId(currentUiDeviceId)) {
+        const chIdx = (audioState && audioState.get) ? (parseInt(audioState.get('inputChannel'), 10) || 0) : 0;
+        if (window.socket && window.socket.connected) {
+            window.socket.emit('native-audio-subscribe', {
+                role: 'master',
+                deviceId: currentUiDeviceId,
+                channelIndex: chIdx,
+                mode: 'monitor',
+                subUserId: 'root'
+            });
+        }
+        updateMicButtonsUI();
+        if (statusIndicatorText && localesData.chat) {
+            statusIndicatorText.textContent = localesData.chat.status_silent || 'SILENT';
+        }
+        if (statusIndicator) statusIndicator.className = 'status-indicator silent';
+        return;
+    }
 
     if (isCapturingSpeech) endSpeechCapture(false);
 
@@ -6900,15 +7141,23 @@ function updateUsersList(users) {
                     // [v60.ELITE] AUTO-IGNITION: Si es mo y no est capturando, intentamos iniciar captura automáticamente
                     if (su.mic && su.mic.deviceId) {
                         const isCapturing = !!(window._subUserPipelines && window._subUserPipelines[su.subUserId]);
-                        if (!isCapturing && !window._reconnectingSubUsers?.[su.subUserId]) {
+                        const sig = `${su.mic.deviceId}:${parseInt(su.mic.channel, 10) || 0}`;
+                        window._subUserBlockedSignature = window._subUserBlockedSignature || {};
+                        const isBlockedForSig = window._subUserBlockedSignature[su.subUserId] === sig;
+                        if (!isCapturing && !isBlockedForSig && !window._reconnectingSubUsers?.[su.subUserId]) {
                             window._reconnectingSubUsers = window._reconnectingSubUsers || {};
                             window._reconnectingSubUsers[su.subUserId] = true;
 
                             console.log(`🚀 [ELITE] Auto-Ignition: Re-iniciando captura para "${su.name}"`);
-                            setTimeout(() => {
+                            setTimeout(async () => {
                                 try {
                                     if (typeof window.startSubUserCapture === 'function') {
-                                        window.startSubUserCapture(su.subUserId, su.mic, su.lang || 'es', su.threshold || 0.5, su.category);
+                                        const res = await window.startSubUserCapture(su.subUserId, su.mic, su.lang || 'es', su.threshold || 0.5, su.category);
+                                        if (res && res.ok === false && res.error === 'insufficient_channels') {
+                                            window._subUserBlockedSignature[su.subUserId] = sig;
+                                        } else if (res && res.ok) {
+                                            delete window._subUserBlockedSignature[su.subUserId];
+                                        }
                                     }
                                 } catch (e) {
                                     console.warn(`❌ [ELITE] Fallo en Auto-Ignition para ${su.name}:`, e.message);

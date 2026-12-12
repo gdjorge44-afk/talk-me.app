@@ -30,7 +30,7 @@
   "triggerOn": "keyword",
   "keyword": "Intro+Mezu Bat TC",
   "osc": {
-    "host": "192.168.0.34",
+    "host": "192.168.0.23",
     "port": 7000,
     "address": "/composition/layers/1/clips/1/connect",
     "arg": "1"

@@ -1404,8 +1404,11 @@ export class SettingsUI {
      * Comprueba si el dispositivo seleccionado en la UI coincide con el track activo.
      */
     async verifyHardwareIntegrity() {
-        const stream = this.audio.get('mediaStream') || window.mediaStream;
         const audioSelect = this.dom.get('audio', 'deviceSelect') || document.getElementById('audioDeviceSelect');
+        const currentDevId = this.audio.get('deviceId') || (audioSelect ? audioSelect.value : '');
+        if (String(currentDevId || '').startsWith('native:')) return;
+
+        const stream = this.audio.get('mediaStream') || window.mediaStream;
         
         if (!stream || !audioSelect) return;
 
@@ -1511,9 +1514,24 @@ export class SettingsUI {
             if (audioSelect) audioSelect.value = savedAudioId;
         }
         
-        const savedChannel = localStorage.getItem('talkme_preferred_audio_channel');
-        if (savedChannel !== null) {
-            this.audio.setState({ inputChannel: parseInt(savedChannel) });
+        // [Puerta 1] Unificar talkme_device_channels con migración suave desde talkme_preferred_audio_channel
+        let resolvedChannel = null;
+        try {
+            const mapping = JSON.parse(localStorage.getItem('talkme_device_channels') || '{}');
+            const targetDevice = savedAudioId || this.audio.get('deviceId') || 'default';
+            if (mapping[targetDevice] && mapping[targetDevice].input !== undefined) {
+                resolvedChannel = parseInt(mapping[targetDevice].input, 10);
+            } else {
+                const legacyCh = localStorage.getItem('talkme_preferred_audio_channel');
+                if (legacyCh !== null) {
+                    resolvedChannel = parseInt(legacyCh, 10);
+                    mapping[targetDevice] = Object.assign(mapping[targetDevice] || {}, { input: resolvedChannel });
+                    localStorage.setItem('talkme_device_channels', JSON.stringify(mapping));
+                }
+            }
+        } catch (_) { }
+        if (resolvedChannel !== null && !isNaN(resolvedChannel)) {
+            this.audio.setState({ inputChannel: resolvedChannel });
         }
 
         // [Hermes TTS] Restaurar preferencias del usuario

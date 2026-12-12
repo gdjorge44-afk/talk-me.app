@@ -1,0 +1,31 @@
+{
+  "_talkmeFormat": "trigger-v60-tkm",
+  "order": 15,
+  "id": "tr_mxdcf2qpodzb",
+  "name": "Nombre Trigger OUTlkl",
+  "type": "osc",
+  "keyframes": [
+    {
+      "time": 0,
+      "value": 0,
+      "easing": "linear",
+      "hold": 0,
+      "name": "Inicio"
+    },
+    {
+      "time": 500,
+      "value": 1,
+      "easing": "easeOutCubic",
+      "hold": 0,
+      "name": "Pico"
+    }
+  ],
+  "triggerOn": "any_message",
+  "osc": {
+    "host": "127.0.0.1",
+    "port": 9000,
+    "address": "/test",
+    "arg": "1.0"
+  },
+  "direction": "OUT"
+}

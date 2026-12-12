@@ -37,6 +37,8 @@ if exist ..\bin\tts xcopy /s /e /y /r ..\bin\tts app_build\bin\tts\
 if exist ..\storage\models\tts xcopy /s /e /y /r ..\storage\models\tts app_build\storage\models\tts\
 if exist ..\bin\whisper xcopy /s /e /y /r ..\bin\whisper app_build\bin\whisper\
 if exist ..\storage\models\whisper xcopy /s /e /y /r ..\storage\models\whisper app_build\storage\models\whisper\
+if exist ..\bin\audio xcopy /s /e /y /r ..\bin\audio app_build\bin\audio\
+del /q app_build\bin\audio\*.pdb app_build\bin\audio\*.lib app_build\bin\audio\*.exp 2>NUL
 
 echo [3.5/6] Purgando artefactos intermedios y simbolos de depuracion en bin...
 del /s /q app_build\bin\*.pdb 2>NUL

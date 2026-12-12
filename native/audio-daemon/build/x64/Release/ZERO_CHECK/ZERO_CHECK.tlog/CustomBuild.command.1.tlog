@@ -1,0 +1,10 @@
+^F:\TALK-ME\OCTUBRE\TALK.ME_V60_22-07-26  - EDIT - COPIA 09-09-2026-21-10-26\NATIVE\AUDIO-DAEMON\BUILD\CMAKEFILES\3566687140AA19375F3D2043057A5E76\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" "-SF:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon" "-BF:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build" --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file "F:/Talk-me/Octubre/Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26/native/audio-daemon/build/talkme_audio_daemon.sln"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
