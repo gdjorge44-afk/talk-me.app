@@ -2044,11 +2044,13 @@ window.switchMic = async function (deviceId) {
                 });
                 window.socket.emit('set-master-mic', { deviceId, channel: channelIndex });
             } else {
-                window.addEventListener('socket-ready', () => {
+                const onReadyNative = () => {
                     if (window.isNativeDeviceId(audioState.get('deviceId')) && window.socket && window.socket.connected) {
                         window.switchMic(audioState.get('deviceId'));
                     }
-                }, { once: true });
+                };
+                window.addEventListener('socket-ready', onReadyNative, { once: true });
+                if (window.socket && window.socket.connected) onReadyNative();
             }
             return;
         } finally {
@@ -4807,11 +4809,13 @@ if (audioDeviceChannelSelect) {
                 });
                 window.socket.emit('set-master-mic', { deviceId, channel: channelIndex });
             } else {
-                window.addEventListener('socket-ready', () => {
+                const onReadyNative = () => {
                     if (window.isNativeDeviceId(audioState.get('deviceId')) && window.socket && window.socket.connected) {
                         window.switchMic(audioState.get('deviceId'));
                     }
-                }, { once: true });
+                };
+                window.addEventListener('socket-ready', onReadyNative, { once: true });
+                if (window.socket && window.socket.connected) onReadyNative();
             }
         } else {
             const currentStream = audioState.get('mediaStream') || window.mediaStream;
