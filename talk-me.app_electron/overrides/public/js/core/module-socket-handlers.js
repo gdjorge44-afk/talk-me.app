@@ -1568,11 +1568,24 @@ class SocketHandlers {
                 if (buf && buf.type === 'Buffer' && Array.isArray(buf.data)) buf = new Uint8Array(buf.data);
                 if (buf instanceof ArrayBuffer || ArrayBuffer.isView(buf)) {
                     const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf.buffer || buf);
-                    if (typeof window.encodeWAV === 'function' && (!data.mimeType || data.mimeType.includes('pcm'))) {
-                        const i16 = new Int16Array(u8.buffer, u8.byteOffset, Math.floor(u8.byteLength / 2));
-                        const f32 = new Float32Array(i16.length);
-                        for (let i = 0; i < i16.length; i++) f32[i] = i16[i] / 32768;
-                        pendingAudioBlob = window.encodeWAV(f32, 16000);
+                    if (!data.mimeType || data.mimeType.includes('pcm')) {
+                        const wavHeader = new ArrayBuffer(44);
+                        const v = new DataView(wavHeader);
+                        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+                        writeStr(0, 'RIFF');
+                        v.setUint32(4, 36 + u8.byteLength, true);
+                        writeStr(8, 'WAVE');
+                        writeStr(12, 'fmt ');
+                        v.setUint32(16, 16, true);
+                        v.setUint16(20, 1, true);
+                        v.setUint16(22, 1, true);
+                        v.setUint32(24, 16000, true);
+                        v.setUint32(28, 32000, true);
+                        v.setUint16(32, 2, true);
+                        v.setUint16(34, 16, true);
+                        writeStr(36, 'data');
+                        v.setUint32(40, u8.byteLength, true);
+                        pendingAudioBlob = new Blob([wavHeader, u8], { type: 'audio/wav' });
                         pendingMimeType = 'audio/wav';
                     } else {
                         pendingMimeType = data.mimeType || 'audio/wav';
