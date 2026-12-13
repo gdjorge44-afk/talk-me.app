@@ -2272,18 +2272,27 @@ async function getAudioDevices() {
             if (resolvedInputId) {
                 audioDeviceSelect.value = resolvedInputId;
                 localStorage.setItem('talkme_preferred_audio_input', resolvedInputId);
-                if (typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(resolvedInputId) && stateInputId !== resolvedInputId && !window._nativeAutoSwitching) {
-                    window._nativeAutoSwitching = true;
-                    Promise.resolve(switchMic(resolvedInputId)).finally(() => { window._nativeAutoSwitching = false; });
-                }
                 const selectedOpt = audioDeviceSelect.options[audioDeviceSelect.selectedIndex];
                 if (selectedOpt && selectedOpt.text) {
                     localStorage.setItem('talkme_preferred_audio_label', selectedOpt.text);
                 }
             }
 
-            // Actualizar canales para el micro seleccionado
+            // Actualizar canales para el micro seleccionado ANTES de activar captura nativa
             await updateChannelSelectors('input', audioDeviceSelect.value);
+
+            if (resolvedInputId && typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(resolvedInputId) && stateInputId !== resolvedInputId && !window._nativeAutoSwitching) {
+                const triggerNativeAutoSwitch = () => {
+                    if (window._nativeAutoSwitching) return;
+                    window._nativeAutoSwitching = true;
+                    Promise.resolve(switchMic(resolvedInputId)).finally(() => { window._nativeAutoSwitching = false; });
+                };
+                if (window.socket && window.socket.connected) {
+                    triggerNativeAutoSwitch();
+                } else if (window.socket && typeof window.socket.once === 'function') {
+                    window.socket.once('connect', triggerNativeAutoSwitch);
+                }
+            }
         }
 
         // 2. Gestionar Salidas (Solo si el navegador soporta setSinkId)
