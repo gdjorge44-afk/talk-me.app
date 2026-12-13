@@ -4432,6 +4432,16 @@ function applyMicMode(mode) {
         if (micControlTitle) micControlTitle.textContent = audioL.mic_level || 'Nivel de Entrada y Umbral';
     }
 
+    const curDevMode = (typeof audioDeviceSelect !== 'undefined' && audioDeviceSelect && audioDeviceSelect.value) || localStorage.getItem('talkme_preferred_audio_input') || '';
+    if (typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(curDevMode) && typeof socket !== 'undefined' && socket && socket.connected) {
+        try {
+            socket.emit('native-audio-state', {
+                role: 'master',
+                config: { micMode: mode, isPTTActive: false }
+            });
+        } catch (_) {}
+    }
+
     updateMicButtonsUI();
 }
 

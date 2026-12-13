@@ -317,8 +317,14 @@ class NativeCaptureCoordinator extends EventEmitter {
         });
 
         if (!this.openDevices.has(deviceId)) {
+            for (const prevDev of Array.from(this.openDevices)) {
+                if (prevDev !== deviceId) {
+                    this._sendCmd({ cmd: 'stop', deviceId: prevDev });
+                    this.openDevices.delete(prevDev);
+                }
+            }
             this.activeDeviceId = deviceId;
-        this._sendCmd({ cmd: 'start', deviceId });
+            this._sendCmd({ cmd: 'start', deviceId });
             this.openDevices.add(deviceId);
         }
 
