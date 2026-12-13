@@ -473,8 +473,10 @@
                 const devices = await navigator.mediaDevices.enumerateDevices();
                 const hasLabels = devices.some(d => d.label !== "");
                 const isMasterActive = !!(window.audioCapture && window.audioCapture.activeSource);
+                const masterPrefDev = (window.audioState && window.audioState.get && window.audioState.get('deviceId')) || localStorage.getItem('talkme_preferred_audio_input') || '';
+                const isNativeMasterOpen = typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(masterPrefDev);
 
-                if (!hasLabels && !isMasterActive) {
+                if (!hasLabels && !isMasterActive && !isNativeMasterOpen) {
                     const preferredId = localStorage.getItem('talkme_preferred_audio_input') || localStorage.getItem('talkme_deviceId') || 'default';
                     const constraints = window.getEliteConstraints ? window.getEliteConstraints(preferredId, '') : { audio: true };
                     await navigator.mediaDevices.getUserMedia(constraints).catch(() => { });
@@ -533,8 +535,14 @@
                         deviceSelect.value = subUser.mic.deviceId;
                         await fillSubModalChannels(subUser.mic.deviceId);
                         if (channelSelect) channelSelect.value = String(subUser.mic.channel || 0);
+                        startMicPreview(subUser.mic.deviceId, parseInt(channelSelect?.value || '0', 10) || 0);
                     } else if (deviceSelect.options.length > 0) {
+                        const masterDev = (window.audioState && window.audioState.get && window.audioState.get('deviceId')) || localStorage.getItem('talkme_preferred_audio_input') || '';
+                        if (masterDev && Array.from(deviceSelect.options).some(o => o.value === masterDev)) {
+                            deviceSelect.value = masterDev;
+                        }
                         await fillSubModalChannels(deviceSelect.value);
+                        startMicPreview(deviceSelect.value, parseInt(channelSelect?.value || '0', 10) || 0);
                     }
                 }
             } catch (e) {
@@ -735,6 +743,13 @@
                     _testStream = null;
                 }
 
+                if (window._nativePreviewHandler && window.socket) {
+                    try { window.socket.off('native-rms', window._nativePreviewHandler); } catch (_) { }
+                    window._nativePreviewHandler = null;
+                }
+                if (window.socket && window.socket.connected) {
+                    try { window.socket.emit('native-audio-unsubscribe', { role: 'preview' }); } catch (_) { }
+                }
                 _testSmoothedVolume = 0;
                 const lv = document.getElementById('subUserVolumeLevel');
                 if (lv) lv.style.width = '0%';

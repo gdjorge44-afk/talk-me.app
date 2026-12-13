@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "name": "Sub-usuario",
+    "category": "cat_luzfx",
+    "lang": "es",
+    "color": null,
+    "mic": {
+      "deviceId": "native:wasapi:Micrófono (2- UMC404HD 192k)",
+      "channel": 1,
+      "label": "[Nativo / WASAPI] Micrófono (2- UMC404HD 192k)"
+    },
+    "threshold": 0.5,
+    "subUserId": "037e29ba-fc95-4f90-9ad9-550e8fac8e11",
+    "rootUserId": "id1HSmUVBQAzHO78AAAB",
+    "rootUsername": "454"
+  }
+]

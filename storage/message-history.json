@@ -1,0 +1,18 @@
+[
+  {
+    "_msgId": "mxlvavfle4jhc",
+    "user": "Sub-usuario",
+    "text": "Escuchas cuando te hablo",
+    "time": "14:16:32",
+    "timestamp": 1797167792289,
+    "audioData": null,
+    "audioUrl": "/recordings/mxlvavfle4jhc.wav",
+    "mimeType": "audio/wav",
+    "category": "cat_luzfx",
+    "streamId": "sub-st-037e29ba-fc95-4f90-9ad9-550e8fac8e11-1797167792284",
+    "imageUrl": null,
+    "subUserId": "037e29ba-fc95-4f90-9ad9-550e8fac8e11",
+    "rootUser": "454",
+    "rootCategory": "Regiduria"
+  }
+]
