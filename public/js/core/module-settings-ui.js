@@ -329,6 +329,9 @@ export class SettingsUI {
             setTimeout(() => {
                 this.initHardwareStatus();
                 this.verifyHardwareIntegrity();
+                if (typeof window.refreshAudioChannelUsageLabels === 'function') {
+                    window.refreshAudioChannelUsageLabels();
+                }
                 this.syncHermesUIState();
                 this.populateHermesVoices();
                 if (typeof window.recalculateLangScrollMasks === 'function') {

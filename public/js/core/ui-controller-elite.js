@@ -2561,21 +2561,7 @@ async function updateChannelSelectors(type, deviceId) {
         }
 
         // 3. Poblar el selector y gestionar visibilidad
-        // [v60.ELITE] Detectar canales ocupados por sub-usuarios activos del Master actual
-        const occupiedBySubUser = {};
-        if (type === 'input' && Array.isArray(window.lastUsersData)) {
-            const myName = window.currentUsername || (typeof username !== 'undefined' ? username : null);
-            const me = window.lastUsersData.find(u => u && u.username === myName);
-            const subs = (me && Array.isArray(me.subUsers)) ? me.subUsers : [];
-            subs.forEach(su => {
-                if (su && su.mic && su.mic.deviceId && typeof window.areDevicesIdentical === 'function' && window.areDevicesIdentical(su.mic.deviceId, deviceId)) {
-                    const chIdx = parseInt(su.mic.channel ?? 0, 10);
-                    if (!Number.isNaN(chIdx)) {
-                        occupiedBySubUser[chIdx] = su.name || 'Sub-usuario';
-                    }
-                }
-            });
-        }
+        const occupiedBySubUser = (type === 'input') ? getOccupiedInputChannelsBySubUsers(deviceId) : {};
 
         select.innerHTML = '';
         channels.forEach(ch => {
@@ -6927,8 +6913,47 @@ function triggerFlashlightSequence(track) {
     }, 150);
 }
 
+function getOccupiedInputChannelsBySubUsers(deviceId) {
+    const occupied = {};
+    if (!deviceId || !Array.isArray(window.lastUsersData)) return occupied;
+    const myName = window.currentUsername || (typeof username !== 'undefined' ? username : null);
+    const me = window.lastUsersData.find(u => u && u.username === myName);
+    const subs = (me && Array.isArray(me.subUsers)) ? me.subUsers : [];
+    subs.forEach(su => {
+        if (su && su.mic && su.mic.deviceId && typeof window.areDevicesIdentical === 'function' && window.areDevicesIdentical(su.mic.deviceId, deviceId)) {
+            const chIdx = parseInt(su.mic.channel ?? 0, 10);
+            if (!Number.isNaN(chIdx)) {
+                occupied[chIdx] = su.name || 'Sub-usuario';
+            }
+        }
+    });
+    return occupied;
+}
+
+window.refreshAudioChannelUsageLabels = function () {
+    const devSelect = document.getElementById('audioDeviceSelect');
+    const chSelect = document.getElementById('audioDeviceChannelSelect');
+    if (!devSelect || !chSelect || !chSelect.options.length) return;
+    const occupied = getOccupiedInputChannelsBySubUsers(devSelect.value);
+    Array.from(chSelect.options).forEach(opt => {
+        const chIdx = parseInt(opt.value, 10);
+        const baseLabel = opt.textContent.replace(/\s*-\s*\(En uso por .*\)$/, '');
+        const ownerName = occupied[chIdx];
+        if (ownerName) {
+            opt.textContent = `${baseLabel} - (En uso por ${ownerName})`;
+            opt.disabled = true;
+        } else {
+            opt.textContent = baseLabel;
+            opt.disabled = false;
+        }
+    });
+};
+
 function updateUsersList(users) {
     lastUsersData = users; // Guardar para re-renderizar al cambiar idioma
+    if (typeof window.refreshAudioChannelUsageLabels === 'function') {
+        window.refreshAudioChannelUsageLabels();
+    }
     if (usersListTitle && localesData.sidebar) {
         const _titleText = usersListTitle.querySelector && usersListTitle.querySelector('.users-list-text') || usersListTitle;
         _titleText.textContent = `${localesData.sidebar.users} (${users.length})`;
