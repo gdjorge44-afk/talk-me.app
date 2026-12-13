@@ -2027,6 +2027,12 @@ window.switchMic = async function (deviceId) {
                     if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
                     const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
                     volumeLevel.style.width = vol + '%';
+                    const thr = (typeof sensitivity !== 'undefined') ? sensitivity : 50;
+                    const isOrange = (typeof micMode !== 'undefined' && micMode === 'ptt')
+                        ? (typeof isPTTActive !== 'undefined' && isPTTActive)
+                        : (vol >= thr);
+                    volumeLevel.style.setProperty('background', isOrange ? 'var(--accent-orange)' : 'var(--accent-blue)', 'important');
+                    volumeLevel.style.boxShadow = isOrange ? '0 0 10px var(--accent-orange)' : 'none';
                 };
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
@@ -4792,6 +4798,12 @@ if (audioDeviceChannelSelect) {
                     if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
                     const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
                     volumeLevel.style.width = vol + '%';
+                    const thr = (typeof sensitivity !== 'undefined') ? sensitivity : 50;
+                    const isOrange = (typeof micMode !== 'undefined' && micMode === 'ptt')
+                        ? (typeof isPTTActive !== 'undefined' && isPTTActive)
+                        : (vol >= thr);
+                    volumeLevel.style.setProperty('background', isOrange ? 'var(--accent-orange)' : 'var(--accent-blue)', 'important');
+                    volumeLevel.style.boxShadow = isOrange ? '0 0 10px var(--accent-orange)' : 'none';
                 };
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
@@ -5804,6 +5816,12 @@ async function startRecording() {
                     if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
                     const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
                     volumeLevel.style.width = vol + '%';
+                    const thr = (typeof sensitivity !== 'undefined') ? sensitivity : 50;
+                    const isOrange = (typeof micMode !== 'undefined' && micMode === 'ptt')
+                        ? (typeof isPTTActive !== 'undefined' && isPTTActive)
+                        : (vol >= thr);
+                    volumeLevel.style.setProperty('background', isOrange ? 'var(--accent-orange)' : 'var(--accent-blue)', 'important');
+                    volumeLevel.style.boxShadow = isOrange ? '0 0 10px var(--accent-orange)' : 'none';
                 };
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
