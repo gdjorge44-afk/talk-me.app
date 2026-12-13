@@ -15,7 +15,7 @@
 ########################
 
 //Path to Steinberg ASIO SDK root
-ASIO_SDK_DIR:PATH=C:/Dev/ASIO_SDK/ASIOSDK
+ASIO_SDK_DIR:PATH=C:/Users/Jorge/Downloads/ASIO-SDK_2.3.5/ASIOSDK
 
 //Path to a program.
 CMAKE_AR:FILEPATH=C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/lib.exe

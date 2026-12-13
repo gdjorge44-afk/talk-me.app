@@ -117,11 +117,21 @@ if [ "$IS_WIN" = false ]; then
 [ -f "app_build/bin/audio/talkme-audio-daemon" ] && chmod +x app_build/bin/audio/talkme-audio-daemon
     if [ "$(uname -s)" = "Darwin" ]; then
         xattr -cr app_build/bin 2>/dev/null || true
-        find app_build/bin -type f \( -name "*.dylib" -o -name "*.so" -o -name "Python" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
-        [ -f "app_build/bin/translate/Release/madlad-translator" ] && codesign --force --sign - app_build/bin/translate/Release/madlad-translator || true
-        [ -f "app_build/bin/tts/Release/piper" ] && codesign --force --sign - app_build/bin/tts/Release/piper || true
-        [ -f "app_build/bin/whisper/Release/whisper-server" ] && codesign --force --sign - app_build/bin/whisper/Release/whisper-server || true
-[ -f "app_build/bin/audio/talkme-audio-daemon" ] && codesign --force --sign - app_build/bin/audio/talkme-audio-daemon || true
+        SIGN_ID="${APPLE_SIGNING_IDENTITY:-${CSC_NAME:--}}"
+        DAEMON_ENTITLEMENTS="build/entitlements.audio-daemon.plist"
+        if [ "$SIGN_ID" != "-" ]; then
+            find app_build/bin -type f \( -name "*.dylib" -o -name "*.so" -o -name "Python" \) -exec codesign --force --timestamp --options runtime --sign "$SIGN_ID" {} \;
+            [ -f "app_build/bin/translate/Release/madlad-translator" ] && codesign --force --timestamp --options runtime --sign "$SIGN_ID" app_build/bin/translate/Release/madlad-translator || true
+            [ -f "app_build/bin/tts/Release/piper" ] && codesign --force --timestamp --options runtime --sign "$SIGN_ID" app_build/bin/tts/Release/piper || true
+            [ -f "app_build/bin/whisper/Release/whisper-server" ] && codesign --force --timestamp --options runtime --sign "$SIGN_ID" app_build/bin/whisper/Release/whisper-server || true
+            [ -f "app_build/bin/audio/talkme-audio-daemon" ] && codesign --force --timestamp --options runtime --entitlements "$DAEMON_ENTITLEMENTS" --sign "$SIGN_ID" app_build/bin/audio/talkme-audio-daemon || true
+        else
+            find app_build/bin -type f \( -name "*.dylib" -o -name "*.so" -o -name "Python" \) -exec codesign --force --sign - {} \; 2>/dev/null || true
+            [ -f "app_build/bin/translate/Release/madlad-translator" ] && codesign --force --sign - app_build/bin/translate/Release/madlad-translator || true
+            [ -f "app_build/bin/tts/Release/piper" ] && codesign --force --sign - app_build/bin/tts/Release/piper || true
+            [ -f "app_build/bin/whisper/Release/whisper-server" ] && codesign --force --sign - app_build/bin/whisper/Release/whisper-server || true
+            [ -f "app_build/bin/audio/talkme-audio-daemon" ] && codesign --force --sign - app_build/bin/audio/talkme-audio-daemon || true
+        fi
     fi
 fi
 if [ -d "../storage/models/tts" ]; then

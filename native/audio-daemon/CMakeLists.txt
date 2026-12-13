@@ -33,6 +33,7 @@ set(DAEMON_SOURCES
 if(WIN32 AND ASIO_SDK_DIR AND EXISTS "${ASIO_SDK_DIR}/common/asio.cpp")
     message(STATUS "[Talk.me Audio] Enabling Steinberg ASIO support from: ${ASIO_SDK_DIR}")
     list(APPEND DAEMON_SOURCES
+        "src/asio_isolated_prober.cpp"
         "third_party/rtaudio/iasiothiscallresolver.cpp"
         "${ASIO_SDK_DIR}/common/asio.cpp"
         "${ASIO_SDK_DIR}/host/asiodrivers.cpp"

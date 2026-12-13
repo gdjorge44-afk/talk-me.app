@@ -9,6 +9,7 @@
 #include "spsc_ring_buffer.hpp"
 #include "smpte_ltc_decoder.hpp"
 #include "tcp_client.hpp"
+#include "asio_isolated_prober.h"
 
 #include <atomic>
 #include <chrono>
@@ -31,6 +32,10 @@
 #include <io.h>
 #include <objbase.h>
 #include <windows.h>
+#endif
+#ifdef __APPLE__
+#include <CoreAudio/CoreAudio.h>
+#include <CoreFoundation/CoreFoundation.h>
 #endif
 
 namespace {
@@ -168,7 +173,10 @@ public:
         }
 
         channelCount_ = std::min<unsigned int>(info.inputChannels, MAX_CHANNELS);
-        sampleRate_ = info.preferredSampleRate > 0 ? info.preferredSampleRate : 48000;
+        const unsigned int detectedSr = info.currentSampleRate > 0
+            ? info.currentSampleRate
+            : info.preferredSampleRate;
+        sampleRate_ = detectedSr > 0 ? detectedSr : 48000;
         unsigned int bufferFrames = 256;
 
         RtAudio::StreamParameters iParams;
@@ -224,6 +232,11 @@ public:
         }
 
         workerThread_ = std::thread(&AudioSession::workerLoop, this);
+#ifdef __APPLE__
+        if (api_ == RtAudio::MACOSX_CORE) {
+            registerCoreAudioListeners();
+        }
+#endif
         std::cerr << "[talkme-audio] Opened '" << deviceName_ << "' (" << channelCount_
                   << " ch @ " << sampleRate_ << " Hz)\n";
         return true;
@@ -231,10 +244,18 @@ public:
 
     void stop() {
         if (!running_.exchange(false)) return;
+#ifdef __APPLE__
+        unregisterCoreAudioListeners();
+#endif
         if (workerThread_.joinable()) {
             workerThread_.join();
         }
         if (rt_) {
+#ifdef _WIN32
+            if (api_ == RtAudio::WINDOWS_ASIO && (nowMs() - lastCallbackMs_.load(std::memory_order_relaxed)) > 500) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            }
+#endif
             try {
                 if (rt_->isStreamRunning()) rt_->stopStream();
                 if (rt_->isStreamOpen()) rt_->closeStream();
@@ -286,6 +307,61 @@ private:
     std::unique_ptr<RtAudio> rt_;
     std::atomic<bool> running_{false};
     std::atomic<int64_t> lastCallbackMs_{0};
+    std::atomic<bool> coreAudioResetRequested_{false};
+#ifdef __APPLE__
+    AudioDeviceID coreAudioDevId_ = kAudioObjectUnknown;
+    bool coreAudioListenersRegistered_ = false;
+
+    static OSStatus coreAudioPropListener(AudioObjectID /*inObjectID*/,
+                                            UInt32 /*inNumberAddresses*/,
+                                            const AudioObjectPropertyAddress* /*inAddresses*/,
+                                            void* inClientData) {
+        auto* self = static_cast<AudioSession*>(inClientData);
+        if (self) {
+            self->coreAudioResetRequested_.store(true, std::memory_order_release);
+        }
+        return noErr;
+    }
+
+    void registerCoreAudioListeners() {
+        AudioObjectPropertyAddress devsAddr = { kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+        UInt32 dataSize = 0;
+        if (AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &devsAddr, 0, nullptr, &dataSize) != noErr || dataSize == 0) return;
+        std::vector<AudioDeviceID> devIds(dataSize / sizeof(AudioDeviceID));
+        if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &devsAddr, 0, nullptr, &dataSize, devIds.data()) != noErr) return;
+
+        for (AudioDeviceID did : devIds) {
+            CFStringRef nameRef = nullptr;
+            UInt32 nameSize = sizeof(nameRef);
+            AudioObjectPropertyAddress nameAddr = { kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+            if (AudioObjectGetPropertyData(did, &nameAddr, 0, nullptr, &nameSize, &nameRef) == noErr && nameRef) {
+                char buf[256] = {};
+                if (CFStringGetCString(nameRef, buf, sizeof(buf), kCFStringEncodingUTF8) && deviceName_ == buf) {
+                    coreAudioDevId_ = did;
+                }
+                CFRelease(nameRef);
+                if (coreAudioDevId_ != kAudioObjectUnknown) break;
+            }
+        }
+        if (coreAudioDevId_ == kAudioObjectUnknown) return;
+
+        AudioObjectPropertyAddress srAddr = { kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+        AudioObjectPropertyAddress aliveAddr = { kAudioDevicePropertyDeviceIsAlive, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+        AudioObjectAddPropertyListener(coreAudioDevId_, &srAddr, &AudioSession::coreAudioPropListener, this);
+        AudioObjectAddPropertyListener(coreAudioDevId_, &aliveAddr, &AudioSession::coreAudioPropListener, this);
+        coreAudioListenersRegistered_ = true;
+    }
+
+    void unregisterCoreAudioListeners() {
+        if (!coreAudioListenersRegistered_ || coreAudioDevId_ == kAudioObjectUnknown) return;
+        AudioObjectPropertyAddress srAddr = { kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+        AudioObjectPropertyAddress aliveAddr = { kAudioDevicePropertyDeviceIsAlive, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+        AudioObjectRemovePropertyListener(coreAudioDevId_, &srAddr, &AudioSession::coreAudioPropListener, this);
+        AudioObjectRemovePropertyListener(coreAudioDevId_, &aliveAddr, &AudioSession::coreAudioPropListener, this);
+        coreAudioListenersRegistered_ = false;
+        coreAudioDevId_ = kAudioObjectUnknown;
+    }
+#endif
 
     std::atomic<uint64_t> activeMaskLow_{0};
     std::atomic<uint64_t> activeMaskHigh_{0};
@@ -438,9 +514,10 @@ private:
                 }
             }
 
-            // Watchdog: detect hot-unplug / clock freeze (>1.5s without RT callback)
+            // Watchdog: detect hot-unplug / clock freeze (>1.5s without RT callback) or CoreAudio rate/alive change
             const int64_t now = nowMs();
-            if ((now - lastCallbackMs_.load(std::memory_order_relaxed)) > WATCHDOG_TIMEOUT_MS) {
+            if (coreAudioResetRequested_.exchange(false, std::memory_order_acquire) ||
+                (now - lastCallbackMs_.load(std::memory_order_relaxed)) > WATCHDOG_TIMEOUT_MS) {
                 emitJson("{\"event\":\"device-stalled\",\"deviceId\":\"" + jsonEscape(id_) + "\"}");
                 lastCallbackMs_.store(now, std::memory_order_relaxed);
             }
@@ -484,6 +561,21 @@ struct ProbedDevice {
 
 static void probeApiInternal(RtAudio::Api api, const char* apiNameCStr, std::vector<ProbedDevice>& out) {
     const std::string apiName(apiNameCStr);
+#if defined(_WIN32) && defined(TALKME_HAS_ASIO)
+    if (api == RtAudio::WINDOWS_ASIO) {
+        auto asioDevices = probeAsioDriversIsolated();
+        for (const auto& ad : asioDevices) {
+            ProbedDevice d;
+            d.id = "native:asio:" + ad.name;
+            d.name = ad.name;
+            d.driver = "asio";
+            d.inputChannels = ad.inputChannels;
+            d.sampleRate = ad.sampleRate;
+            out.push_back(std::move(d));
+        }
+        return;
+    }
+#endif
     RtAudio probe(api);
     auto ids = probe.getDeviceIds();
     for (unsigned int devId : ids) {
@@ -494,7 +586,7 @@ static void probeApiInternal(RtAudio::Api api, const char* apiNameCStr, std::vec
         d.name = info.name;
         d.driver = apiName;
         d.inputChannels = info.inputChannels;
-        d.sampleRate = info.preferredSampleRate;
+        d.sampleRate = info.currentSampleRate > 0 ? info.currentSampleRate : info.preferredSampleRate;
         out.push_back(std::move(d));
     }
 }
@@ -620,6 +712,11 @@ int main(int argc, char** argv) {
     std::string sessionToken;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
+#if defined(_WIN32) && defined(TALKME_HAS_ASIO)
+        if (arg == "--probe-asio" && i + 1 < argc) {
+            return runAsioSingleDriverProbeCli(argv[++i]);
+        }
+#endif
         if (arg == "--port" && i + 1 < argc) tcpPort = static_cast<uint16_t>(std::atoi(argv[++i]));
         else if (arg == "--token" && i + 1 < argc) sessionToken = argv[++i];
     }

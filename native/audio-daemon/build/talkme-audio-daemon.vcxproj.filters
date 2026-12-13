@@ -10,16 +10,19 @@
     <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp\resample.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src\asio_isolated_prober.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio\iasiothiscallresolver.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Dev\ASIO_SDK\ASIOSDK\common\asio.cpp">
+    <ClCompile Include="C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common\asio.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Dev\ASIO_SDK\ASIOSDK\host\asiodrivers.cpp">
+    <ClCompile Include="C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\asiodrivers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Dev\ASIO_SDK\ASIOSDK\host\pc\asiolist.cpp">
+    <ClCompile Include="C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc\asiolist.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

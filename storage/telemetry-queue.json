@@ -3059,5 +3059,35 @@
     "filters_used": 2,
     "hermes_msg_count": 0,
     "synced": false
+  },
+  {
+    "sessionId": 1797173392406,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "13/12/2026, 15:49:52",
+    "duration_mins": 2,
+    "msg_count": 0,
+    "text_msg_count": 0,
+    "audio_msg_count": 0,
+    "trigger_count": 0,
+    "users_connected": 1,
+    "categories_used": 1,
+    "photos_taken": 0,
+    "languages": [
+      "ES",
+      "EN"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 1,
+    "filters_used": 1,
+    "hermes_msg_count": 0,
+    "synced": false
   }
 ]

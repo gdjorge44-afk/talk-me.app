@@ -18,6 +18,8 @@ class NativeCaptureCoordinator extends EventEmitter {
         this.tcpPort = 0;
         this.sessionToken = null;
         this.tcpBuffer = Buffer.alloc(0);
+        this._reopenAttempts = new Map();
+        this._reopenTimers = new Map();
         this.stdoutBuffer = '';
         this.available = false;
         this.startingPromise = null;
@@ -123,6 +125,8 @@ class NativeCaptureCoordinator extends EventEmitter {
                 this.tcpSocket = sock;
                 this.tcpAuthed = false;
                 this.tcpBuffer = Buffer.alloc(0);
+        this._reopenAttempts = new Map();
+        this._reopenTimers = new Map();
 
                 sock.on('data', (chunk) => this._onTcpData(chunk));
                 sock.on('error', (err) => console.warn('⚠️ [NATIVE-AUDIO] TCP error:', err.message));
@@ -193,11 +197,19 @@ class NativeCaptureCoordinator extends EventEmitter {
             }
         } else if (msg.event === 'smpte-sync') {
             this.emit('smpte-sync', msg);
+        } else if (msg.event === 'started') {
+            if (msg.deviceId) {
+                this._reopenAttempts.delete(msg.deviceId);
+                this._syncDeviceChannels(msg.deviceId);
+            }
         } else if (msg.event === 'device-stalled') {
             console.warn(`🚨 [NATIVE-AUDIO] Watchdog: dispositivo bloqueado (${msg.deviceId}). Reabriendo...`);
             this._reopenDevice(msg.deviceId);
         } else if (msg.event === 'error') {
             console.warn(`⚠️ [NATIVE-AUDIO] Error del demonio (${msg.deviceId || 'global'}): ${msg.error}`);
+            if (msg.deviceId && this.activeDeviceId === msg.deviceId) {
+                this._reopenDevice(msg.deviceId);
+            }
         }
     }
 
@@ -212,6 +224,8 @@ class NativeCaptureCoordinator extends EventEmitter {
                 console.error(`❌ [NATIVE-AUDIO] Trama TCP corrupta (length=${length}). Reiniciando conexión.`);
                 if (this.tcpSocket) this.tcpSocket.destroy();
                 this.tcpBuffer = Buffer.alloc(0);
+        this._reopenAttempts = new Map();
+        this._reopenTimers = new Map();
                 return;
             }
             if (this.tcpBuffer.length < 7 + length) break;
@@ -426,15 +440,25 @@ class NativeCaptureCoordinator extends EventEmitter {
 
     _reopenDevice(deviceId) {
         if (!deviceId) return;
+        const prevTimer = this._reopenTimers.get(deviceId);
+        if (prevTimer) clearTimeout(prevTimer);
+
+        const attempt = this._reopenAttempts.get(deviceId) || 0;
+        const backoffTable = [2000, 5000, 10000];
+        const delayMs = backoffTable[Math.min(attempt, backoffTable.length - 1)];
+        this._reopenAttempts.set(deviceId, attempt + 1);
+
         this._sendCmd({ cmd: 'stop', deviceId });
         this.openDevices.delete(deviceId);
-        setTimeout(() => {
+
+        const timer = setTimeout(() => {
+            this._reopenTimers.delete(deviceId);
             if (!this.available) return;
             this.activeDeviceId = deviceId;
-        this._sendCmd({ cmd: 'start', deviceId });
+            this._sendCmd({ cmd: 'start', deviceId });
             this.openDevices.add(deviceId);
-            this._syncDeviceChannels(deviceId);
-        }, 300);
+        }, delayMs);
+        this._reopenTimers.set(deviceId, timer);
     }
 
     shutdown() {

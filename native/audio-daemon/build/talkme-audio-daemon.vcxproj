@@ -86,7 +86,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <BufferSecurityCheck></BufferSecurityCheck>
@@ -113,10 +113,10 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_DEBUG;_WINDOWS;__WINDOWS_ASIO__=1;TALKME_HAS_ASIO=1;OUTSIDE_SPEEX=1;FLOATING_POINT=1;RANDOM_PREFIX=talkme_;NOMINMAX=1;__WINDOWS_WASAPI__=1;_CRT_SECURE_NO_WARNINGS=1;CMAKE_INTDIR=\"Debug\"</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Midl>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
       <HeaderFileName>%(Filename).h</HeaderFileName>
       <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
@@ -143,7 +143,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <BufferSecurityCheck></BufferSecurityCheck>
@@ -171,10 +171,10 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;__WINDOWS_ASIO__=1;TALKME_HAS_ASIO=1;OUTSIDE_SPEEX=1;FLOATING_POINT=1;RANDOM_PREFIX=talkme_;NOMINMAX=1;__WINDOWS_WASAPI__=1;_CRT_SECURE_NO_WARNINGS=1;CMAKE_INTDIR=\"Release\"</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Midl>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
       <HeaderFileName>%(Filename).h</HeaderFileName>
       <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
@@ -201,7 +201,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <BufferSecurityCheck></BufferSecurityCheck>
@@ -229,10 +229,10 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;__WINDOWS_ASIO__=1;TALKME_HAS_ASIO=1;OUTSIDE_SPEEX=1;FLOATING_POINT=1;RANDOM_PREFIX=talkme_;NOMINMAX=1;__WINDOWS_WASAPI__=1;_CRT_SECURE_NO_WARNINGS=1;CMAKE_INTDIR=\"MinSizeRel\"</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Midl>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
       <HeaderFileName>%(Filename).h</HeaderFileName>
       <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
@@ -259,7 +259,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <BufferSecurityCheck></BufferSecurityCheck>
@@ -286,10 +286,10 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;__WINDOWS_ASIO__=1;TALKME_HAS_ASIO=1;OUTSIDE_SPEEX=1;FLOATING_POINT=1;RANDOM_PREFIX=talkme_;NOMINMAX=1;__WINDOWS_WASAPI__=1;_CRT_SECURE_NO_WARNINGS=1;CMAKE_INTDIR=\"RelWithDebInfo\"</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Midl>
-      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Dev\ASIO_SDK\ASIOSDK;C:\Dev\ASIO_SDK\ASIOSDK\common;C:\Dev\ASIO_SDK\ASIOSDK\host;C:\Dev\ASIO_SDK\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio;F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host;C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
       <HeaderFileName>%(Filename).h</HeaderFileName>
       <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
@@ -375,10 +375,11 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src\main.cpp" />
     <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio\RtAudio.cpp" />
     <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\speexdsp\resample.c" />
+    <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\src\asio_isolated_prober.cpp" />
     <ClCompile Include="F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\native\audio-daemon\third_party\rtaudio\iasiothiscallresolver.cpp" />
-    <ClCompile Include="C:\Dev\ASIO_SDK\ASIOSDK\common\asio.cpp" />
-    <ClCompile Include="C:\Dev\ASIO_SDK\ASIOSDK\host\asiodrivers.cpp" />
-    <ClCompile Include="C:\Dev\ASIO_SDK\ASIOSDK\host\pc\asiolist.cpp" />
+    <ClCompile Include="C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\common\asio.cpp" />
+    <ClCompile Include="C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\asiodrivers.cpp" />
+    <ClCompile Include="C:\Users\Jorge\Downloads\ASIO-SDK_2.3.5\ASIOSDK\host\pc\asiolist.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

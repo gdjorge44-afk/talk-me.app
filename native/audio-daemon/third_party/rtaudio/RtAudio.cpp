@@ -3588,6 +3588,38 @@ void RtApiAsio :: probeDevices( void )
         break; // We already have this device.
     }
     if ( m == deviceList_.size() ) { // new device
+      // --- INICIO PATCH TALK.ME: respetar allowlist del sondeador aislado ---
+      SetLastError( ERROR_SUCCESS );
+      char allowBuf[8192] = {};
+      DWORD allowLen = GetEnvironmentVariableA( "TALKME_ASIO_ALLOWLIST", allowBuf, sizeof( allowBuf ) );
+      if ( allowLen > 0 || GetLastError() == ERROR_SUCCESS ) {
+        std::string allowStr;
+        if ( allowLen >= sizeof( allowBuf ) ) {
+          std::vector<char> dynBuf( allowLen, '\0' );
+          DWORD actual = GetEnvironmentVariableA( "TALKME_ASIO_ALLOWLIST", dynBuf.data(), allowLen );
+          allowStr.assign( dynBuf.data(), actual );
+        } else {
+          allowStr.assign( allowBuf, allowLen );
+        }
+
+        bool allowed = false;
+        size_t start = 0;
+        while ( start <= allowStr.size() ) {
+          size_t sep = allowStr.find( '|', start );
+          std::string token = ( sep == std::string::npos )
+            ? allowStr.substr( start )
+            : allowStr.substr( start, sep - start );
+          if ( !token.empty() && token == driverNames.back() ) {
+            allowed = true;
+            break;
+          }
+          if ( sep == std::string::npos ) break;
+          start = sep + 1;
+        }
+        if ( !allowed ) continue;
+      }
+      // --- FIN PATCH TALK.ME ---
+
       RtAudio::DeviceInfo info;
       info.name = driverNames.back();
       if ( probeDeviceInfo( info ) == false ) continue; // ignore if probe fails
