@@ -823,6 +823,7 @@ function handleAiTranscriptionResult(msg) {
     io.to(msg.socketId).emit('transcription-result', {
       text: msg.text,
       subUserId: msg.subUserId,
+      streamId: msg.streamId || null,
       isWhisper: true,
       isFinal: true
     });
@@ -4025,6 +4026,7 @@ async function initServer() {
     let _voskChunkBuffers = {}; // { subUserId: [Buffer,...] }
     let _voskPendingBuffers = {}; // { subUserId: Buffer }
     let _voskTextSegments = {}; // { subUserId: [string,...] }
+    let _voskStreamIds = {}; // { subUserId: streamId }
     const VOSK_ACCEPT_THRESHOLD_BYTES = 8000; // Reducido para mayor fluidez (aprox 0.25s @16kHz)
 
     socket.on('vosk-start', (data) => {
@@ -4048,6 +4050,7 @@ async function initServer() {
       // Esto debe ocurrir ANTES de cualquier cortocircuito (como el de Euskera)
       _voskChunkBuffers[subId] = [];
       _voskPendingBuffers[subId] = Buffer.alloc(0);
+      _voskStreamIds[subId] = (data && (data.streamingId || data.streamId)) || null;
       _voskTextSegments[subId] = [];
 
       // [v60.2] CORTOCIRCUITO EXPERTO: Euskera y Gallego son independientes de Vosk.
@@ -4945,6 +4948,7 @@ async function initServer() {
       const data = dataArg || {};
       const endSubUserId = data.subUserId || 'root';
       const fallbackText = data.fallbackText || '';
+      const endStreamId = data.streamingId || data.streamId || _voskStreamIds[endSubUserId] || null;
 
       const recognizerToClose = activeRecognizers.get(endSubUserId);
       if (!recognizerToClose) return;
@@ -5009,6 +5013,7 @@ async function initServer() {
             lang: lang,
             isPartial: false,
             subUserId: endSubUserId === 'root' ? null : endSubUserId,
+            streamId: endStreamId,
             socketId: socket.id
           });
 
@@ -5096,6 +5101,7 @@ async function initServer() {
               socket.emit('transcription-result', {
                 text,
                 subUserId: resultSubUserId,
+                streamId: endStreamId,
                 audioData: audioBuf,
                 mimeType: 'audio/pcm;rate=16000'
               });
@@ -5111,14 +5117,16 @@ async function initServer() {
           } catch (e) {
             socket.emit('transcription-result', {
               text,
-              subUserId: endSubUserId === 'root' ? null : endSubUserId
+              subUserId: endSubUserId === 'root' ? null : endSubUserId,
+              streamId: endStreamId
             });
           }
         } catch (e) {
           console.error('Error finalizando:', e.message);
           socket.emit('transcription-result', {
             text: fallbackText,
-            subUserId: endSubUserId === 'root' ? null : endSubUserId
+            subUserId: endSubUserId === 'root' ? null : endSubUserId,
+            streamId: endStreamId
           });
         }
 
@@ -5130,6 +5138,7 @@ async function initServer() {
         if (_voskChunkBuffers[endSubUserId]) delete _voskChunkBuffers[endSubUserId];
         if (_voskPendingBuffers[endSubUserId]) delete _voskPendingBuffers[endSubUserId];
         if (_voskTextSegments[endSubUserId]) delete _voskTextSegments[endSubUserId];
+        if (_voskStreamIds[endSubUserId]) delete _voskStreamIds[endSubUserId];
       }, 50);
     });
 
