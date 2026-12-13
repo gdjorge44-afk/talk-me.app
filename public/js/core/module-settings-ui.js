@@ -2446,7 +2446,7 @@ export class SettingsUI {
         const lang = (window.currentLang || 'es').toLowerCase();
 
         // ── NIVEL 1: Carga inmediata (0 ms) ──
-        const cacheKey = `talkme_legal_cache_${lang}`;
+        const cacheKey = `talkme_legal_cache_v2_${lang}`;
         let cachedLegal = null;
         try {
             const rawCached = localStorage.getItem(cacheKey);
@@ -2549,7 +2549,7 @@ export class SettingsUI {
                 </div>
             </div>
             <p style="font-size: 0.82rem; line-height: 1.55; color: var(--text-secondary); margin: 0 0 10px 0;">
-                ${(() => { const curYear = new Date().getFullYear(); const yr = curYear > 2026 ? `2026–${curYear}` : '2026'; return String(copyright.notice || '').replace(/\b2026\b/g, yr); })()}
+                ${(() => { const curYear = new Date().getFullYear(); const yr = curYear > 2026 ? `2026-${curYear}` : '2026'; return String(copyright.notice || '').replace(/\b2026\b/g, yr); })()}
             </p>
             <div style="font-size: 0.76rem; color: var(--text-secondary); opacity: 0.7; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 10px;">
                 ${i18n.notice_third_party || ''}
