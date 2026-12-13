@@ -2239,21 +2239,33 @@ async function getAudioDevices() {
             // Prioridad real: estado activo no-vacío -> savedInput por ID -> savedInputLabel (rotación USB/macOS CoreAudio) -> primera opción
             let resolvedInputId = null;
             const hasInputOption = (id) => id && (audioInputs.some(d => d.deviceId === id) || nativeInputs.some(d => d.id === id));
+            const normalizeDeviceLabel = (lbl) => String(lbl || '')
+                .replace(/^\[(Nativo\s*\/\s*ASIO|Nativo\s*\/\s*WASAPI|CoreAudio\s+Nativo|Nativo)\]\s*/i, '')
+                .replace(/^\[[^\]]+\]\s*/, '')
+                .replace(/^\d+\s*-\s*/, '')
+                .trim()
+                .toLowerCase();
+
             if (stateInputId && stateInputId !== 'default' && hasInputOption(stateInputId)) {
                 resolvedInputId = stateInputId;
             } else if (savedInput && savedInput !== 'default' && hasInputOption(savedInput)) {
                 resolvedInputId = savedInput;
-            } else if (nativeInputs.length > 0) {
+            } else if (savedInputLabel) {
+                const cleanSavedLbl = normalizeDeviceLabel(savedInputLabel);
+                const opts = Array.from(audioDeviceSelect.options);
+                const isNativeOpt = (opt) => opt && opt.value && (typeof window.isNativeDeviceId === 'function' ? window.isNativeDeviceId(opt.value) : String(opt.value).startsWith('native:'));
+                const matchedNativeOpt = opts.find(opt => isNativeOpt(opt) && (opt.text === savedInputLabel || (cleanSavedLbl && normalizeDeviceLabel(opt.text) === cleanSavedLbl)));
+                const matchedAnyOpt = matchedNativeOpt
+                    || opts.find(opt => opt.text === savedInputLabel || (cleanSavedLbl && normalizeDeviceLabel(opt.text) === cleanSavedLbl))
+                    || audioInputs.find(d => d.label === savedInputLabel || (cleanSavedLbl && normalizeDeviceLabel(d.label) === cleanSavedLbl));
+                if (matchedAnyOpt) {
+                    resolvedInputId = matchedAnyOpt.value || matchedAnyOpt.deviceId;
+                }
+            }
+            if (!resolvedInputId && nativeInputs.length > 0) {
                 const asioPref = nativeInputs.find(d => d.id && d.id.startsWith('native:asio:'));
                 resolvedInputId = (asioPref || nativeInputs[0]).id;
-            } else if (savedInputLabel) {
-                const cleanSavedLbl = savedInputLabel.replace(/^\[(Nativo\s*\/\s*ASIO|Nativo\s*\/\s*WASAPI|CoreAudio\s+Nativo|Nativo)\]\s*/i, '').trim();
-                const matchedByLabel = Array.from(audioDeviceSelect.options).find(opt => opt.text === savedInputLabel || opt.text.replace(/^\[[^\]]+\]\s*/, '').trim() === cleanSavedLbl)
-                    || audioInputs.find(d => d.label === savedInputLabel);
-                if (matchedByLabel) {
-                    resolvedInputId = matchedByLabel.value || matchedByLabel.deviceId;
-                }
-            } else if (stateInputId && hasInputOption(stateInputId)) {
+            } else if (!resolvedInputId && stateInputId && hasInputOption(stateInputId)) {
                 resolvedInputId = stateInputId;
             }
 

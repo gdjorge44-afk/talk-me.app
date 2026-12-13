@@ -32,6 +32,14 @@ class NativeCaptureCoordinator extends EventEmitter {
         this.processors = new Map();
         // Dispositivos abiertos en el demonio: Set<deviceId>
         this.openDevices = new Set();
+        // Mapeo bidireccional deviceId <-> sessionId (uint8 0..254) para multiplexación TCP
+        this.deviceToSessionId = new Map();
+        this.sessionIdToDevice = new Map();
+        // Estado de auto-respawn ante caída inesperada del demonio
+        this._daemonReady = false;
+        this._respawnTimer = null;
+        this._respawnTimestamps = [];
+        this._isShuttingDown = false;
     }
 
     isEnabled() {
@@ -71,6 +79,8 @@ class NativeCaptureCoordinator extends EventEmitter {
             }
 
             try {
+                this._isShuttingDown = false;
+                this._daemonReady = false;
                 await this._startTcpServer();
                 this.sessionToken = crypto.randomBytes(24).toString('hex');
 
@@ -150,14 +160,75 @@ class NativeCaptureCoordinator extends EventEmitter {
     _handleDaemonDown() {
         this.available = false;
         this.child = null;
+        this._daemonReady = false;
         this.openDevices.clear();
+        this.sessionIdToDevice.clear();
         for (const proc of this.processors.values()) {
             try { proc.closeSession(); } catch (_) { }
         }
-        this.processors.clear();
         while (this.pendingListResolvers.length > 0) {
             const res = this.pendingListResolvers.shift();
             try { res(this.cachedDevices); } catch (_) { }
+        }
+        if (!this._isShuttingDown && this.isEnabled()) {
+            this._scheduleDaemonRespawn();
+        }
+    }
+
+    _scheduleDaemonRespawn() {
+        if (this._respawnTimer || this._isShuttingDown || !this.isEnabled()) return;
+        const now = Date.now();
+        this._respawnTimestamps = this._respawnTimestamps.filter((ts) => (now - ts) <= 60000);
+        if (this._respawnTimestamps.length >= 5) {
+            console.error('🛑 [NATIVE-AUDIO] Límite de 5 reintentos en 60s alcanzado. Manteniendo degradación limpia a navegador.');
+            return;
+        }
+        const backoffTable = [1500, 3000, 6000, 12000];
+        const attempt = this._respawnTimestamps.length;
+        const delayMs = backoffTable[Math.min(attempt, backoffTable.length - 1)];
+        this._respawnTimestamps.push(now);
+
+        console.warn(`🔄 [NATIVE-AUDIO] Reintentando arrancar demonio en ${delayMs}ms (intento ${attempt + 1}/5)...`);
+        this._respawnTimer = setTimeout(() => {
+            this._respawnTimer = null;
+            if (this._isShuttingDown || !this.isEnabled()) return;
+            this.ensureStarted();
+        }, delayMs);
+    }
+
+    _getOrAllocSessionId(deviceId) {
+        if (this.deviceToSessionId.has(deviceId)) {
+            const existing = this.deviceToSessionId.get(deviceId);
+            this.sessionIdToDevice.set(existing, deviceId);
+            return existing;
+        }
+        for (let sid = 0; sid <= 254; sid++) {
+            if (!this.sessionIdToDevice.has(sid)) {
+                this.deviceToSessionId.set(deviceId, sid);
+                this.sessionIdToDevice.set(sid, deviceId);
+                return sid;
+            }
+        }
+        const fallbackSid = this.deviceToSessionId.size % 255;
+        this.deviceToSessionId.set(deviceId, fallbackSid);
+        this.sessionIdToDevice.set(fallbackSid, deviceId);
+        return fallbackSid;
+    }
+
+    _restoreSubscriptionsOnDaemonReady() {
+        if (!this._daemonReady || !this.tcpAuthed || this.subscriptions.size === 0) return;
+        const uniqueDevices = new Set();
+        for (const sub of this.subscriptions.values()) {
+            if (sub.deviceId) uniqueDevices.add(sub.deviceId);
+        }
+        for (const deviceId of uniqueDevices) {
+            if (!this.openDevices.has(deviceId)) {
+                const sessionId = this._getOrAllocSessionId(deviceId);
+                this.activeDeviceId = deviceId;
+                this._sendCmd({ cmd: 'start', deviceId, sessionId });
+                this.openDevices.add(deviceId);
+            }
+            this._syncDeviceChannels(deviceId);
         }
     }
 
@@ -189,7 +260,10 @@ class NativeCaptureCoordinator extends EventEmitter {
 
     _handleDaemonEvent(msg) {
         if (!msg || !msg.event) return;
-        if (msg.event === 'devices') {
+        if (msg.event === 'ready') {
+            this._daemonReady = true;
+            this._restoreSubscriptionsOnDaemonReady();
+        } else if (msg.event === 'devices') {
             this.cachedDevices = Array.isArray(msg.devices) ? msg.devices : [];
             while (this.pendingListResolvers.length > 0) {
                 const res = this.pendingListResolvers.shift();
@@ -215,27 +289,29 @@ class NativeCaptureCoordinator extends EventEmitter {
 
     _onTcpData(chunk) {
         this.tcpBuffer = Buffer.concat([this.tcpBuffer, chunk]);
-        while (this.tcpBuffer.length >= 7) {
-            const channelId = this.tcpBuffer.readUInt16LE(0);
-            const type = this.tcpBuffer.readUInt8(2);
-            const length = this.tcpBuffer.readUInt32LE(3);
+        while (this.tcpBuffer.length >= 8) {
+            const sessionId = this.tcpBuffer.readUInt8(0);
+            const channelId = this.tcpBuffer.readUInt16LE(1);
+            const type = this.tcpBuffer.readUInt8(3);
+            const length = this.tcpBuffer.readUInt32LE(4);
 
             if (length > MAX_FRAME_SIZE) {
                 console.error(`❌ [NATIVE-AUDIO] Trama TCP corrupta (length=${length}). Reiniciando conexión.`);
                 if (this.tcpSocket) this.tcpSocket.destroy();
                 this.tcpBuffer = Buffer.alloc(0);
-        this._reopenAttempts = new Map();
-        this._reopenTimers = new Map();
+                this._reopenAttempts = new Map();
+                this._reopenTimers = new Map();
                 return;
             }
-            if (this.tcpBuffer.length < 7 + length) break;
+            if (this.tcpBuffer.length < 8 + length) break;
 
-            const payload = this.tcpBuffer.subarray(7, 7 + length);
-            this.tcpBuffer = this.tcpBuffer.subarray(7 + length);
+            const payload = this.tcpBuffer.subarray(8, 8 + length);
+            this.tcpBuffer = this.tcpBuffer.subarray(8 + length);
 
             if (!this.tcpAuthed) {
-                if (type === 0x00 && channelId === 0xFFFF && payload.toString('utf8') === this.sessionToken) {
+                if (type === 0x00 && sessionId === 0xFF && channelId === 0xFFFF && payload.toString('utf8') === this.sessionToken) {
                     this.tcpAuthed = true;
+                    this._restoreSubscriptionsOnDaemonReady();
                 } else {
                     console.warn('🚫 [NATIVE-AUDIO] Handshake TCP inválido.');
                     if (this.tcpSocket) this.tcpSocket.destroy();
@@ -244,26 +320,29 @@ class NativeCaptureCoordinator extends EventEmitter {
                 continue;
             }
 
+            const deviceId = this.sessionIdToDevice.get(sessionId);
+            if (!deviceId) continue;
+
             if (type === 0x01) {
-                this._dispatchPcmFrame(channelId, payload);
+                this._dispatchPcmFrame(deviceId, channelId, payload);
             } else if (type === 0x02 && payload.length >= 4) {
                 const rms = payload.readFloatLE(0);
-                this._dispatchRms(channelId, rms);
+                this._dispatchRms(deviceId, channelId, rms);
             }
         }
     }
 
-    _dispatchPcmFrame(channelId, payload) {
-        if (!this.activeDeviceId) return;
-        const proc = this.processors.get(`${this.activeDeviceId}:${channelId}`);
+    _dispatchPcmFrame(deviceId, channelId, payload) {
+        if (!deviceId) return;
+        const proc = this.processors.get(`${deviceId}:${channelId}`);
         if (proc) {
             proc.processPcm16Buffer(payload);
         }
     }
 
-    _dispatchRms(channelId, rms) {
+    _dispatchRms(deviceId, channelId, rms) {
         for (const sub of this.subscriptions.values()) {
-            if (sub.deviceId === this.activeDeviceId && sub.channelIndex === channelId && sub.socket && sub.socket.connected) {
+            if (sub.deviceId === deviceId && sub.channelIndex === channelId && sub.socket && sub.socket.connected) {
                 sub.socket.emit('native-rms', {
                     deviceId: sub.deviceId,
                     channel: channelId,
@@ -297,6 +376,22 @@ class NativeCaptureCoordinator extends EventEmitter {
 
         const ch = Math.max(0, parseInt(channelIndex, 10) || 0);
         const subKey = `${socketId}:${role}`;
+        // Guarda ASIO en Windows: un driver ASIO suele ser exclusivo de un dispositivo activo
+        if (process.platform === 'win32' && typeof deviceId === 'string' && deviceId.startsWith('native:asio:') && !this.openDevices.has(deviceId)) {
+            const openAsioDev = Array.from(this.openDevices).find((d) => d !== deviceId && d.startsWith('native:asio:'));
+            if (openAsioDev) {
+                if (role === 'preview') {
+                    return { ok: false, reason: 'asio_busy' };
+                }
+                if (role === 'master') {
+                    this._sendCmd({ cmd: 'stop', deviceId: openAsioDev });
+                    this.openDevices.delete(openAsioDev);
+                    const oldSid = this.deviceToSessionId.get(openAsioDev);
+                    if (oldSid !== undefined) this.sessionIdToDevice.delete(oldSid);
+                }
+            }
+        }
+
         if (role === 'master') {
             for (const [k, s] of this.subscriptions.entries()) {
                 if (s.role === 'master' && k !== subKey) {
@@ -331,14 +426,9 @@ class NativeCaptureCoordinator extends EventEmitter {
         });
 
         if (!this.openDevices.has(deviceId)) {
-            for (const prevDev of Array.from(this.openDevices)) {
-                if (prevDev !== deviceId) {
-                    this._sendCmd({ cmd: 'stop', deviceId: prevDev });
-                    this.openDevices.delete(prevDev);
-                }
-            }
+            const sessionId = this._getOrAllocSessionId(deviceId);
             this.activeDeviceId = deviceId;
-            this._sendCmd({ cmd: 'start', deviceId });
+            this._sendCmd({ cmd: 'start', deviceId, sessionId });
             this.openDevices.add(deviceId);
         }
 
@@ -427,6 +517,8 @@ class NativeCaptureCoordinator extends EventEmitter {
             if (this.openDevices.has(deviceId)) {
                 this._sendCmd({ cmd: 'stop', deviceId });
                 this.openDevices.delete(deviceId);
+                const sid = this.deviceToSessionId.get(deviceId);
+                if (sid !== undefined) this.sessionIdToDevice.delete(sid);
             }
             return;
         }
@@ -454,14 +546,20 @@ class NativeCaptureCoordinator extends EventEmitter {
         const timer = setTimeout(() => {
             this._reopenTimers.delete(deviceId);
             if (!this.available) return;
+            const sessionId = this._getOrAllocSessionId(deviceId);
             this.activeDeviceId = deviceId;
-            this._sendCmd({ cmd: 'start', deviceId });
+            this._sendCmd({ cmd: 'start', deviceId, sessionId });
             this.openDevices.add(deviceId);
         }, delayMs);
         this._reopenTimers.set(deviceId, timer);
     }
 
     shutdown() {
+        this._isShuttingDown = true;
+        if (this._respawnTimer) {
+            clearTimeout(this._respawnTimer);
+            this._respawnTimer = null;
+        }
         for (const proc of this.processors.values()) {
             try { proc.closeSession(); } catch (_) { }
         }

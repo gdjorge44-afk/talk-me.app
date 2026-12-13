@@ -58,8 +58,8 @@ public:
             return false;
         }
 
-        // Send initial handshake frame (tipo = 0x00, canalId = 0xFFFF, payload = token)
-        if (!sendFrame(0xFFFF, 0x00, token.data(), static_cast<uint32_t>(token.size()))) {
+        // Send initial handshake frame (sessionId = 0xFF, tipo = 0x00, canalId = 0xFFFF, payload = token)
+        if (!sendFrame(0xFF, 0xFFFF, 0x00, token.data(), static_cast<uint32_t>(token.size()))) {
             disconnect();
             return false;
         }
@@ -79,20 +79,21 @@ public:
 
     bool isConnected() const { return sock_ != INVALID_SOCK; }
 
-    // Header: [uint16 LE canalId][uint8 tipo][uint32 LE longitud][payload]
-    bool sendFrame(uint16_t channelId, uint8_t type, const void* payload, uint32_t length) {
+    // Header: [uint8 sessionId][uint16 LE canalId][uint8 tipo][uint32 LE longitud][payload]
+    bool sendFrame(uint8_t sessionId, uint16_t channelId, uint8_t type, const void* payload, uint32_t length) {
         if (sock_ == INVALID_SOCK) return false;
 
-        uint8_t header[7];
-        header[0] = static_cast<uint8_t>(channelId & 0xFF);
-        header[1] = static_cast<uint8_t>((channelId >> 8) & 0xFF);
-        header[2] = type;
-        header[3] = static_cast<uint8_t>(length & 0xFF);
-        header[4] = static_cast<uint8_t>((length >> 8) & 0xFF);
-        header[5] = static_cast<uint8_t>((length >> 16) & 0xFF);
-        header[6] = static_cast<uint8_t>((length >> 24) & 0xFF);
+        uint8_t header[8];
+        header[0] = sessionId;
+        header[1] = static_cast<uint8_t>(channelId & 0xFF);
+        header[2] = static_cast<uint8_t>((channelId >> 8) & 0xFF);
+        header[3] = type;
+        header[4] = static_cast<uint8_t>(length & 0xFF);
+        header[5] = static_cast<uint8_t>((length >> 8) & 0xFF);
+        header[6] = static_cast<uint8_t>((length >> 16) & 0xFF);
+        header[7] = static_cast<uint8_t>((length >> 24) & 0xFF);
 
-        if (!sendAll(header, 7)) {
+        if (!sendAll(header, 8)) {
             disconnect();
             return false;
         }

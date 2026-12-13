@@ -119,6 +119,39 @@
       "author": "Jonathan Duddington, Reece H. Dunn & contributors",
       "source": "https://github.com/espeak-ng/espeak-ng",
       "description": "Open source speech synthesizer and phonemizer supporting dozens of languages, distributed as a standalone tool."
+    },
+    {
+      "id": "steinberg-asio-sdk",
+      "name": "Steinberg ASIO SDK (v2.3.5)",
+      "type": "ai",
+      "category": "Native Low-Latency Audio Interface",
+      "license": "Steinberg ASIO SDK License",
+      "license_id": "asio_sdk",
+      "author": "Steinberg Media Technologies GmbH",
+      "source": "https://www.steinberg.net/developers/",
+      "description": "ASIO is a trademark and software of Steinberg Media Technologies GmbH. Used under the Steinberg ASIO SDK Licensing Agreement (v2.3.5) for multi-channel low-latency audio capture on Windows."
+    },
+    {
+      "id": "rtaudio",
+      "name": "RtAudio",
+      "type": "ai",
+      "category": "Cross-Platform Native Audio I/O",
+      "license": "MIT",
+      "license_id": "mit",
+      "author": "Gary P. Scavone",
+      "source": "https://github.com/thestk/rtaudio",
+      "description": "Set of C++ classes providing a common API for realtime audio input/output across Windows (ASIO/WASAPI), macOS (CoreAudio), and Linux (ALSA/JACK)."
+    },
+    {
+      "id": "speexdsp",
+      "name": "SpeexDSP (SpeexResampler)",
+      "type": "ai",
+      "category": "Audio Resampling DSP",
+      "license": "BSD-3-Clause",
+      "license_id": "bsd3",
+      "author": "Jean-Marc Valin / Xiph.Org Foundation",
+      "source": "https://github.com/xiph/speexdsp",
+      "description": "High-precision polyphase audio resampler used for real-time 44.1/48/96 kHz to 16 kHz conversion."
     }
   ],
   "npm_packages": [
@@ -320,6 +353,12 @@
       "name": "GNU General Public License v3.0 (GPL-3.0)",
       "badge": "GPL-3.0",
       "text": "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\nApplicable to: eSpeak NG (Distributed as an independent external binary executable under mere aggregation).\n\nThe eSpeak NG source code is available at: https://github.com/espeak-ng/espeak-ng\nA complete copy of the GNU General Public License Version 3.0 is available at: https://www.gnu.org/licenses/gpl-3.0.txt"
+    },
+    {
+      "id": "asio_sdk",
+      "name": "Steinberg ASIO SDK Licensing Agreement (v2.3.5)",
+      "badge": "ASIO SDK 2.3.5",
+      "text": "ASIO is a trademark and software of Steinberg Media Technologies GmbH.\n\nThis product incorporates binary code compiled with the Steinberg ASIO Software Development Kit (SDK Version 2.3.5) under the Steinberg ASIO SDK Licensing Agreement between Steinberg Media Technologies GmbH and the licensee.\n\nThe ASIO SDK is proprietary software of Steinberg Media Technologies GmbH. Redistribution of the ASIO SDK source code or header files is strictly prohibited."
     }
   ]
 }

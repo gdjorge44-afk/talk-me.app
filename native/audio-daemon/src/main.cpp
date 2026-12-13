@@ -142,8 +142,8 @@ std::vector<ChannelSub> extractChannels(const std::string& json) {
 
 class AudioSession {
 public:
-    AudioSession(std::string id, RtAudio::Api api, unsigned int rtDeviceId, std::string deviceName)
-        : id_(std::move(id)), api_(api), rtDeviceId_(rtDeviceId), deviceName_(std::move(deviceName)) {
+    AudioSession(std::string id, RtAudio::Api api, unsigned int rtDeviceId, std::string deviceName, uint8_t sessionId = 0)
+        : id_(std::move(id)), api_(api), rtDeviceId_(rtDeviceId), deviceName_(std::move(deviceName)), sessionId_(sessionId) {
         for (size_t i = 0; i < MAX_CHANNELS; ++i) {
             resamplers_[i] = nullptr;
             prevActive_[i] = false;
@@ -295,12 +295,14 @@ public:
     unsigned int channelCount() const { return channelCount_; }
     unsigned int sampleRate() const { return sampleRate_; }
     RtAudio::Api api() const { return api_; }
+    uint8_t sessionId() const { return sessionId_; }
 
 private:
     std::string id_;
     RtAudio::Api api_;
     unsigned int rtDeviceId_;
     std::string deviceName_;
+    uint8_t sessionId_ = 0;
     unsigned int channelCount_ = 0;
     unsigned int sampleRate_ = 48000;
 
@@ -483,7 +485,7 @@ private:
                     rmsSamples_[ch] = 0;
                     std::lock_guard<std::mutex> tcpLock(g_tcpMutex);
                     if (g_tcp.isConnected()) {
-                        g_tcp.sendFrame(static_cast<uint16_t>(ch), 0x02, &rms, sizeof(float));
+                        g_tcp.sendFrame(sessionId_, static_cast<uint16_t>(ch), 0x02, &rms, sizeof(float));
                     }
                 }
 
@@ -502,6 +504,7 @@ private:
                             std::lock_guard<std::mutex> tcpLock(g_tcpMutex);
                             if (g_tcp.isConnected()) {
                                 g_tcp.sendFrame(
+                                    sessionId_,
                                     static_cast<uint16_t>(ch),
                                     0x01,
                                     pcmAccum_[ch].data(),
@@ -759,7 +762,9 @@ int main(int argc, char** argv) {
                 emitJson("{\"event\":\"error\",\"deviceId\":\"" + jsonEscape(devId) + "\",\"error\":\"device_not_found\"}");
                 continue;
             }
-            auto sess = std::make_unique<AudioSession>(devId, api, rtDev, devName);
+            const int sidInt = extractJsonInt(line, "sessionId", 0);
+            const uint8_t sid = static_cast<uint8_t>(std::max(0, std::min(254, sidInt)));
+            auto sess = std::make_unique<AudioSession>(devId, api, rtDev, devName, sid);
             std::string err;
             if (!sess->start(err)) {
                 emitJson("{\"event\":\"error\",\"deviceId\":\"" + jsonEscape(devId) + "\",\"error\":\"" + jsonEscape(err) + "\"}");
