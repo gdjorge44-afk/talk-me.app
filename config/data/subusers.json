@@ -6,12 +6,12 @@
     "color": null,
     "mic": {
       "deviceId": "native:wasapi:Micrófono (2- UMC404HD 192k)",
-      "channel": 0,
+      "channel": 2,
       "label": "[Nativo / WASAPI] Micrófono (2- UMC404HD 192k)"
     },
-    "threshold": 0.42,
-    "subUserId": "1c33b117-0975-475a-ae26-a1a6ed1b509b",
-    "rootUserId": "bCktgHTSmDDS7gu-AAAA",
-    "rootUsername": "ss"
+    "threshold": 0.5,
+    "subUserId": "b4d6d81f-2dc7-427f-8a08-a9c0d1b8f02d",
+    "rootUserId": "MFOcBwtzq_g_o4GHAAAA",
+    "rootUsername": "fgf"
   }
 ]

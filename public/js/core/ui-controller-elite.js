@@ -2022,18 +2022,7 @@ window.switchMic = async function (deviceId) {
                 if (window._nativeMasterRmsHandler) {
                     try { window.socket.off('native-rms', window._nativeMasterRmsHandler); } catch (_) { }
                 }
-                window._nativeMasterRmsHandler = (d) => {
-                    if (!d || d.role !== 'master') return;
-                    if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
-                    const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
-                    volumeLevel.style.width = vol + '%';
-                    const thr = (typeof sensitivity !== 'undefined') ? sensitivity : 50;
-                    const isOrange = (typeof micMode !== 'undefined' && micMode === 'ptt')
-                        ? (typeof isPTTActive !== 'undefined' && isPTTActive)
-                        : (vol >= thr);
-                    volumeLevel.style.setProperty('background', isOrange ? 'var(--accent-orange)' : 'var(--accent-blue)', 'important');
-                    volumeLevel.style.boxShadow = isOrange ? '0 0 10px var(--accent-orange)' : 'none';
-                };
+                window._nativeMasterRmsHandler = (...args) => window.handleNativeMasterRms && window.handleNativeMasterRms(...args);
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
                     role: 'master',
@@ -2572,11 +2561,33 @@ async function updateChannelSelectors(type, deviceId) {
         }
 
         // 3. Poblar el selector y gestionar visibilidad
+        // [v60.ELITE] Detectar canales ocupados por sub-usuarios activos del Master actual
+        const occupiedBySubUser = {};
+        if (type === 'input' && Array.isArray(window.lastUsersData)) {
+            const myName = window.currentUsername || (typeof username !== 'undefined' ? username : null);
+            const me = window.lastUsersData.find(u => u && u.username === myName);
+            const subs = (me && Array.isArray(me.subUsers)) ? me.subUsers : [];
+            subs.forEach(su => {
+                if (su && su.mic && su.mic.deviceId && typeof window.areDevicesIdentical === 'function' && window.areDevicesIdentical(su.mic.deviceId, deviceId)) {
+                    const chIdx = parseInt(su.mic.channel ?? 0, 10);
+                    if (!Number.isNaN(chIdx)) {
+                        occupiedBySubUser[chIdx] = su.name || 'Sub-usuario';
+                    }
+                }
+            });
+        }
+
         select.innerHTML = '';
         channels.forEach(ch => {
             const opt = document.createElement('option');
             opt.value = ch.index;
-            opt.textContent = ch.label;
+            const ownerName = occupiedBySubUser[ch.index];
+            if (ownerName) {
+                opt.textContent = `${ch.label} - (En uso por ${ownerName})`;
+                opt.disabled = true;
+            } else {
+                opt.textContent = ch.label;
+            }
             select.appendChild(opt);
         });
 
@@ -2614,10 +2625,11 @@ async function updateChannelSelectors(type, deviceId) {
         const savedChannel = mapping[deviceId]?.[type];
         const hasValidChannel = savedChannel !== undefined && channels.some(c => c.index === parseInt(savedChannel));
 
-        if (hasValidChannel) {
+        if (hasValidChannel && !occupiedBySubUser[parseInt(savedChannel, 10)]) {
             select.value = savedChannel;
         } else {
-            select.value = 0; // Default Ch 1
+            const firstFree = channels.find(c => !occupiedBySubUser[c.index]);
+            select.value = firstFree ? firstFree.index : 0; // Default Ch 1 o primer canal libre
         }
 
         // Sincronizar con el estado global
@@ -4803,18 +4815,7 @@ if (audioDeviceChannelSelect) {
                 if (window._nativeMasterRmsHandler) {
                     try { window.socket.off('native-rms', window._nativeMasterRmsHandler); } catch (_) { }
                 }
-                window._nativeMasterRmsHandler = (d) => {
-                    if (!d || d.role !== 'master') return;
-                    if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
-                    const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
-                    volumeLevel.style.width = vol + '%';
-                    const thr = (typeof sensitivity !== 'undefined') ? sensitivity : 50;
-                    const isOrange = (typeof micMode !== 'undefined' && micMode === 'ptt')
-                        ? (typeof isPTTActive !== 'undefined' && isPTTActive)
-                        : (vol >= thr);
-                    volumeLevel.style.setProperty('background', isOrange ? 'var(--accent-orange)' : 'var(--accent-blue)', 'important');
-                    volumeLevel.style.boxShadow = isOrange ? '0 0 10px var(--accent-orange)' : 'none';
-                };
+                window._nativeMasterRmsHandler = (...args) => window.handleNativeMasterRms && window.handleNativeMasterRms(...args);
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
                     role: 'master',
@@ -5821,18 +5822,7 @@ async function startRecording() {
                 if (window._nativeMasterRmsHandler) {
                     try { window.socket.off('native-rms', window._nativeMasterRmsHandler); } catch (_) { }
                 }
-                window._nativeMasterRmsHandler = (d) => {
-                    if (!d || d.role !== 'master') return;
-                    if (typeof volumeLevel === 'undefined' || !volumeLevel) return;
-                    const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
-                    volumeLevel.style.width = vol + '%';
-                    const thr = (typeof sensitivity !== 'undefined') ? sensitivity : 50;
-                    const isOrange = (typeof micMode !== 'undefined' && micMode === 'ptt')
-                        ? (typeof isPTTActive !== 'undefined' && isPTTActive)
-                        : (vol >= thr);
-                    volumeLevel.style.setProperty('background', isOrange ? 'var(--accent-orange)' : 'var(--accent-blue)', 'important');
-                    volumeLevel.style.boxShadow = isOrange ? '0 0 10px var(--accent-orange)' : 'none';
-                };
+                window._nativeMasterRmsHandler = (...args) => window.handleNativeMasterRms && window.handleNativeMasterRms(...args);
                 window.socket.on('native-rms', window._nativeMasterRmsHandler);
                 window.socket.emit('native-audio-subscribe', {
                     role: 'master',
@@ -6122,10 +6112,42 @@ function initVoiceWave() {
     }
 }
 
+function updateMasterMeterUI(volPct, isOrange, useImportant = false) {
+    const bg = isOrange ? 'var(--accent-orange)' : 'var(--accent-blue)';
+    const shadow = isOrange ? '0 0 10px var(--accent-orange)' : 'none';
+    const targets = [
+        (typeof volumeLevel !== 'undefined' && volumeLevel) ? volumeLevel : document.getElementById('volumeLevel'),
+        document.getElementById('settingsAudioVolumeLevel')
+    ];
+    for (const el of targets) {
+        if (!el) continue;
+        el.style.width = volPct + '%';
+        if (useImportant) {
+            el.style.setProperty('background', bg, 'important');
+        } else {
+            el.style.background = bg;
+        }
+        el.style.boxShadow = shadow;
+    }
+}
+
+window.handleNativeMasterRms = (d) => {
+    if (!d || d.role !== 'master') return;
+    const vol = Math.min(100, Math.round((d.rms || 0) * 1000));
+    const thr = (typeof sensitivity !== 'undefined') ? sensitivity : 50;
+    const isActiveRec = (typeof isRecording !== 'undefined' && isRecording);
+    const isOrange = isActiveRec && ((typeof micMode !== 'undefined' && micMode === 'ptt')
+        ? (typeof isPTTActive !== 'undefined' && isPTTActive)
+        : (vol >= thr));
+    updateMasterMeterUI(vol, isOrange, true);
+};
+
 function analyzeVolume() {
     // [INGENIERA v60.PHASE1] Visualizacin persistente desacoplada del VAD
     if (!volumeLevel || !analyser) {
         if (volumeLevel && !analyser) volumeLevel.style.width = '0%';
+        const settingsMeter = document.getElementById('settingsAudioVolumeLevel');
+        if (settingsMeter && !analyser) settingsMeter.style.width = '0%';
         window._volumeLoopStarted = false; // [iOS-WAKE-FIX] Si el bucle RAF se detiene, reflejar el estado real para permitir re-arranque
         return;
     }
@@ -6143,7 +6165,6 @@ function analyzeVolume() {
 
     const currentWidth = parseFloat(volumeLevel.style.width) || 0;
     const smoothedVolume = currentWidth + (volume - currentWidth) * 0.2;
-    volumeLevel.style.width = smoothedVolume + '%';
 
     // [v60.ELITE] Orquestación visual de estado (Sincronización SOT)
     const state = (typeof audioState !== 'undefined') ? audioState : window.audioState;
@@ -6152,34 +6173,15 @@ function analyzeVolume() {
     const currentRecording = (state && typeof state.get === 'function') ? state.get('isRecording') : false;
     const currentThreshold = parseInt(document.getElementById('micSensitivity')?.value || '50', 10);
 
+    let isOrange = false;
     if (currentMicMode === 'auto') {
-        // MODO AUTOMÁTICO: El color sigue al umbral (VAD visual)
-        if (smoothedVolume >= currentThreshold) {
-            volumeLevel.style.background = 'var(--accent-orange)';
-            volumeLevel.style.boxShadow = '0 0 10px var(--accent-orange)';
-        } else {
-            volumeLevel.style.background = 'var(--accent-blue)';
-            volumeLevel.style.boxShadow = 'none';
-        }
+        isOrange = smoothedVolume >= currentThreshold;
     } else if (currentMicMode === 'ptt') {
-        // MODO PTT: El color sigue ESTRICTAMENTE al dedo del usuario
-        if (currentPTTActive) {
-            volumeLevel.style.background = 'var(--accent-orange)';
-            volumeLevel.style.boxShadow = '0 0 10px var(--accent-orange)';
-        } else {
-            volumeLevel.style.background = 'var(--accent-blue)';
-            volumeLevel.style.boxShadow = 'none';
-        }
+        isOrange = currentPTTActive;
     } else {
-        // OTROS MODOS (Siempre activo/Manual): El color sigue al estado de captura
-        if (currentRecording) {
-            volumeLevel.style.background = 'var(--accent-orange)';
-            volumeLevel.style.boxShadow = '0 0 10px var(--accent-orange)';
-        } else {
-            volumeLevel.style.background = 'var(--accent-blue)';
-            volumeLevel.style.boxShadow = 'none';
-        }
+        isOrange = currentRecording;
     }
+    updateMasterMeterUI(smoothedVolume, isOrange, false);
 
     // Actualizar barras de la onda de voz (Voice Wave)
     if (voiceWave && isCapturingSpeech) {

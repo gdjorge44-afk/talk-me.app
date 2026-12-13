@@ -348,10 +348,9 @@ export function setupEliteTransport(socket) {
         // 1. Si es nuestro propio stream de micro principal, bloquear para evitar feedback
         if (window.streamingId && payload.streamId === window.streamingId) return;
 
-        // 2. [v60.15-ANTI-FEEDBACK] Bloquear auto-monitoreo local por defecto también en subusuarios
-        // creados en esta misma máquina (rootUserId === socket.id) para evitar bucle acústico,
-        // comb-filtering y auto-ducking en tarjetas multicanal.
-        if (payload.rootUserId === socket.id && !window.allowSubUserSelfMonitor) return;
+        // 2. Bloquear auto-monitoreo local del Master (!payload.subUserId) para evitar eco;
+        // los Subusuarios (payload.subUserId) sí deben escucharse en tiempo real por su creador.
+        if (payload.rootUserId === socket.id && !payload.subUserId && !window.allowSubUserSelfMonitor) return;
 
         // [v60.TTS-FIX] Silenciado en tiempo real de audios extranjeros si el tratamiento es 'mute'
         let streamLang = payload.lang;
