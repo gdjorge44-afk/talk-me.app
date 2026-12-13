@@ -6513,21 +6513,9 @@ async function initServer() {
     if (process.platform !== 'win32') return;
 
     const ruleName = "Talk-me (Puerto 3000)";
-    exec(`netsh advfirewall firewall show rule name="${ruleName}"`, (error, stdout, stderr) => {
-      // Si hay error, significa que la regla no existe aún
+    exec(`netsh advfirewall firewall show rule name="${ruleName}"`, (error) => {
       if (error) {
-        console.log("🛡️  Detectada falta de permisos de red. Solicitando acceso al Firewall de Windows...");
-        const addCmd = `netsh advfirewall firewall add rule name="${ruleName}" dir=in action=allow protocol=TCP localport=${PORT}`;
-        const elevateCmd = `powershell -Command "Start-Process cmd -ArgumentList '/c ${addCmd}' -Verb RunAs -WindowStyle Hidden"`;
-
-        exec(elevateCmd, (elevateErr) => {
-          if (elevateErr) {
-            console.log("⚠️  No concediste los permisos o falló automático. Copia y pega esto en un CMD como Administrador:");
-            console.log(`   ${addCmd}`);
-          } else {
-            console.log("✅ Permisos de red concedidos. Tu iPhone debería conectar sin problemas a cualquier IP.");
-          }
-        });
+        console.log(`🛡️  Regla de Firewall "${ruleName}" no detectada (la crea el instalador NSIS). Si un cliente remoto no conecta, ejecuta como Admin: netsh advfirewall firewall add rule name="${ruleName}" dir=in action=allow protocol=TCP localport=${PORT}`);
       }
     });
   }
