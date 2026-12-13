@@ -5,7 +5,7 @@
   "search_placeholder": "Cerca tra licenze e componenti...",
   "copyright": {
     "title": "Avviso di Copyright e Licenza Proprietaria",
-    "notice": "Copyright © 2026 Talk-me. Tutti i diritti riservati. Il software 'Talk-me' (compresi l'interfaccia utente, la logica di business e l'architettura di comunicazione) è un prodotto commerciale closed-source di proprietà di Jorge Gonzalez Dominguez / talk-me.app. La decompilazione, il reverse engineering, la copia, la distribuzione o la modifica non autorizzata del software sono severamente vietate senza l'espresso consenso scritto dell'autore.",
+    "notice": "Copyright © 2026 Talk-me.app. Tutti i diritti riservati. Il software 'Talk-me' (compresi l'interfaccia utente, la logica di business e l'architettura di comunicazione) è un prodotto commerciale closed-source di proprietà di Jorge Gonzalez Dominguez / talk-me.app. La decompilazione, il reverse engineering, la copia, la distribuzione o la modifica non autorizzata del software sono severamente vietate senza l'espresso consenso scritto dell'autore.",
     "holder": "Jorge Gonzalez Dominguez / talk-me.app",
     "rights": "All rights reserved / Todos los derechos reservados"
   },

@@ -5,7 +5,7 @@
   "search_placeholder": "Cercar a llicències i components...",
   "copyright": {
     "title": "Avís de Copyright i Llicència Propietària",
-    "notice": "Copyright © 2026 Talk-me. Tots els drets reservats. El programari 'Talk-me' (incloent-hi la seva interfície d'usuari, lògica de negoci i arquitectura de comunicacions) és un producte comercial de codi tancat propietat de Jorge Gonzalez Dominguez / talk-me.app. Queda estrictament prohibida la descompilació, enginyeria inversa, còpia, distribució o modificació no autoritzada del programari sense el consentiment exprés i per escrit de l'autor.",
+    "notice": "Copyright © 2026 Talk-me.app. Tots els drets reservats. El programari 'Talk-me' (incloent-hi la seva interfície d'usuari, lògica de negoci i arquitectura de comunicacions) és un producte comercial de codi tancat propietat de Jorge Gonzalez Dominguez / talk-me.app. Queda estrictament prohibida la descompilació, enginyeria inversa, còpia, distribució o modificació no autoritzada del programari sense el consentiment exprés i per escrit de l'autor.",
     "holder": "Jorge Gonzalez Dominguez / talk-me.app",
     "rights": "All rights reserved / Todos los derechos reservados"
   },

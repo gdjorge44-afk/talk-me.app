@@ -5,7 +5,7 @@
   "search_placeholder": "ライセンスとコンポーネントを検索...",
   "copyright": {
     "title": "著作権表示およびプロプライエタリ・ライセンス",
-    "notice": "Copyright © 2026 Talk-me. All rights reserved. 「Talk-me」ソフトウェア（ユーザーインターフェース、ビジネスロジック、および通信アーキテクチャを含む）は、Jorge Gonzalez Dominguez / talk-me.app が所有するプロプライエタリな商用クローズドソース製品です。著作者の書面による明示的な同意なしに、本ソフトウェアの逆コンパイル、リバースエンジニアリング、複製、配布、または不正な改変を行うことを固く禁じます。",
+    "notice": "Copyright © 2026 Talk-me.app. All rights reserved. 「Talk-me」ソフトウェア（ユーザーインターフェース、ビジネスロジック、および通信アーキテクチャを含む）は、Jorge Gonzalez Dominguez / talk-me.app が所有するプロプライエタリな商用クローズドソース製品です。著作者の書面による明示的な同意なしに、本ソフトウェアの逆コンパイル、リバースエンジニアリング、複製、配布、または不正な改変を行うことを固く禁じます。",
     "holder": "Jorge Gonzalez Dominguez / talk-me.app",
     "rights": "All rights reserved / Todos los derechos reservados"
   },

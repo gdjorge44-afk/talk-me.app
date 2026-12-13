@@ -5,7 +5,7 @@
   "search_placeholder": "라이선스 및 구성 요소 검색...",
   "copyright": {
     "title": "저작권 고지 및 독점 라이선스",
-    "notice": "Copyright © 2026 Talk-me. All rights reserved. 'Talk-me' 소프트웨어(사용자 인터페이스, 비즈니스 로직 및 통신 아키텍처 포함)는 Jorge Gonzalez Dominguez / talk-me.app 이(가) 소유한 상용 독점 폐쇄형 소스 제품입니다. 원저작자의 명시적인 서면 동의 없이 본 소프트웨어를 디컴파일, 역공학, 복제, 배포 또는 무단 수정하는 행위는 엄격히 금지됩니다.",
+    "notice": "Copyright © 2026 Talk-me.app. All rights reserved. 'Talk-me' 소프트웨어(사용자 인터페이스, 비즈니스 로직 및 통신 아키텍처 포함)는 Jorge Gonzalez Dominguez / talk-me.app 이(가) 소유한 상용 독점 폐쇄형 소스 제품입니다. 원저작자의 명시적인 서면 동의 없이 본 소프트웨어를 디컴파일, 역공학, 복제, 배포 또는 무단 수정하는 행위는 엄격히 금지됩니다.",
     "holder": "Jorge Gonzalez Dominguez / talk-me.app",
     "rights": "All rights reserved / Todos los derechos reservados"
   },
