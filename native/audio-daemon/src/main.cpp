@@ -645,7 +645,7 @@ void handleListDevices() {
                 continue;
             }
 #else
-            probeApiInternal(api, apiName, probed);
+            probeApiInternal(api, apiName.c_str(), probed);
 #endif
             for (const auto& d : probed) {
                 if (g_sessions.count(d.id)) continue; // Already emitted from active cache
