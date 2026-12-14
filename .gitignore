@@ -45,3 +45,4 @@ extracted_*.txt
 translations_code.txt
 user_prompt_untruncated.txt
 _marker_update
+native/audio-daemon/build/

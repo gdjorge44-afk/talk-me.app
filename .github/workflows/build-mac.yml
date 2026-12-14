@@ -52,6 +52,7 @@ jobs:
 
       - name: 5b. Compilar demonio nativo de audio (CoreAudio C++17)
         run: |
+          rm -rf native/audio-daemon/build
           cmake -S native/audio-daemon -B native/audio-daemon/build -DCMAKE_BUILD_TYPE=Release
           cmake --build native/audio-daemon/build -j
           mkdir -p bin/audio
