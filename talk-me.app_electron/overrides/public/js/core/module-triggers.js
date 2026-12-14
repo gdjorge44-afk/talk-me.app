@@ -241,7 +241,8 @@ class TriggersModule {
         this.RANGES = {
             osc: { min: 0, max: 1, step: 0.01, delta: 0.05 },
             midi: { min: 0, max: 127, step: 1, delta: 1 },
-            sacn: { min: 0, max: 255, step: 1, delta: 1 }
+            sacn: { min: 0, max: 255, step: 1, delta: 1 },
+            artnet: { min: 0, max: 255, step: 1, delta: 1 }
         };
 
         // Estado del módulo
@@ -267,7 +268,8 @@ class TriggersModule {
             typeConfig: {
                 osc: { host: "127.0.0.1", port: 9000, address: "/test", arg: "1.0" },
                 midi: { deviceId: "default", subtype: "note", channel: 1, note: 60, velocity: 127 },
-                sacn: { universe: 1, priority: 100, mode: "multicast", destinationIp: "", channels: '[{"channel":1,"value":255}]' }
+                sacn: { universe: 1, priority: 100, mode: "multicast", destinationIp: "", channels: '[{"channel":1,"value":255}]' },
+                artnet: { universe: 0, destinationIp: "255.255.255.255", channels: '[{"channel":1,"value":255}]' }
             },
 
             previewAnimationId: null,
@@ -282,6 +284,7 @@ class TriggersModule {
                 osc: { host: '127.0.0.1', port: 9000, address: '/trigger', arg: '' },
                 midi: { deviceId: 'default', type: 'note', note: 60, channel: 1, velocity: 127 },
                 sacn: { universe: 1, priority: 100, mode: 'multicast', ip: '', mask: '255.255.255.0', channels: '[]', direction: 'IN' },
+                artnet: { universe: 0, ip: '', channel: 1, value: 128, direction: 'IN' },
                 smpte: { timecode: '00:00:00:00', timecodeStart: '00:00:00:00', timecodeEnd: '00:00:00:00', timecodes: [] }
             },
             inMedia: {
@@ -1310,6 +1313,16 @@ class TriggersModule {
                 sacnPayload.channels.forEach(ch => ch.value = Math.max(0, Math.min(255, Math.round(value))));
                 this.safeEmit('trigger-sacn', sacnPayload);
             }
+        } else if (this.state.triggerType === 'artnet') {
+            const artnetPayload = {
+                universe: Number.isFinite(parseInt(cfg.universe, 10)) ? parseInt(cfg.universe, 10) : 0,
+                host: cfg.destinationIp || '255.255.255.255',
+                channels: cfg.channels ? (typeof cfg.channels === 'string' ? JSON.parse(cfg.channels) : cfg.channels) : []
+            };
+            if (artnetPayload.channels.length > 0) {
+                artnetPayload.channels.forEach(ch => ch.value = Math.max(0, Math.min(255, Math.round(value))));
+                this.safeEmit('trigger-artnet', artnetPayload);
+            }
         }
     }
 
@@ -1332,12 +1345,27 @@ class TriggersModule {
             cfg.channel = parseInt(document.getElementById('midiChannel')?.value, 10) || 1;
             cfg.note = parseInt(document.getElementById('midiNote')?.value, 10) || 60;
             cfg.velocity = parseInt(document.getElementById('midiVelocity')?.value, 10) || 127;
+        } else if (type === 'artnet') {
+            const uniVal = Number.isFinite(parseInt(cfg.universe, 10)) ? parseInt(cfg.universe, 10) : 0;
+            html = `
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.universe || 'Universo'} (Base 0)</label><input type="number" min="0" max="32767" id="hwArtnetUnivIn" value="${uniVal}"></div>
+                    <div class="field-group"><label>${localesAlerts.channel || 'Canal DMX (1-512)'}</label><input type="number" min="1" max="512" id="hwArtnetChanIn" value="${cfg.channel || 1}"></div>
+                </div>
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.threshold || 'Umbral disparo (0-255)'}</label><input type="number" min="0" max="255" id="hwArtnetValIn" value="${Number.isFinite(parseInt(cfg.value, 10)) ? parseInt(cfg.value, 10) : 128}"></div>
+                </div>`;
         } else if (type === 'sacn') {
             cfg.universe = parseInt(document.getElementById('sacnUniverse')?.value, 10) || 1;
             cfg.priority = parseInt(document.getElementById('sacnPriority')?.value, 10) || 100;
             cfg.mode = document.getElementById('sacnMode')?.value || 'multicast';
             cfg.destinationIp = (document.getElementById('sacnIp')?.value || '').trim();
             cfg.channels = document.getElementById('sacnChannels')?.value || '[]';
+        } else if (type === 'artnet') {
+            const u = parseInt(document.getElementById('artnetUniverse')?.value, 10);
+            cfg.universe = Number.isFinite(u) ? Math.max(0, u) : 0;
+            cfg.destinationIp = (document.getElementById('artnetIp')?.value || '').trim() || '255.255.255.255';
+            cfg.channels = document.getElementById('artnetChannels')?.value || '[]';
         }
     }
 
@@ -1375,15 +1403,45 @@ class TriggersModule {
                     <div class="field-group"><label>${noteLabelText}</label><input id="midiNote" type="number" value="${cfg.note || 60}"></div>
                     <div class="field-group"><label>${locale.velocity || 'Velocidad'}</label><input id="midiVelocity" type="number" value="${cfg.velocity || 127}"></div>
                 </div>`;
+        } else if (type === 'artnet') {
+            const uniVal = Number.isFinite(parseInt(cfg.universe, 10)) ? parseInt(cfg.universe, 10) : 0;
+            html = `
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.universe || 'Universo'} (Base 0)</label><input type="number" min="0" max="32767" id="hwArtnetUnivIn" value="${uniVal}"></div>
+                    <div class="field-group"><label>${localesAlerts.channel || 'Canal DMX (1-512)'}</label><input type="number" min="1" max="512" id="hwArtnetChanIn" value="${cfg.channel || 1}"></div>
+                </div>
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.threshold || 'Umbral disparo (0-255)'}</label><input type="number" min="0" max="255" id="hwArtnetValIn" value="${Number.isFinite(parseInt(cfg.value, 10)) ? parseInt(cfg.value, 10) : 128}"></div>
+                </div>`;
         } else if (type === 'sacn') {
             html = `<div class="field-row"><div class="field-group"><label>${locale.universe || 'Universo'}</label><input id="sacnUniverse" type="number" value="${cfg.universe || 1}"></div>
             <div class="field-group"><label>${locale.priority || 'Prioridad'}</label><input id="sacnPriority" type="number" value="${cfg.priority || 100}"></div></div>
             <div class="field-row"><div class="field-group"><label>${locale.mode || 'Modo'}</label><select id="sacnMode"><option ${cfg.mode === 'multicast' ? 'selected' : ''}>multicast</option><option ${cfg.mode === 'unicast' ? 'selected' : ''}>unicast</option></select></div>
             <div class="field-group" id="sacnIpGroup" style="display:${cfg.mode === 'unicast' ? 'block' : 'none'}"><label>${locale.destination_ip || 'IP destino'}</label><input id="sacnIp" value="${cfg.destinationIp || ''}"></div></div>
             <div class="field-row"><div class="field-group"><label>${locale.dmx_channels || 'Canales DMX (JSON)'}</label><textarea id="sacnChannels">${cfg.channels || '[]'}</textarea></div></div>`;
+        } else if (type === 'artnet') {
+            const uniVal = Number.isFinite(parseInt(cfg.universe, 10)) ? parseInt(cfg.universe, 10) : 0;
+            html = `<div class="field-row"><div class="field-group"><label>${locale.universe || 'Universo'} (Base 0)</label><input id="artnetUniverse" type="number" min="0" value="${uniVal}"></div>
+            <div class="field-group"><label>${locale.destination_ip || 'IP destino / Broadcast'}</label><input id="artnetIp" value="${cfg.destinationIp || '255.255.255.255'}"></div></div>
+            <div class="field-row"><div class="field-group"><label>${locale.dmx_channels || 'Canales DMX (JSON)'}</label><textarea id="artnetChannels">${cfg.channels || '[]'}</textarea></div></div>`;
         }
 
         container.innerHTML = html;
+        if (type === 'artnet') {
+            const univVal = parseInt(document.getElementById('hwArtnetUnivIn')?.value, 10);
+            const chanVal = parseInt(document.getElementById('hwArtnetChanIn')?.value, 10) || 1;
+            const valThreshold = parseInt(document.getElementById('hwArtnetValIn')?.value, 10);
+            if (isNaN(univVal) || univVal < 0 || univVal > 32767) {
+                showCatFeedback("Universo Art-Net inválido (0-32767)", "error");
+                return;
+            }
+            hwConfig.artnet = {
+                universe: univVal,
+                channel: Math.max(1, Math.min(512, chanVal)),
+                value: Number.isFinite(valThreshold) ? Math.max(0, Math.min(255, valThreshold)) : 128,
+                direction: 'IN'
+            };
+        }
         if (type === 'sacn') {
             const modeSel = document.getElementById('sacnMode');
             const ipGroup = document.getElementById('sacnIpGroup');
@@ -1756,6 +1814,16 @@ class TriggersModule {
                     <div class="field-group"><label>${localesAlerts.note || 'Nota / CC'}</label><input type="number" id="hwMidiNoteIn" value="${cfg.note || 60}"></div>
                     <div class="field-group"><label>${localesAlerts.velocity || 'Velocidad'}</label><input type="number" id="hwMidiVelocityIn" value="${cfg.velocity || 127}"></div>
                 </div>`;
+        } else if (type === 'artnet') {
+            const uniVal = Number.isFinite(parseInt(cfg.universe, 10)) ? parseInt(cfg.universe, 10) : 0;
+            html = `
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.universe || 'Universo'} (Base 0)</label><input type="number" min="0" max="32767" id="hwArtnetUnivIn" value="${uniVal}"></div>
+                    <div class="field-group"><label>${localesAlerts.channel || 'Canal DMX (1-512)'}</label><input type="number" min="1" max="512" id="hwArtnetChanIn" value="${cfg.channel || 1}"></div>
+                </div>
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.threshold || 'Umbral disparo (0-255)'}</label><input type="number" min="0" max="255" id="hwArtnetValIn" value="${Number.isFinite(parseInt(cfg.value, 10)) ? parseInt(cfg.value, 10) : 128}"></div>
+                </div>`;
         } else if (type === 'sacn') {
             html = `
                 <div class="field-row" style="margin-bottom:10px;">
@@ -1948,6 +2016,21 @@ class TriggersModule {
         }
 
         // [v60] Listeners especiales según el tipo
+        if (type === 'artnet') {
+            const univVal = parseInt(document.getElementById('hwArtnetUnivIn')?.value, 10);
+            const chanVal = parseInt(document.getElementById('hwArtnetChanIn')?.value, 10) || 1;
+            const valThreshold = parseInt(document.getElementById('hwArtnetValIn')?.value, 10);
+            if (isNaN(univVal) || univVal < 0 || univVal > 32767) {
+                showCatFeedback("Universo Art-Net inválido (0-32767)", "error");
+                return;
+            }
+            hwConfig.artnet = {
+                universe: univVal,
+                channel: Math.max(1, Math.min(512, chanVal)),
+                value: Number.isFinite(valThreshold) ? Math.max(0, Math.min(255, valThreshold)) : 128,
+                direction: 'IN'
+            };
+        }
         if (type === 'sacn') {
             const modeSel = document.getElementById('hwSacnModeIn');
             const ipGrp = document.getElementById('hwSacnIpGroupIn');
@@ -2399,6 +2482,21 @@ class TriggersModule {
                 velocity: parseInt(document.getElementById('hwMidiVelocityIn').value)
             };
         }
+        if (type === 'artnet') {
+            const univVal = parseInt(document.getElementById('hwArtnetUnivIn')?.value, 10);
+            const chanVal = parseInt(document.getElementById('hwArtnetChanIn')?.value, 10) || 1;
+            const valThreshold = parseInt(document.getElementById('hwArtnetValIn')?.value, 10);
+            if (isNaN(univVal) || univVal < 0 || univVal > 32767) {
+                showCatFeedback("Universo Art-Net inválido (0-32767)", "error");
+                return;
+            }
+            hwConfig.artnet = {
+                universe: univVal,
+                channel: Math.max(1, Math.min(512, chanVal)),
+                value: Number.isFinite(valThreshold) ? Math.max(0, Math.min(255, valThreshold)) : 128,
+                direction: 'IN'
+            };
+        }
         if (type === 'sacn') {
             const univVal = parseInt(document.getElementById('hwSacnUnivIn')?.value);
             const prioVal = parseInt(document.getElementById('hwSacnPriorityIn')?.value);
@@ -2761,6 +2859,16 @@ class TriggersModule {
                 showCatFeedback(window.localesData?.alerts?.invalid_osc_port || "Puerto OSC inválido. Debe estar entre 1 y 65535", "error");
                 return;
             }
+        } else if (type === 'artnet') {
+            const uniVal = Number.isFinite(parseInt(cfg.universe, 10)) ? parseInt(cfg.universe, 10) : 0;
+            html = `
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.universe || 'Universo'} (Base 0)</label><input type="number" min="0" max="32767" id="hwArtnetUnivIn" value="${uniVal}"></div>
+                    <div class="field-group"><label>${localesAlerts.channel || 'Canal DMX (1-512)'}</label><input type="number" min="1" max="512" id="hwArtnetChanIn" value="${cfg.channel || 1}"></div>
+                </div>
+                <div class="field-row" style="margin-bottom:10px;">
+                    <div class="field-group"><label>${localesAlerts.threshold || 'Umbral disparo (0-255)'}</label><input type="number" min="0" max="255" id="hwArtnetValIn" value="${Number.isFinite(parseInt(cfg.value, 10)) ? parseInt(cfg.value, 10) : 128}"></div>
+                </div>`;
         } else if (type === 'sacn') {
             if (cfg.mode === 'unicast') {
                 const dest = (cfg.destinationIp || '').trim();
@@ -3493,6 +3601,21 @@ class TriggersModule {
             const smpte = ext.smpte || {};
             const savedDevLabel = localStorage.getItem('talkme_smpte_label') || 'Audio';
             return `${savedDevLabel} | Ch:${smpte.audioChannel || 1} | LTC`;
+        }
+        if (type === 'artnet') {
+            const univVal = parseInt(document.getElementById('hwArtnetUnivIn')?.value, 10);
+            const chanVal = parseInt(document.getElementById('hwArtnetChanIn')?.value, 10) || 1;
+            const valThreshold = parseInt(document.getElementById('hwArtnetValIn')?.value, 10);
+            if (isNaN(univVal) || univVal < 0 || univVal > 32767) {
+                showCatFeedback("Universo Art-Net inválido (0-32767)", "error");
+                return;
+            }
+            hwConfig.artnet = {
+                universe: univVal,
+                channel: Math.max(1, Math.min(512, chanVal)),
+                value: Number.isFinite(valThreshold) ? Math.max(0, Math.min(255, valThreshold)) : 128,
+                direction: 'IN'
+            };
         }
         if (type === 'sacn') {
             const sacn = isIn ? (ext.sacn || {}) : (tr.sacn || ext.sacn || {});

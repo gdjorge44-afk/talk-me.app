@@ -1827,6 +1827,13 @@ triggerManager.on('dispatch-sacn', (data) => {
   sendSacn(data);
 });
 
+triggerManager.on('dispatch-artnet', (data) => {
+  if (global.sessionStats) global.sessionStats.trigger_count++;
+  if (triggerManager.handlers?.artnet) {
+    triggerManager.handlers.artnet.sendArtnet(data);
+  }
+});
+
 // [v60.Elite] Canalizador de avisos selectivos de Trigger desde el motor central de servidor
 triggerManager.on('trigger-notice', (data) => {
   if (!data) return;
@@ -6397,6 +6404,18 @@ async function initServer() {
         sendSacn(data);
       } catch (e) {
         console.error('❌ Error crítico en socket trigger-sacn:', e.message);
+      }
+    });
+
+    // === TRIGGER Art-Net bridge HTTPS → UDP ===
+    socket.on('trigger-artnet', (data) => {
+      try {
+        if (!data || data.universe === undefined) return;
+        if (triggerManager.handlers?.artnet) {
+          triggerManager.handlers.artnet.sendArtnet(data);
+        }
+      } catch (e) {
+        console.error('❌ Error crítico en socket trigger-artnet:', e.message);
       }
     });
 

@@ -3089,5 +3089,92 @@
     "filters_used": 1,
     "hermes_msg_count": 0,
     "synced": false
+  },
+  {
+    "sessionId": 1797174414318,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "13/12/2026, 16:06:54",
+    "duration_mins": 241,
+    "msg_count": 0,
+    "text_msg_count": 0,
+    "audio_msg_count": 0,
+    "trigger_count": 0,
+    "users_connected": 1,
+    "categories_used": 1,
+    "photos_taken": 0,
+    "languages": [
+      "EN"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 0,
+    "filters_used": 1,
+    "hermes_msg_count": 0,
+    "synced": false
+  },
+  {
+    "sessionId": 1797189043434,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "13/12/2026, 20:10:43",
+    "duration_mins": 4,
+    "msg_count": 0,
+    "text_msg_count": 0,
+    "audio_msg_count": 0,
+    "trigger_count": 0,
+    "users_connected": 1,
+    "categories_used": 1,
+    "photos_taken": 0,
+    "languages": [
+      "EN"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 0,
+    "filters_used": 1,
+    "hermes_msg_count": 0,
+    "synced": false
+  },
+  {
+    "sessionId": 1797272482838,
+    "user_email": "jrnaranja+talk19@gmail.com",
+    "timestamp_formatted": "14/12/2026, 19:21:22",
+    "duration_mins": 5,
+    "msg_count": 0,
+    "text_msg_count": 0,
+    "audio_msg_count": 0,
+    "trigger_count": 0,
+    "users_connected": 2,
+    "categories_used": 2,
+    "photos_taken": 0,
+    "languages": [
+      "EN"
+    ],
+    "translations_used": [
+      "ES",
+      "EN",
+      "EU",
+      "FR",
+      "AR",
+      "NL",
+      "GL"
+    ],
+    "subusers_connected": 0,
+    "filters_used": 2,
+    "hermes_msg_count": 0,
+    "synced": false
   }
 ]

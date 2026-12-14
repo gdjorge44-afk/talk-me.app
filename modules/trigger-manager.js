@@ -3,6 +3,8 @@ const path = require('path');
 const { EventEmitter } = require('events');
 
 const oscHandler = require('./protocols/osc-handler');
+const sacnHandler = require('./protocols/sacn-handler');
+const artnetHandler = require('./protocols/artnet-handler');
 const smpteHandler = require('./protocols/smpte-handler');
 const textNumberNormalizer = require('./text-number-normalizer');
 const SmpteHandlerClass = smpteHandler; 
@@ -16,7 +18,9 @@ class TriggerManager extends EventEmitter {
         this.triggers = []; // Triggers IN filtrados
         this.allTriggers = []; // Todos los triggers (IN/OUT) inicializados
         this.handlers = {
-            osc: oscHandler
+            osc: oscHandler,
+            sacn: sacnHandler,
+            artnet: artnetHandler
         };
         
         // [v60.Elite] Mapa de estados de triggers por usuario (Soberanía Delegada)
@@ -109,6 +113,30 @@ class TriggerManager extends EventEmitter {
                 );
                 matches.forEach(t => this.fireTrigger(t, data));
             });
+        }
+
+        // --- Listener sACN / Art-Net (DMX IN Global) ---
+        const handleDmxIn = (protoLower, data) => {
+            const matches = this.triggers.filter(t => {
+                if ((t.type || '').toLowerCase() !== protoLower) return false;
+                const cfg = t.external?.[protoLower] || t[protoLower] || {};
+                const defaultUni = protoLower === 'artnet' ? 0 : 1;
+                const targetUni = Number.isFinite(parseInt(cfg.universe, 10)) ? parseInt(cfg.universe, 10) : defaultUni;
+                if (targetUni !== data.universe) return false;
+
+                const ch = Math.max(1, Math.min(512, parseInt(cfg.channel, 10) || 1));
+                const val = data.slotsData ? (data.slotsData[ch - 1] || 0) : 0;
+                const threshold = Number.isFinite(parseInt(cfg.value, 10)) ? parseInt(cfg.value, 10) : 128;
+                return val >= threshold;
+            });
+            matches.forEach(t => this.fireTrigger(t, data));
+        };
+
+        if (this.handlers.sacn && typeof this.handlers.sacn.on === 'function') {
+            this.handlers.sacn.on('trigger', (data) => handleDmxIn('sacn', data));
+        }
+        if (this.handlers.artnet && typeof this.handlers.artnet.on === 'function') {
+            this.handlers.artnet.on('trigger', (data) => handleDmxIn('artnet', data));
         }
     }
 
@@ -622,6 +650,26 @@ class TriggerManager extends EventEmitter {
                 channels: finalChannels,
                 destinationIp: sacn.destinationIp || ''
             });
+        } else if (type === 'artnet') {
+            const artnet = trigger.artnet || {};
+            const universe = Number.isFinite(parseInt(artnet.universe, 10)) ? parseInt(artnet.universe, 10) : 0;
+
+            let channels = artnet.channels || [];
+            if (typeof channels === 'string') {
+                try { channels = JSON.parse(channels); } catch(e) { channels = []; }
+            }
+            if (channels.length === 0) channels = [{ channel: 1, value: 0 }];
+
+            const finalChannels = channels.map(ch => ({
+                ...ch,
+                value: Math.max(0, Math.min(255, Math.round(value)))
+            }));
+
+            this.emit('dispatch-artnet', {
+                universe: universe,
+                channels: finalChannels,
+                host: artnet.destinationIp || artnet.host || '255.255.255.255'
+            });
         }
     }
 
@@ -632,6 +680,26 @@ class TriggerManager extends EventEmitter {
             this.handlers.osc.start(8000); 
         } else {
             this.handlers.osc.stop();
+        }
+
+        const sacnInUnis = this.triggers
+            .filter(t => (t.type || '').toLowerCase() === 'sacn' && t.enabled !== false)
+            .map(t => parseInt(t.external?.sacn?.universe ?? t.sacn?.universe ?? 1, 10))
+            .filter(u => Number.isFinite(u) && u >= 1);
+        if (sacnInUnis.length > 0) {
+            this.handlers.sacn.start(sacnInUnis);
+        } else {
+            this.handlers.sacn.stop();
+        }
+
+        const artnetInUnis = this.triggers
+            .filter(t => (t.type || '').toLowerCase() === 'artnet' && t.enabled !== false)
+            .map(t => parseInt(t.external?.artnet?.universe ?? t.artnet?.universe ?? 0, 10))
+            .filter(u => Number.isFinite(u) && u >= 0);
+        if (artnetInUnis.length > 0) {
+            this.handlers.artnet.start(artnetInUnis);
+        } else {
+            this.handlers.artnet.stop();
         }
     }
 
