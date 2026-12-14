@@ -2015,9 +2015,13 @@ window.switchMic = async function (deviceId) {
                 audioState.setState({ mediaStream: null });
                 window.mediaStream = null;
             }
-            const channelIndex = (typeof audioState !== 'undefined' && audioState.get) ? (parseInt(audioState.get('inputChannel'), 10) || 0) : 0;
-            audioState.setState({ deviceId });
+            const chSelEl = document.getElementById('audioDeviceChannelSelect');
+            const channelIndex = (chSelEl && chSelEl.value !== '' && !Number.isNaN(parseInt(chSelEl.value, 10)))
+                ? parseInt(chSelEl.value, 10)
+                : ((typeof audioState !== 'undefined' && audioState.get) ? (parseInt(audioState.get('inputChannel'), 10) || 0) : 0);
+            audioState.setState({ deviceId, inputChannel: channelIndex });
             localStorage.setItem('talkme_preferred_audio_input', deviceId);
+            localStorage.setItem('talkme_preferred_audio_channel', String(channelIndex));
             if (window.socket && window.socket.connected) {
                 if (window._nativeMasterRmsHandler) {
                     try { window.socket.off('native-rms', window._nativeMasterRmsHandler); } catch (_) { }
@@ -2035,6 +2039,10 @@ window.switchMic = async function (deviceId) {
                         category: (window.selectedCategories || [])[0] || 'General',
                         micMode: audioState.get('micMode') || 'auto',
                         sensitivity: audioState.get('currentSensitivity') ?? 50
+                    }
+                }, (res) => {
+                    if (res && res.ok) {
+                        window._nativeMasterSubscribed = { deviceId, channelIndex, socketId: window.socket?.id };
                     }
                 });
                 window.socket.emit('set-master-mic', { deviceId, channel: channelIndex });
@@ -2281,16 +2289,25 @@ async function getAudioDevices() {
             // Actualizar canales para el micro seleccionado ANTES de activar captura nativa
             await updateChannelSelectors('input', audioDeviceSelect.value);
 
-            if (resolvedInputId && typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(resolvedInputId) && stateInputId !== resolvedInputId && !window._nativeAutoSwitching) {
-                const triggerNativeAutoSwitch = () => {
-                    if (window._nativeAutoSwitching) return;
-                    window._nativeAutoSwitching = true;
-                    Promise.resolve(switchMic(resolvedInputId)).finally(() => { window._nativeAutoSwitching = false; });
-                };
-                if (window.socket && window.socket.connected) {
-                    triggerNativeAutoSwitch();
-                } else if (window.socket && typeof window.socket.once === 'function') {
-                    window.socket.once('connect', triggerNativeAutoSwitch);
+            if (resolvedInputId && typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(resolvedInputId) && !window._nativeAutoSwitching) {
+                const chSelEl = document.getElementById('audioDeviceChannelSelect');
+                const curCh = (chSelEl && chSelEl.value !== '' && !Number.isNaN(parseInt(chSelEl.value, 10)))
+                    ? parseInt(chSelEl.value, 10)
+                    : ((typeof audioState !== 'undefined' && audioState.get) ? (parseInt(audioState.get('inputChannel'), 10) || 0) : 0);
+                const sub = window._nativeMasterSubscribed;
+                const needsSubscribe = !sub || sub.deviceId !== resolvedInputId || sub.channelIndex !== curCh || sub.socketId !== window.socket?.id;
+
+                if (needsSubscribe) {
+                    const triggerNativeAutoSwitch = () => {
+                        if (window._nativeAutoSwitching) return;
+                        window._nativeAutoSwitching = true;
+                        Promise.resolve(switchMic(resolvedInputId)).finally(() => { window._nativeAutoSwitching = false; });
+                    };
+                    if (window.socket && window.socket.connected) {
+                        triggerNativeAutoSwitch();
+                    } else if (window.socket && typeof window.socket.once === 'function') {
+                        window.socket.once('connect', triggerNativeAutoSwitch);
+                    }
                 }
             }
         }
@@ -2766,11 +2783,14 @@ window.forceAudioHardwareRefresh = async function (isSilent = false) {
             }
         }
 
-        // 6. Reactivar el micrófono en caliente si estaba activo
-        if (wasCapturing && currentDeviceId) {
-            console.log(`🎤 [AUDIO-HW] Reactivando captura en caliente para dispositivo: ${currentDeviceId}`);
+        // 6. Reactivar el micrófono en caliente si estaba activo o si es un dispositivo nativo
+        const activeTargetId = (audioSelect && audioSelect.value) ? audioSelect.value : currentDeviceId;
+        const isNativeTarget = typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(activeTargetId);
+        if ((wasCapturing || isNativeTarget) && activeTargetId) {
+            window._nativeMasterSubscribed = null;
+            console.log(`🎤 [AUDIO-HW] Reactivando captura/monitor en caliente para dispositivo: ${activeTargetId}`);
             if (typeof window.switchMic === 'function') {
-                await window.switchMic(currentDeviceId);
+                await window.switchMic(activeTargetId);
             }
         }
 
