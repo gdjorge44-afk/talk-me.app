@@ -2140,6 +2140,21 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
     padding: 0 40px !important;
 }
 
+#userModal #customCategoryTrigger {
+    font-size: 15px;
+    font-weight: 400;
+    font-family: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+    #userModal #customCategoryTrigger {
+        padding: 0 32px !important;
+    }
+}
+
 #userModal .talkme-select:hover {
     background: rgba(6, 6, 16, 1) !important;
     border-color: var(--accent-primary) !important;
