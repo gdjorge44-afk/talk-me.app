@@ -1158,6 +1158,14 @@
         padding: 12px 10px !important;
     }
 
+    #alertEditorPantallaModal .triggers-scroll-wrapper,
+    #alertEditorVibracionModal .triggers-scroll-wrapper,
+    #alertEditorLinternaModal .triggers-scroll-wrapper {
+        padding: 12px 10px 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
     /* Reducción de títulos y subtítulos */
     .modal-title-small {
         font-size: 26px !important;
@@ -1343,10 +1351,15 @@
         height: 12px !important;
     }
 
-    /* Botones de acción finales */
-    .action-buttons {
+    /* Botones de acción finales (solo Alertas) */
+    #alertEditorPantallaModal .action-buttons,
+    #alertEditorVibracionModal .action-buttons,
+    #alertEditorLinternaModal .action-buttons {
         gap: 8px !important;
+        bottom: 0 !important;
+        margin-top: auto !important;
         padding-top: 10px !important;
+        padding-bottom: 10px !important;
     }
 
     .btn-save,
