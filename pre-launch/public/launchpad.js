@@ -1642,6 +1642,9 @@ function changeLanguage(lang, isStartup = false) {
     currentLang = lang;
     localStorage.setItem('talkme_lang', lang);
     document.getElementById('loginLangSelect').value = lang;
+    const langGridLabel = document.getElementById('langGridLabel');
+    if (langGridLabel) langGridLabel.textContent = lang.toUpperCase();
+    if (typeof window.syncLangGrid === 'function') window.syncLangGrid();
 
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
@@ -1862,6 +1865,12 @@ function changeLanguage(lang, isStartup = false) {
     // Carga de sección legal dinámica en 24 idiomas
     if (typeof loadPrelaunchLegal === 'function') {
         loadPrelaunchLegal(lang);
+    }
+
+    // Refrescar modal de Términos de Uso si está abierto
+    const termsModal = document.getElementById('launcherTermsModal');
+    if (termsModal && !termsModal.classList.contains('hidden') && termsModal.style.display !== 'none' && typeof openLauncherTermsModal === 'function') {
+        openLauncherTermsModal(null, window._currentTermsTipo || 'registro');
     }
 
     // Refrescar canal de actualizaciones y banner en el nuevo idioma
@@ -4947,6 +4956,7 @@ async function openLauncherTermsModal(e, tipo) {
     if (!modal) return;
 
     const tipoFinal = tipo || 'registro';
+    window._currentTermsTipo = tipoFinal;
     const archivoTerms = tipoFinal === 'app' ? 'terms-app.html' : '/api/terms-registro';
     const cacheKey = `talkme_terms_cache_${tipoFinal}`;
     const activeLang = currentLang || 'es';

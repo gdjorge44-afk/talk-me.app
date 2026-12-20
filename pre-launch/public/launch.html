@@ -93,6 +93,7 @@
                     btn.onclick = function(e) { e.stopPropagation(); sync(); menu.classList.toggle('hidden'); };
                     document.addEventListener('click', function() { menu.classList.add('hidden'); });
                     sel.addEventListener('change', sync);
+                    window.syncLangGrid = sync;
                     sync();
                 })();
                 </script>
