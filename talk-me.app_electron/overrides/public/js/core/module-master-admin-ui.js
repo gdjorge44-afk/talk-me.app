@@ -160,12 +160,22 @@ class MasterAdminUI {
                 `;
                 btnKick.onclick = (e) => {
                     e.stopPropagation();
-                    const title = window.localesData?.kicked?.title || 'Expulsar Usuario';
-                    const msg = (window.localesData?.interface?.confirm_kick_user || '¿Expulsar a "{name}" definitivamente de esta sala?').replace('{name}', username);
+                    const title = window.localesData?.kicked?.deny_access_title || 'DENEGAR ACCESO';
+                    const msg = (window.localesData?.interface?.confirm_kick_user || '¿Expulsar a "{name}" de esta sala?').replace('{name}', username);
                     if (typeof window.showCustomConfirm === 'function') {
+                        const modalEl = document.getElementById('customConfirmModal');
+                        const okBtn = document.getElementById('customConfirmOk');
+                        const prevOkText = okBtn ? okBtn.textContent : '';
+                        if (modalEl) modalEl.classList.add('kick-confirm-modal');
+                        if (okBtn) okBtn.textContent = window.localesData?.kicked?.kick_btn || 'Expulsar';
+                        const cleanup = () => {
+                            if (modalEl) modalEl.classList.remove('kick-confirm-modal');
+                            if (okBtn && prevOkText) okBtn.textContent = prevOkText;
+                        };
                         window.showCustomConfirm(title, msg, () => {
+                            cleanup();
                             if (window.safeEmit) window.safeEmit('kick-user', userId);
-                        });
+                        }, cleanup);
                     } else {
                         if (confirm(msg)) {
                             if (window.safeEmit) window.safeEmit('kick-user', userId);

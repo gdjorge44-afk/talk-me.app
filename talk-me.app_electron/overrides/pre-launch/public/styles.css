@@ -252,14 +252,6 @@ button:active {
 
 }
 
-.btn-morado:hover {
-    background: #6C5CE7 !important;
-    border-color: #6C5CE7 !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 12px rgba(108, 92, 231, 0.3) !important;
-
-}
-
 /* Special Premium Colors & Styles */
 .btn-stripe {
     background: linear-gradient(135deg, #635bff, #a166ff) !important;
@@ -439,8 +431,7 @@ button:active {
 }
 
 .btn-ignition:hover {
-    background: rgb(125 111 240 / 85%);
-    ;
+    background: color-mix(in srgb, var(--accent-primary) 60%, transparent);
     /* Al cambiar el color aquí, el SVG (fill: currentColor) cambia automáticamente */
     color: #000 !important;
     box-shadow: 0 6px 28px rgba(108, 92, 231, 0.55);
@@ -466,7 +457,7 @@ button:active {
     transition: transform 5s ease;
 }
 
-/* ---- CUERPO (aletas + fuselaje): morado → negro al hover/pulsar ---- */
+/* ---- CUERPO (aletas + fuselaje): morado → blanco al hover/pulsar ---- */
 .btn-ignition .version-rocket-svg .hull {
     fill: #7B68EE;
     transition: fill .3s ease;
@@ -476,11 +467,11 @@ button:active {
 .btn-ignition:focus-visible .version-rocket-svg .hull,
 .btn-ignition:active .version-rocket-svg .hull,
 .btn-ignition.launching .version-rocket-svg .hull {
-    fill: #000;
+    fill: color-mix(in srgb, var(--accent-primary) 75%, var(--text-primary));
 
 }
 
-/* ---- NARIZ: morada → negra al hover → naranja progresivo al pulsar ---- */
+/* ---- NARIZ: morada → morado blanquecino al hover → naranja progresivo al pulsar ---- */
 .btn-ignition .version-rocket-svg .nose {
     fill: #7B68EE;
     transition: fill .3s ease;
@@ -488,7 +479,7 @@ button:active {
 
 .btn-ignition:hover .version-rocket-svg .nose,
 .btn-ignition:focus-visible .version-rocket-svg .nose {
-    fill: #000;
+    fill: color-mix(in srgb, var(--accent-primary) 75%, var(--text-primary));
 }
 
 .btn-ignition:active .version-rocket-svg .nose,
@@ -497,7 +488,7 @@ button:active {
     transition: fill 2.8s cubic-bezier(.25, .46, .45, .94);
 }
 
-/* ---- VENTANA: negra → blanca al hover/pulsar ---- */
+/* ---- VENTANA: negra (invertida sobre fuselaje blanco al hover/pulsar) ---- */
 .btn-ignition .version-rocket-svg .window {
     fill: #000;
     transition: fill .3s ease;
@@ -507,20 +498,7 @@ button:active {
 .btn-ignition:focus-visible .version-rocket-svg .window,
 .btn-ignition:active .version-rocket-svg .window,
 .btn-ignition.launching .version-rocket-svg .window {
-    fill: #fff;
-}
-
-/* Ventana: negra por defecto, blanca al hover/pulsar */
-.btn-ignition .version-rocket-svg .window {
     fill: #000;
-    transition: fill .3s ease;
-}
-
-.btn-ignition:hover .version-rocket-svg .window,
-.btn-ignition:focus-visible .version-rocket-svg .window,
-.btn-ignition:active .version-rocket-svg .window,
-.btn-ignition.launching .version-rocket-svg .window {
-    fill: #fff;
 }
 
 /* Llama: oculta por defecto */
@@ -1027,13 +1005,6 @@ button:active {
     color: #b2a8ff !important;
 }
 
-.btn-engine-download:hover {
-    background: #6C5CE7 !important;
-    border-color: #6C5CE7 !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 15px rgba(108, 92, 231, 0.35) !important;
-}
-
 /* Sleek Delete Button */
 .btn-engine-delete {
     background: rgba(255, 51, 102, 0.08) !important;
@@ -1201,11 +1172,14 @@ button:active {
     color: #b2a8ff !important;
 }
 
+.btn-morado:hover,
+.btn-engine-download:hover,
 .btn-engine-status.not-installed:hover {
-    background: #6C5CE7 !important;
-    border-color: #6C5CE7 !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 12px rgba(108, 92, 231, 0.3) !important;
+    background-color: color-mix(in srgb, var(--accent-primary) 60%, transparent) !important;
+    border-color: var(--accent-primary) !important;
+    color: #000 !important;
+    box-shadow: 0 6px 28px rgba(108, 92, 231, 0.55) !important;
+    transform: translateY(-1px);
 }
 
 .btn-engine-status.installed {
@@ -2094,8 +2068,19 @@ button:active {
 }
 
 .trigger-toggle:hover {
-    transform: scale(1.05);
+    transform: none !important;
     filter: brightness(1.2);
+}
+
+.trigger-toggle:not(.tgl-on):hover,
+.trigger-toggle.tgl-off:hover {
+    background: rgba(255, 100, 60, 0.45) !important;
+    border-color: rgba(255, 100, 60, 0.75) !important;
+}
+
+.trigger-toggle.tgl-on:hover {
+    background: rgba(0, 200, 100, 0.45) !important;
+    border-color: rgba(0, 200, 100, 0.75) !important;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -2375,15 +2360,11 @@ button:active {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: rgba(0, 255, 136, 0.1);
-    border: 1px solid rgba(0, 255, 136, 0.45);
-    color: #00ff88;
-    font-size: 11px;
-    font-weight: 800;
+    color: #00b761;
+    font-size: 17px;
+    font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    padding: 5px 12px;
-    border-radius: 20px;
     white-space: nowrap;
 }
 
@@ -3917,8 +3898,19 @@ h2.translate-modal-title {
 }
 
 .trigger-toggle:hover {
-    transform: scale(1.05);
+    transform: none !important;
     filter: brightness(1.2);
+}
+
+.trigger-toggle:not(.tgl-on):hover,
+.trigger-toggle.tgl-off:hover {
+    background: rgba(255, 100, 60, 0.45) !important;
+    border-color: rgba(255, 100, 60, 0.75) !important;
+}
+
+.trigger-toggle.tgl-on:hover {
+    background: rgba(0, 200, 100, 0.45) !important;
+    border-color: rgba(0, 200, 100, 0.75) !important;
 }
 
 /* ==========================================================================
@@ -4730,4 +4722,190 @@ h2.translate-modal-title {
 
 .rto-check-link-fav:hover {
     color: #c4bbff;
+}
+
+/* ── Selector de Idiomas en Cuadrícula (3 columnas, sin scroll) ── */
+.lang-grid-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.lang-grid-btn {
+    background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    width: 64px;
+    height: 34px;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.lang-grid-btn:hover,
+#btnOpenPrelaunchSettings:hover {
+    background: color-mix(in srgb, var(--accent-primary) 50%, transparent) !important;
+    border-color: var(--accent-primary) !important;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent-primary) 55%, transparent) !important;
+}
+
+.lang-grid-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    background: transparent;
+    border: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    gap: 6px;
+    width: max-content;
+    z-index: 9999;
+}
+
+.lang-grid-menu.hidden {
+    display: none;
+}
+
+.lang-grid-opt {
+    background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    width: 64px;
+    height: 34px;
+    padding: 0;
+    box-shadow: none;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.lang-grid-opt:hover {
+    background: color-mix(in srgb, var(--accent-primary) 22%, transparent);
+    color: var(--text-primary);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent-primary) 40%, transparent);
+}
+
+.lang-grid-opt.active {
+    background: color-mix(in srgb, var(--accent-primary) 50%, transparent);
+    color: var(--text-primary);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent-primary) 55%, transparent);
+}
+
+/* ── Animación de entrada controlada en Pre-Launch (sin desplazamiento) ── */
+.launchpad-card,
+#globalLangSwitcher {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+
+body.prelaunch-ready .launchpad-card,
+body.prelaunch-ready #globalLangSwitcher {
+    opacity: 1;
+}
+
+.models-table-scroll,
+.launchpad-models-box {
+    transition: height 0.25s ease;
+}
+
+/* ── Cascada máquina de escribir + Check SVG animado en Pre-Flight ── */
+.status-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+    transition: gap 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.status-wrap.settled {
+    gap: 6px;
+}
+
+.status-wrap.collapsed {
+    gap: 0;
+}
+
+.status-wrap .check-svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.status-wrap .check-path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: drawCheck 0.28s ease forwards;
+}
+
+.status-wrap .status-text {
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: opacity 0.28s ease, max-width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.status-wrap.settled .status-text {
+    opacity: 1;
+    max-width: 140px;
+}
+
+.status-wrap.collapsed .status-text {
+    opacity: 0;
+    max-width: 0;
+}
+
+.typing-cursor {
+    display: inline-block;
+    width: 1.5px;
+    height: 12px;
+    background: var(--accent-primary);
+    margin-left: 2px;
+    vertical-align: middle;
+}
+
+@keyframes drawCheck {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+/* ── Legibilidad y verde .success (#10b98188) de #status-panel ── */
+.management-table-container.management-table-flex .management-table-body-table {
+    display: table !important;
+    table-layout: fixed !important;
+    width: 100% !important;
+}
+
+.management-table-container.management-table-flex .preflight-name-td {
+    color: rgba(255, 255, 255, 0.58);
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    width: 71%;
+}
+
+.management-table-container.management-table-flex .preflight-status-td {
+    width: 29%;
+}
+
+.management-table-container.management-table-flex .preflight-status-badge {
+    color: #10b98188;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
 }

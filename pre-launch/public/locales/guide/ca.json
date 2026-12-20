@@ -3,6 +3,64 @@
   "search_placeholder": "cerca a la guia...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Bones Pràctiques de Xarxa i Configuració",
+      "items": [
+        {
+          "title": "Esquema de Desplegament (Pas a Pas)",
+          "description": "Per configurar aquesta infraestructura correctament, segueix aquestes directrius professionals:",
+          "subitems": [
+            "1. Execució del Servidor Master: Inicia el servidor Talk-me a l'ordinador principal (Master). Aquest ha de comptar amb la llicència activa.",
+            "2. Obtenció de la IP Local: Esbrina l'adreça IP privada del servidor (ex: 192.168.1.150).",
+            "3. Connexió de Clients per Cable (Ethernet): Connecta els ordinadors de suport mitjançant cable de xarxa (RJ45 Cat6 recomanat) al router o switch. Accedeix obrint el navegador a https://192.168.1.150:3000.",
+            "4. Connexió de Clients per Wi-Fi (Mòbils / Tablets): Assegureu-vos que els telèfons i tauletes estiguin connectats a la xarxa Wi-Fi emesa pel mateix router. Obre la mateixa URL al navegador del dispositiu mòbil."
+          ]
+        },
+        {
+          "title": "Requisits de Seguretat del Navegador (Cambra i Micròfon)",
+          "description": "Els navegadors moderns restringeixen l'accés a dispositius sensibles com ara càmeres i micròfons quan la connexió no és segura.",
+          "important": "Per aquest motiu, l'accés al sistema s'ha de fer obligatòriament utilitzant HTTPS, acceptant el certificat SSL local autosignat generat pel servidor durant la instal·lació."
+        },
+        {
+          "title": "Sobirania Completa i Independència Cloud",
+          "description": "Talk-m'ha estat dissenyat per operar al 100% de manera autònoma dins la teva infraestructura de xarxa. Un cop instal·lat, no requereix connexió permanent a Internet ni APIs de tercers. Si es talla l'accés WAN (Internet), la comunicació interna del recinte, la traducció, la transcripció local i les alertes continuaran operant sense cap interrupció."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Sobirania i Privadesa de les Dades",
+      "items": [
+        {
+          "title": "Infraestructura Sota El teu Control",
+          "description": "Tota la informació generada per Talk-em roman dins del teu entorn de treball. Això inclou:",
+          "subitems": [
+            "Base de dades.",
+            "Historial de comunicacions.",
+            "Configuracions.",
+            "Models intel·ligència artificial.",
+            "Arxius i recursos associats."
+          ]
+        },
+        {
+          "title": "Processament Local",
+          "description": "Els processos d'anàlisi, transcripció i traducció s'executen directament al maquinari quan s'utilitzen models locals compatibles.",
+          "extra": "La informació no és enviada a servidors externs per al seu processament."
+        },
+        {
+          "title": "Privadesa i Seguretat",
+          "description": "Talk-me ha estat dissenyat sota un model de sobirania tecnològica i control total de les dades, garantint:",
+          "extra": "Les teves converses, configuracions i recursos romanen allotjats exclusivament a la teva infraestructura local sota sobirania absoluta.",
+          "subitems": [
+            "La disponibilitat del sistema.",
+            "La privadesa de la informació.",
+            "Lemmagatzematge de les dades.",
+            "La gestió daccessos i seguretat."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Maneres de Transmissió d'Àudio",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Personalització del Xat",
           "description": "Ajusta la mida del text, gruix de font i llegibilitat general dels missatges a la pantalla."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Bones Pràctiques de Xarxa i Configuració",
-      "items": [
-        {
-          "title": "Esquema de Desplegament (Pas a Pas)",
-          "description": "Per configurar aquesta infraestructura correctament, segueix aquestes directrius professionals:",
-          "subitems": [
-            "1. Execució del Servidor Master: Inicia el servidor Talk-me a l'ordinador principal (Master). Aquest ha de comptar amb la llicència activa.",
-            "2. Obtenció de la IP Local: Esbrina l'adreça IP privada del servidor (ex: 192.168.1.150).",
-            "3. Connexió de Clients per Cable (Ethernet): Connecta els ordinadors de suport mitjançant cable de xarxa (RJ45 Cat6 recomanat) al router o switch. Accedeix obrint el navegador a https://192.168.1.150:3000.",
-            "4. Connexió de Clients per Wi-Fi (Mòbils / Tablets): Assegureu-vos que els telèfons i tauletes estiguin connectats a la xarxa Wi-Fi emesa pel mateix router. Obre la mateixa URL al navegador del dispositiu mòbil."
-          ]
-        },
-        {
-          "title": "Requisits de Seguretat del Navegador (Cambra i Micròfon)",
-          "description": "Els navegadors moderns restringeixen l'accés a dispositius sensibles com ara càmeres i micròfons quan la connexió no és segura.",
-          "important": "Per aquest motiu, l'accés al sistema s'ha de fer obligatòriament utilitzant HTTPS, acceptant el certificat SSL local autosignat generat pel servidor durant la instal·lació."
-        },
-        {
-          "title": "Sobirania Completa i Independència Cloud",
-          "description": "Talk-m'ha estat dissenyat per operar al 100% de manera autònoma dins la teva infraestructura de xarxa. Un cop instal·lat, no requereix connexió permanent a Internet ni APIs de tercers. Si es talla l'accés WAN (Internet), la comunicació interna del recinte, la traducció, la transcripció local i les alertes continuaran operant sense cap interrupció."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Sobirania i Privadesa de les Dades",
-      "items": [
-        {
-          "title": "Infraestructura Sota El teu Control",
-          "description": "Tota la informació generada per Talk-em roman dins del teu entorn de treball. Això inclou:",
-          "subitems": [
-            "Base de dades.",
-            "Historial de comunicacions.",
-            "Configuracions.",
-            "Models intel·ligència artificial.",
-            "Arxius i recursos associats."
-          ]
-        },
-        {
-          "title": "Processament Local",
-          "description": "Els processos d'anàlisi, transcripció i traducció s'executen directament al maquinari quan s'utilitzen models locals compatibles.",
-          "extra": "La informació no és enviada a servidors externs per al seu processament."
-        },
-        {
-          "title": "Privadesa i Seguretat",
-          "description": "Talk-me ha estat dissenyat sota un model de sobirania tecnològica i control total de les dades, garantint:",
-          "extra": "Les teves converses, configuracions i recursos romanen allotjats exclusivament a la teva infraestructura local sota sobirania absoluta.",
-          "subitems": [
-            "La disponibilitat del sistema.",
-            "La privadesa de la informació.",
-            "Lemmagatzematge de les dades.",
-            "La gestió daccessos i seguretat."
-          ]
         }
       ]
     }

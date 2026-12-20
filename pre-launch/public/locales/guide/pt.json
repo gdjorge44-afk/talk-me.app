@@ -3,6 +3,64 @@
   "search_placeholder": "pesquisar no guia...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Boas práticas de rede e configuração",
+      "items": [
+        {
+          "title": "Esquema de implantação (passo a passo)",
+          "description": "Para configurar esta infraestrutura corretamente, siga estas orientações profissionais:",
+          "subitems": [
+            "1. Executando o Servidor Master: Inicie o servidor Talk-me no computador principal (Master). Este deve ter uma licença ativa.",
+            "2. Obtenção do IP Local: Descubra o endereço IP privado do servidor (ex: 192.168.1.150).",
+            "3. Conexão de cliente com fio (Ethernet): Conecte os computadores de suporte usando um cabo de rede (recomendado RJ45 Cat6) ao roteador ou switch. Acesse abrindo o navegador em https://192.168.1.150:3000.",
+            "4. Conectando Clientes via Wi-Fi (Celulares/Tablets): Certifique-se de que telefones e tablets estejam conectados à rede Wi-Fi emitida pelo mesmo roteador. Abra o mesmo URL no navegador do seu dispositivo móvel."
+          ]
+        },
+        {
+          "title": "Requisitos de segurança do navegador (câmera e microfone)",
+          "description": "Os navegadores modernos restringem o acesso a dispositivos sensíveis, como câmeras e microfones, quando a conexão não é segura.",
+          "important": "Por este motivo, o acesso ao sistema deve ser feito via HTTPS, aceitando o certificado SSL local autoassinado gerado pelo servidor durante a instalação."
+        },
+        {
+          "title": "Soberania Completa e Independência da Nuvem",
+          "description": "O Talk-me foi projetado para operar de forma 100% autônoma dentro da sua infraestrutura de rede. Uma vez instalado, não requer conexão permanente com a Internet ou APIs de terceiros. Se o acesso à WAN (Internet) for cortado, a comunicação interna do campus, a tradução, a transcrição local e os alertas continuarão a funcionar sem interrupção."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Soberania e privacidade de dados",
+      "items": [
+        {
+          "title": "Infraestrutura sob seu controle",
+          "description": "Todas as informações geradas pelo Talk-me permanecem no seu ambiente de trabalho. Isso inclui:",
+          "subitems": [
+            "Banco de dados.",
+            "História das comunicações.",
+            "Configurações.",
+            "Modelos de inteligência artificial.",
+            "Arquivos e recursos associados."
+          ]
+        },
+        {
+          "title": "Processamento Local",
+          "description": "Os processos de análise, transcrição e tradução são executados diretamente no seu hardware ao usar modelos locais suportados.",
+          "extra": "As informações não são enviadas a servidores externos para processamento."
+        },
+        {
+          "title": "Privacidade e Segurança",
+          "description": "O Talk-me foi concebido sob um modelo de soberania tecnológica e controlo total dos dados, garantindo:",
+          "extra": "As suas conversas, configurações e recursos permanecem alojados exclusivamente na sua infraestrutura local sob soberania absoluta.",
+          "subitems": [
+            "Disponibilidade do sistema.",
+            "A privacidade das informações.",
+            "O armazenamento de dados.",
+            "Gerenciamento de acesso e segurança."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Modos de transmissão de áudio",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Personalização de bate-papo",
           "description": "Ajusta o tamanho do texto, a espessura da fonte e a legibilidade geral das mensagens na tela."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Boas práticas de rede e configuração",
-      "items": [
-        {
-          "title": "Esquema de implantação (passo a passo)",
-          "description": "Para configurar esta infraestrutura corretamente, siga estas orientações profissionais:",
-          "subitems": [
-            "1. Executando o Servidor Master: Inicie o servidor Talk-me no computador principal (Master). Este deve ter uma licença ativa.",
-            "2. Obtenção do IP Local: Descubra o endereço IP privado do servidor (ex: 192.168.1.150).",
-            "3. Conexão de cliente com fio (Ethernet): Conecte os computadores de suporte usando um cabo de rede (recomendado RJ45 Cat6) ao roteador ou switch. Acesse abrindo o navegador em https://192.168.1.150:3000.",
-            "4. Conectando Clientes via Wi-Fi (Celulares/Tablets): Certifique-se de que telefones e tablets estejam conectados à rede Wi-Fi emitida pelo mesmo roteador. Abra o mesmo URL no navegador do seu dispositivo móvel."
-          ]
-        },
-        {
-          "title": "Requisitos de segurança do navegador (câmera e microfone)",
-          "description": "Os navegadores modernos restringem o acesso a dispositivos sensíveis, como câmeras e microfones, quando a conexão não é segura.",
-          "important": "Por este motivo, o acesso ao sistema deve ser feito via HTTPS, aceitando o certificado SSL local autoassinado gerado pelo servidor durante a instalação."
-        },
-        {
-          "title": "Soberania Completa e Independência da Nuvem",
-          "description": "O Talk-me foi projetado para operar de forma 100% autônoma dentro da sua infraestrutura de rede. Uma vez instalado, não requer conexão permanente com a Internet ou APIs de terceiros. Se o acesso à WAN (Internet) for cortado, a comunicação interna do campus, a tradução, a transcrição local e os alertas continuarão a funcionar sem interrupção."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Soberania e privacidade de dados",
-      "items": [
-        {
-          "title": "Infraestrutura sob seu controle",
-          "description": "Todas as informações geradas pelo Talk-me permanecem no seu ambiente de trabalho. Isso inclui:",
-          "subitems": [
-            "Banco de dados.",
-            "História das comunicações.",
-            "Configurações.",
-            "Modelos de inteligência artificial.",
-            "Arquivos e recursos associados."
-          ]
-        },
-        {
-          "title": "Processamento Local",
-          "description": "Os processos de análise, transcrição e tradução são executados diretamente no seu hardware ao usar modelos locais suportados.",
-          "extra": "As informações não são enviadas a servidores externos para processamento."
-        },
-        {
-          "title": "Privacidade e Segurança",
-          "description": "O Talk-me foi concebido sob um modelo de soberania tecnológica e controlo total dos dados, garantindo:",
-          "extra": "As suas conversas, configurações e recursos permanecem alojados exclusivamente na sua infraestrutura local sob soberania absoluta.",
-          "subitems": [
-            "Disponibilidade do sistema.",
-            "A privacidade das informações.",
-            "O armazenamento de dados.",
-            "Gerenciamento de acesso e segurança."
-          ]
         }
       ]
     }

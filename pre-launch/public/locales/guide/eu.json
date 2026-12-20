@@ -3,6 +3,64 @@
   "search_placeholder": "bilatu gidan...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Sare eta Konfigurazio Praktika Egokiak",
+      "items": [
+        {
+          "title": "Hedapen-eskema (urratsez urrats)",
+          "description": "Azpiegitura hau behar bezala konfiguratzeko, jarraitu profesionalen jarraibide hauek:",
+          "subitems": [
+            "1. Zerbitzari Nagusia exekutatzen: Hasi Talk-me zerbitzaria ordenagailu nagusian (Master). Honek lizentzia aktiboa izan behar du.",
+            "2. Tokiko IPa lortzea: zerbitzariaren IP helbide pribatua ezagutu (adib.: 192.168.1.150).",
+            "3. Kable bidezko Bezeroaren Konexioa (Ethernet): Konektatu laguntza-ordenagailuak sareko kable bat erabiliz (RJ45 Cat6 gomendatua) bideratzaile edo etengailura. Sar zaitez arakatzailea irekiz https://192.168.1.150:3000 helbidean.",
+            "4. Bezeroak Wi-Fi bidez konektatzea (Mugikorrak / Tabletak): Ziurtatu telefonoak eta tabletak bideratzaile berak emandako Wi-Fi sarera konektatuta daudela. Ireki URL bera zure gailu mugikorreko arakatzailean."
+          ]
+        },
+        {
+          "title": "Arakatzailearen segurtasun-baldintzak (kamera eta mikrofonoa)",
+          "description": "Arakatzaile modernoek gailu sentikorretarako sarbidea mugatzen dute, hala nola kamerak eta mikrofonoak, konexioa segurua ez denean.",
+          "important": "Hori dela eta, sistemarako sarbidea HTTPS erabiliz egin behar da, instalazioan zerbitzariak sortutako SSL lokal auto-sinatua onartuz."
+        },
+        {
+          "title": "Burujabetza osoa eta Hodeiaren Independentzia",
+          "description": "Talk-me zure sare-azpiegituran %100 autonomiaz funtzionatzeko diseinatu da. Instalatu ondoren, ez du Interneterako konexio iraunkorrik edo hirugarrenen APIrik behar. WAN (Internet) sarbidea mozten bada, campuseko barneko komunikazioak, itzulpenak, tokiko transkripzioak eta alertak etenik gabe funtzionatzen jarraituko dute."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Datuen burujabetza eta pribatutasuna",
+      "items": [
+        {
+          "title": "Zure kontrolpean dagoen azpiegitura",
+          "description": "Talk-me-k sortutako informazio guztia zure lan-ingurunean geratzen da. Honek barne hartzen ditu:",
+          "subitems": [
+            "Datu-basea.",
+            "Komunikazioen historia.",
+            "Ezarpenak.",
+            "Adimen artifizialaren ereduak.",
+            "Lotutako fitxategiak eta baliabideak."
+          ]
+        },
+        {
+          "title": "Tokiko Prozesamendua",
+          "description": "Analisi, transkripzio eta itzulpen prozesuak zuzenean zure hardwarean exekutatzen dira onartzen diren tokiko ereduak erabiltzen dituzunean.",
+          "extra": "Informazioa ez da kanpoko zerbitzarietara bidaltzen prozesatzeko."
+        },
+        {
+          "title": "Pribatutasuna eta segurtasuna",
+          "description": "Talk-me burujabetza teknologikoaren eta datuen kontrol osoaren ereduan diseinatu da, hau bermatuz:",
+          "extra": "Zure elkarrizketak, ezarpenak eta baliabideak soilik zure azpiegitura lokalean geratzen dira erabateko burujabetzapean.",
+          "subitems": [
+            "Sistemaren erabilgarritasuna.",
+            "Informazioaren pribatutasuna.",
+            "Datuen biltegiratzea.",
+            "Sarbide eta segurtasun kudeaketa."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Audio transmisio moduak",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Txataren pertsonalizazioa",
           "description": "Testuaren tamaina, letra-tipoaren pisua eta pantailako mezuen irakurgarritasun orokorra doitzen ditu."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Sare eta Konfigurazio Praktika Egokiak",
-      "items": [
-        {
-          "title": "Hedapen-eskema (urratsez urrats)",
-          "description": "Azpiegitura hau behar bezala konfiguratzeko, jarraitu profesionalen jarraibide hauek:",
-          "subitems": [
-            "1. Zerbitzari Nagusia exekutatzen: Hasi Talk-me zerbitzaria ordenagailu nagusian (Master). Honek lizentzia aktiboa izan behar du.",
-            "2. Tokiko IPa lortzea: zerbitzariaren IP helbide pribatua ezagutu (adib.: 192.168.1.150).",
-            "3. Kable bidezko Bezeroaren Konexioa (Ethernet): Konektatu laguntza-ordenagailuak sareko kable bat erabiliz (RJ45 Cat6 gomendatua) bideratzaile edo etengailura. Sar zaitez arakatzailea irekiz https://192.168.1.150:3000 helbidean.",
-            "4. Bezeroak Wi-Fi bidez konektatzea (Mugikorrak / Tabletak): Ziurtatu telefonoak eta tabletak bideratzaile berak emandako Wi-Fi sarera konektatuta daudela. Ireki URL bera zure gailu mugikorreko arakatzailean."
-          ]
-        },
-        {
-          "title": "Arakatzailearen segurtasun-baldintzak (kamera eta mikrofonoa)",
-          "description": "Arakatzaile modernoek gailu sentikorretarako sarbidea mugatzen dute, hala nola kamerak eta mikrofonoak, konexioa segurua ez denean.",
-          "important": "Hori dela eta, sistemarako sarbidea HTTPS erabiliz egin behar da, instalazioan zerbitzariak sortutako SSL lokal auto-sinatua onartuz."
-        },
-        {
-          "title": "Burujabetza osoa eta Hodeiaren Independentzia",
-          "description": "Talk-me zure sare-azpiegituran %100 autonomiaz funtzionatzeko diseinatu da. Instalatu ondoren, ez du Interneterako konexio iraunkorrik edo hirugarrenen APIrik behar. WAN (Internet) sarbidea mozten bada, campuseko barneko komunikazioak, itzulpenak, tokiko transkripzioak eta alertak etenik gabe funtzionatzen jarraituko dute."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Datuen burujabetza eta pribatutasuna",
-      "items": [
-        {
-          "title": "Zure kontrolpean dagoen azpiegitura",
-          "description": "Talk-me-k sortutako informazio guztia zure lan-ingurunean geratzen da. Honek barne hartzen ditu:",
-          "subitems": [
-            "Datu-basea.",
-            "Komunikazioen historia.",
-            "Ezarpenak.",
-            "Adimen artifizialaren ereduak.",
-            "Lotutako fitxategiak eta baliabideak."
-          ]
-        },
-        {
-          "title": "Tokiko Prozesamendua",
-          "description": "Analisi, transkripzio eta itzulpen prozesuak zuzenean zure hardwarean exekutatzen dira onartzen diren tokiko ereduak erabiltzen dituzunean.",
-          "extra": "Informazioa ez da kanpoko zerbitzarietara bidaltzen prozesatzeko."
-        },
-        {
-          "title": "Pribatutasuna eta segurtasuna",
-          "description": "Talk-me burujabetza teknologikoaren eta datuen kontrol osoaren ereduan diseinatu da, hau bermatuz:",
-          "extra": "Zure elkarrizketak, ezarpenak eta baliabideak soilik zure azpiegitura lokalean geratzen dira erabateko burujabetzapean.",
-          "subitems": [
-            "Sistemaren erabilgarritasuna.",
-            "Informazioaren pribatutasuna.",
-            "Datuen biltegiratzea.",
-            "Sarbide eta segurtasun kudeaketa."
-          ]
         }
       ]
     }

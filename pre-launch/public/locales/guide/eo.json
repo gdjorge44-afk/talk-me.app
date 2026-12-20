@@ -3,6 +3,64 @@
   "search_placeholder": "serĉi en la gvidilo...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Bonaj Retaj kaj Agordaj Praktikoj",
+      "items": [
+        {
+          "title": "Deploja Skemo (Paŝo post Paŝo)",
+          "description": "Por ĝuste agordi ĉi tiun infrastrukturon, sekvu ĉi tiujn profesiajn gvidliniojn:",
+          "subitems": [
+            "1. Funkcianta la Majstran Servilon: Komencu la Talk-me-servilon sur la ĉefa komputilo (Majstro). Ĉi tio devas havi aktivan permesilon.",
+            "2. Akiro de la Loka IP: Eltrovu la privatan IP-adreson de la servilo (ekz: 192.168.1.150).",
+            "3. Kabligita Klienta Konekto (Ethernet): Konektu la subtenajn komputilojn uzante retan kablon (RJ45 Cat6 rekomendita) al la enkursigilo aŭ ŝaltilo. Aliru malfermante la retumilon ĉe https://192.168.1.150:3000.",
+            "4. Konekti Klientojn per Wi-Fi (Poŝtelefonoj / Tablojdoj): Certiĝu, ke telefonoj kaj tablojdoj estas konektitaj al la Wi-Fi-reto eldonita de la sama enkursigilo. Malfermu la saman URL en la retumilo de via poŝtelefono."
+          ]
+        },
+        {
+          "title": "Sekurecaj Postuloj de Retumilo (Fotilo kaj Mikrofono)",
+          "description": "Modernaj retumiloj limigas aliron al sentemaj aparatoj kiel fotiloj kaj mikrofonoj kiam la konekto ne estas sekura.",
+          "important": "Tial, aliro al la sistemo devas esti farita per HTTPS, akceptante la memsubskribitan lokan SSL-atestilon generitan de la servilo dum instalado."
+        },
+        {
+          "title": "Kompleta Suvereneco kaj Nuba Sendependeco",
+          "description": "Talk-me estis desegnita por funkcii 100% aŭtonomie ene de via reta infrastrukturo. Unufoje instalita, ĝi ne postulas konstantan interretan konekton aŭ triajn APIojn. Se WAN (Interreto) aliro estas tranĉita, interna kampusa komunikado, tradukado, loka transskribo kaj atentigoj daŭre funkcios sen interrompo."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Suvereneco kaj Privateco de datumoj",
+      "items": [
+        {
+          "title": "Infrastrukturo Sub Via Kontrolo",
+          "description": "Ĉiuj informoj generitaj de Talk-me restas en via labormedio. Ĉi tio inkluzivas:",
+          "subitems": [
+            "Datumbazo.",
+            "Komunikada historio.",
+            "Agordoj.",
+            "Modeloj de artefarita inteligenteco.",
+            "Rilataj dosieroj kaj rimedoj."
+          ]
+        },
+        {
+          "title": "Loka Pretigo",
+          "description": "Analizaj, transskribaj kaj tradukaj procezoj funkcias rekte sur via aparataro kiam vi uzas subtenatajn lokajn modelojn.",
+          "extra": "La informoj ne estas senditaj al eksteraj serviloj por prilaborado."
+        },
+        {
+          "title": "Privateco kaj Sekureco",
+          "description": "Talk-me estas dizajnita laŭ modelo de teknologia suvereneco kaj kompleta regado de datumoj, garantiante:",
+          "extra": "Viaj konversacioj, agordoj kaj rimedoj restas gastigitaj ekskluzive en via loka infrastrukturo sub absoluta suvereneco.",
+          "subitems": [
+            "Disponebleco de la sistemo.",
+            "La privateco de informoj.",
+            "La stokado de datumoj.",
+            "Administrado de aliro kaj sekureco."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Aŭdio-Transsendo-Reĝimoj",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Babilejo-Personigo",
           "description": "Ĝustigas la tekstgrandecon, tiparpezon kaj ĝeneralan legeblecon de surekranaj mesaĝoj."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Bonaj Retaj kaj Agordaj Praktikoj",
-      "items": [
-        {
-          "title": "Deploja Skemo (Paŝo post Paŝo)",
-          "description": "Por ĝuste agordi ĉi tiun infrastrukturon, sekvu ĉi tiujn profesiajn gvidliniojn:",
-          "subitems": [
-            "1. Funkcianta la Majstran Servilon: Komencu la Talk-me-servilon sur la ĉefa komputilo (Majstro). Ĉi tio devas havi aktivan permesilon.",
-            "2. Akiro de la Loka IP: Eltrovu la privatan IP-adreson de la servilo (ekz: 192.168.1.150).",
-            "3. Kabligita Klienta Konekto (Ethernet): Konektu la subtenajn komputilojn uzante retan kablon (RJ45 Cat6 rekomendita) al la enkursigilo aŭ ŝaltilo. Aliru malfermante la retumilon ĉe https://192.168.1.150:3000.",
-            "4. Konekti Klientojn per Wi-Fi (Poŝtelefonoj / Tablojdoj): Certiĝu, ke telefonoj kaj tablojdoj estas konektitaj al la Wi-Fi-reto eldonita de la sama enkursigilo. Malfermu la saman URL en la retumilo de via poŝtelefono."
-          ]
-        },
-        {
-          "title": "Sekurecaj Postuloj de Retumilo (Fotilo kaj Mikrofono)",
-          "description": "Modernaj retumiloj limigas aliron al sentemaj aparatoj kiel fotiloj kaj mikrofonoj kiam la konekto ne estas sekura.",
-          "important": "Tial, aliro al la sistemo devas esti farita per HTTPS, akceptante la memsubskribitan lokan SSL-atestilon generitan de la servilo dum instalado."
-        },
-        {
-          "title": "Kompleta Suvereneco kaj Nuba Sendependeco",
-          "description": "Talk-me estis desegnita por funkcii 100% aŭtonomie ene de via reta infrastrukturo. Unufoje instalita, ĝi ne postulas konstantan interretan konekton aŭ triajn APIojn. Se WAN (Interreto) aliro estas tranĉita, interna kampusa komunikado, tradukado, loka transskribo kaj atentigoj daŭre funkcios sen interrompo."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Suvereneco kaj Privateco de datumoj",
-      "items": [
-        {
-          "title": "Infrastrukturo Sub Via Kontrolo",
-          "description": "Ĉiuj informoj generitaj de Talk-me restas en via labormedio. Ĉi tio inkluzivas:",
-          "subitems": [
-            "Datumbazo.",
-            "Komunikada historio.",
-            "Agordoj.",
-            "Modeloj de artefarita inteligenteco.",
-            "Rilataj dosieroj kaj rimedoj."
-          ]
-        },
-        {
-          "title": "Loka Pretigo",
-          "description": "Analizaj, transskribaj kaj tradukaj procezoj funkcias rekte sur via aparataro kiam vi uzas subtenatajn lokajn modelojn.",
-          "extra": "La informoj ne estas senditaj al eksteraj serviloj por prilaborado."
-        },
-        {
-          "title": "Privateco kaj Sekureco",
-          "description": "Talk-me estas dizajnita laŭ modelo de teknologia suvereneco kaj kompleta regado de datumoj, garantiante:",
-          "extra": "Viaj konversacioj, agordoj kaj rimedoj restas gastigitaj ekskluzive en via loka infrastrukturo sub absoluta suvereneco.",
-          "subitems": [
-            "Disponebleco de la sistemo.",
-            "La privateco de informoj.",
-            "La stokado de datumoj.",
-            "Administrado de aliro kaj sekureco."
-          ]
         }
       ]
     }

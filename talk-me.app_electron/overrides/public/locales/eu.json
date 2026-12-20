@@ -84,7 +84,7 @@
     "size": "Tamaina",
     "weight": "Lodiera",
     "confirm_delete_subuser": "Ezabatu \"{name}\" azpi-erabiltzailea?",
-    "confirm_kick_user": "Kanporatu \"{name}\" behin betiko gela honetatik?",
+    "confirm_kick_user": "\"{name}\" gela honetatik kanporatu?",
     "confirm_title": "Berrespena",
     "btn_cancel": "Utzi",
     "btn_accept": "Ados",
@@ -244,18 +244,20 @@
     "trigger_name_required": "Mesedez, sartu triggerraren izena"
   },
   "terms": {
-    "title": "Zerbitzu Baldintzak",
+    "title": "Zerbitzu Baldintzak – Talk-me",
     "btn_accept": "Ulertzen dut eta Onartzen dut",
-    "p1_title": "1. Talk-me Plataformaren Erabilera",
-    "p1_text": "Talk-me lineaz kanpoko komunikazio-tresna bat da, prozesatutako WebRTC protokoloaren eta sare-telemetriaren bidez ahotsa transmititzen duena. Ikuskizun akustikoetan, zuzeneko ekoizpenetan eta inplementazio isolatuetan (\"Zero-Cloud\") erabilera profesionalerako bakarrik diseinatuta dago. Sare seguru gabeetan, WANetan edo sare irekietan egindako eragiketak sare-administratzailearen erantzukizun esklusiboak dira.",
-    "p2_title": "2. Ahots Prozesamendu Adimentsua (Tokiko IA)",
-    "p2_text": "Adimen Artifizialaren motorrak (Vosk) dikzio-ezagutzarako eredu matematikoak %100 tokian exekutatzen ditu nodo zentraleko CPUan. Erabiltzaileak baimena ematen du bere ahotsa mikrofonoak (\"AudioWorklet Node\") har dezan, matematikoki maiztasun baxuko PCM blokeetan (16kHz) bihur dadin eta zerbitzari nagusiari berehala prozesatzeko transmititu diezaioten. Prozesamendu semantiko guztia Intraneten gertatzen da.",
-    "p3_title": "3. Pribatutasuna eta Kanpoko Datu-baserik eza",
-    "p3_text": "Pribatutasuna arkitektura honen oinarria da diseinuz. Talk-me-k ez du hirugarrenen hodeietarako konexiorik, analisi biometrikorako sistema komertzialik edo hodeiko datu-base iraunkorrik. Audio paketeak (ArrayBuffer Blob PCM) edo komandoak (OSC) jaso bezain laster iraungitzen dira. Hiztegi semantikoak tokian gordetzen dira.",
-    "p4_title": "4. Nabigatzailearen APIen Erabilera (\"Nabigatzaile-Injekzioak\")",
-    "p4_text": "Zerbitzu hau onartzean, baimena ematen diozu Talk-me-ri sistema eragilearen jakinarazpenak deitzeko (`Notification API`), bozgorailu-gailuak manipulatzeko edo tokiko aktuadore fisikoak aktibatzeko linterna (`MediaTrackConstraints`) eta bibrazio-motor háptikoak (`Navigator.Vibrate`) erabiliz alerta gorriak bermatzeko.",
-    "p5_title": "5. Hardware Kontrolari buruzko Erantzukizun Muga",
-    "p5_text": "\"Triggers\" sistemak komando bidirektonal fisikoak zuzenean sartzeko baimena ematen du MIDI bus natiboan edo hirugarrenen kontsoletara OSC UDP iniekzio bitarren bidez. Garatzailea ez da arduratzen trigger konfigurazio okerren ondorioz sortutako kalte kolateralen gainean."
+    "p1_title": "1. Plataformaren erabilera",
+    "p1_text": "Talk-me sare pribatuetan eta kontrolatutako inguruneetan funtzionatzeko diseinatutako komunikazio-tresna profesionala da, bereziki ikuskizunetan, zuzeneko ekoizpenean eta kanpoko hodeiko zerbitzuen mendekotasunik gabeko instalazioetan.\nErabiltzailea da bere sare-azpiegituraren konfigurazioaren, administrazioaren eta segurtasunaren erantzulea. Talk-me sare publiko, ireki edo kontrolatu gabeetan erabiltzea bere erantzukizunpean eta segurtasun-neurri egokiak hartuta egin beharko da.",
+    "p2_title": "2. Ahots-prozesamendua eta tokiko adimen artifiziala",
+    "p2_text": "Talk-me-k ahotsa tokian bertan, instalazioko ekipo zentraleko CPUan, prozesatzen duten adimen artifizialeko ereduak erabiltzen ditu.\nSistemak audioa har dezake mikrofonoaren bidez, informazio-bloketan bihurtu eta instalazioko zerbitzari nagusira bidali prozesatzeko. Ahots-ezagutza eta komandoen prozesamendua tokiko azpiegituraren barruan egiten dira, kanpoko adimen artifizialeko zerbitzuetara jo gabe.\nBezeroa da Erabiltzaileei mikrofonoaren erabilerari buruz informatzearen eta beharrezkoak diren baimenak lortzearen erantzulea.",
+    "p3_title": "3. Pribatutasuna eta datuen tratamendua",
+    "p3_text": "Talk-me komunikazioen tokiko prozesamenduaren bidez pribatutasuna zaintzeko diseinatuta dago.\nGaratzaileak ez du atzitzen, irakurtzen, gainbegiratzen edo biltzen plataformaren bidez trukatutako elkarrizketen, mezuen edo komandoen edukia. Eduki hori ez da Garatzailearen zerbitzarietara igortzen, ezta kanpoko hodeiko biltegiratze-zerbitzuetan gordetzen ere.\nKomunikazioei lotutako mezuak eta aldi baterako datuak tokiko azpiegituraren barruan prozesatzen dira eta prozesamendua amaitutakoan baztertzen dira. Hiztegiak eta konfigurazio semantikoak tokian bertan mantentzen dira.\nHorrez gain, Talk-me-k Garatzailearen zerbitzariekin komunikazioak ezar ditzake funtzio tekniko eta administratiboetarako, hala nola kontuen kudeaketarako, lizentzien baliozkotzerako, segurtasunerako eta softwarearen diagnostikorako. Komunikazio horiek ez dute elkarrizketen edukia barne hartzen.",
+    "p4_title": "4. Gailuaren baimenak eta gaitasunak",
+    "p4_text": "Talk-me-k nabigatzailearen eta gailuaren zenbait funtzio erabil ditzake, hala nola sistema eragilearen jakinarazpenak, audio-irteera, argi-seinaleak edo bibrazio haptikoa, betiere hardwarea eta nabigatzailea bateragarriak badira.\nSegurtasun-arrazoiengatik, nabigatzaileek lehenespenez murrizten dituzte gailuaren gaitasunetarako sarbide jakin batzuk. Horiek erabiltzeko, beharrezkoa izan daiteke aplikazioa ingurune seguru batean (HTTPS) exekutatzea eta Erabiltzaileak nabigatzaileak edo sistema eragileak eskatutako baimenak berariaz ematea.\nErabiltzaileak funtzionalitate horiek erabiltzeko beharrezkoak diren sarbideak baimendu beharko ditu. Haien erabilgarritasuna eta portaera nabigatzailearen, sistema eragilearen, emandako baimenen eta erabilitako hardwarearen araberakoak izango dira.",
+    "p5_title": "5. Triggerrak eta hirugarrenen sistemekin integrazioa",
+    "p5_text": "Talk-me-k Triggerrak konfiguratzeko aukera ematen du komandoak bidaltzeko eta jasotzeko, eta kanpoko ekipo, aplikazio eta sistemekin elkarreragiteko hainbat industria-protokoloren bidez.\nGaratzailea da Talk-me-ren berezko funtzionalitateen funtzionamenduaren erantzulea, eskainitako ezaugarri eta zehaztapenen arabera.\nBezeroa da Trigger bakoitzaren konfigurazioaren, zehazten dituen komandoen, konektatutako sistemekiko bateragarritasunaren eta horiek sor ditzaketen ondorioak egiaztatzearen erantzulea. Halaber, integrazioak egiaztatu beharko ditu ekoizpen-inguruneetan edo egoera kritikoetan erabili aurretik.\nGaratzaileak ez du inolako erantzukizunik hartzen konfigurazio okerretatik, Bezeroak zehaztutako komandoetatik edo hirugarrenen aplikazio, ekipo eta sistemen portaeratik, programaziotik eta funtzionamendutik eratorritako ondorio, errore edo kalteengatik.",
+    "p6_title": "6. Erabilera arduratsua, betebeharrak eta debekatutako jarduerak",
+    "p6_text": "Talk-me komunikazio-tresna pribatua da. Garatzaileak ez du atzitzen, irakurtzen, gainbegiratzen edo monitorizatzen Erabiltzaileen artean trukatutako elkarrizketen edo mezuen edukia, eta, beraz, ez du komunikazio horien moderazio aktiborik egiten.\nPribatutasun horrek ez ditu Bezeroak ezta Erabiltzaileak ere salbuesten plataforma modu arduratsuan eta aplikatzekoa den legeriaren arabera erabiltzetik.\nBerariaz debekatuta dago Talk-me honetarako erabiltzea:\n• Legez kanpoko jarduerak egitea, erraztea edo sustatzea.\n• Beste pertsona batzuk mehatxatzea, jazartzea, beldurtzea edo nahita kaltetzea.\n• Legez kontrako edukia zabaltzea edo hirugarrenen eskubideak urratzea.\n• Identitateak ordezkatzea, iruzurrak egitea edo jarduera engainagarriak burutzea.\n• Talk-me-ren, haren Erabiltzaileen edo konektatutako sistemen segurtasuna, erabilgarritasuna edo funtzionamendua arriskuan jartzea.\n• Baldintza hauek edo aplikatzekoa den araudia urratzen duen beste edozein helburu.\nBezeroa da Talk-me erabiltzeko baimentzen dituen erabiltzaileak kudeatzearen eta haien erabilera baldintza hauetara eta indarreko legeriara egokitzen dela zaintzearen erantzulea.\nGaratzaileak, bide zilegien bidez, baldintza hauen urratze baten edo plataformaren segurtasuna arriskuan jar dezakeen erabilera baten berri duenean, dagozkion neurri proportzionatuak hartu ahal izango ditu, kontuak edo lizentziak etetea barne, baldintza hauen eta aplikatzekoa den araudiaren arabera.\nKomunikazioen edukira sarbiderik ez izateak ez du esan nahi Garatzaileak baimena, adostasuna edo erantzukizuna duenik Erabiltzaileek plataformaren bidez egiten dituzten jardueren gainean."
   },
   "control": {
     "room_pin": "Gela PINa",
@@ -277,8 +279,11 @@
   },
   "kicked": {
     "title": "Sarbidea Ukatuta",
-    "reason": "Gela honetatik kaleratua izan zara Maisu gorenaren aldetik.<br>Zure saioa betiko baliogabetu da.",
-    "btn_retry": "Saioa Berrabiarazi"
+    "reason": "Gelatik kanporatua izan zara.<br>Zure saioa baliogabetu da.",
+    "btn_retry": "Saioa Berrabiarazi",
+    "reload_btn": "Irten",
+    "kick_btn": "Kanporatu",
+    "deny_access_title": "SARBIDEA UKATU"
   },
   "subuser_modal": {
     "title": "Erabiltzailea Editatu",
@@ -360,7 +365,8 @@
     "title": "Segurtasun Eguneratua",
     "reason": "Maisuak sarbide PINa aldatu du. Mesedez, sartu kode berria zure sarbidea balioztatzeko.",
     "attempts_remaining": "Geratzen diren saiakerak: {attempts}",
-    "btn_verify": "Egiaztatu Sarbidea"
+    "btn_verify": "Egiaztatu Sarbidea",
+    "subtitle": "Mesedez, sartu kodea zure sarbidea balioztatzeko."
   },
   "settings": {
     "translation_disabled": "Sistemaren itzulpena desgaituta"

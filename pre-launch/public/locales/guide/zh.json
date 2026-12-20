@@ -3,6 +3,64 @@
   "search_placeholder": "在指南中搜索...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "良好的网络和配置实践",
+      "items": [
+        {
+          "title": "部署方案（分步）",
+          "description": "要正确配置此基础设施，请遵循以下专业指南：",
+          "subitems": [
+            "1. 运行主服务器：在主计算机（Master）上启动Talk-me 服务器。这必须具有有效的许可证。",
+            "2. 获取本地IP：找出服务器的私有IP地址（例如：192.168.1.150）。",
+            "3. 有线客户端连接（以太网）：使用网线（推荐 RJ45 Cat6）将支持计算机连接到路由器或交换机。打开浏览器访问https://192.168.1.150:3000。",
+            "4. 通过 Wi-Fi 连接客户端（手机/平板电脑）：确保手机和平板电脑连接到同一路由器发布的 Wi-Fi 网络。在移动设备的浏览器中打开相同的 URL。"
+          ]
+        },
+        {
+          "title": "浏览器安全要求（摄像头和麦克风）",
+          "description": "当连接不安全时，现代浏览器会限制对相机和麦克风等敏感设备的访问。",
+          "important": "因此，必须使用 HTTPS 来访问系统，接受服务器在安装过程中生成的自签名本地 SSL 证书。"
+        },
+        {
+          "title": "完全主权和云独立",
+          "description": "Talk-me 旨在在您的网络基础设施内 100% 自主运行。安装后，它不需要永久的互联网连接或第三方 API。如果 WAN（互联网）访问被切断，校园内部通信、翻译、本地转录和警报将继续运行而不会中断。"
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "数据主权和隐私",
+      "items": [
+        {
+          "title": "基础设施由您掌控",
+          "description": "Talk-me 生成的所有信息都保留在您的工作环境中。这包括：",
+          "subitems": [
+            "数据库。",
+            "通讯史。\n＃＃＃\n设置。",
+            "人工智能模型。",
+            "相关文件和资源。",
+            "本地处理"
+          ]
+        },
+        {
+          "title": "当使用支持的本地模型时，分析、转录和翻译过程直接在您的硬件上运行。",
+          "description": "Los procesos de análisis, transcripción y traducción se ejecutan directamente en tu hardware cuando se utilizan modelos locales compatibles.",
+          "extra": "该信息不会发送到外部服务器进行处理。"
+        },
+        {
+          "title": "隐私和安全",
+          "description": "Talk-me 基于技术主权与数据完全自主可控模型构建，郑重保障：",
+          "extra": "您的所有通讯对话、系统配置及媒体资源均仅保存在您的本地私有基础设施中，享有绝对的数据主权。",
+          "subitems": [
+            "系统可用性。",
+            "信息的隐私。",
+            "数据的存储。",
+            "访问和安全管理。"
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "音频传输模式",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "聊天定制",
           "description": "调整屏幕消息的文本大小、字体粗细和整体可读性。"
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "良好的网络和配置实践",
-      "items": [
-        {
-          "title": "部署方案（分步）",
-          "description": "要正确配置此基础设施，请遵循以下专业指南：",
-          "subitems": [
-            "1. 运行主服务器：在主计算机（Master）上启动Talk-me 服务器。这必须具有有效的许可证。",
-            "2. 获取本地IP：找出服务器的私有IP地址（例如：192.168.1.150）。",
-            "3. 有线客户端连接（以太网）：使用网线（推荐 RJ45 Cat6）将支持计算机连接到路由器或交换机。打开浏览器访问https://192.168.1.150:3000。",
-            "4. 通过 Wi-Fi 连接客户端（手机/平板电脑）：确保手机和平板电脑连接到同一路由器发布的 Wi-Fi 网络。在移动设备的浏览器中打开相同的 URL。"
-          ]
-        },
-        {
-          "title": "浏览器安全要求（摄像头和麦克风）",
-          "description": "当连接不安全时，现代浏览器会限制对相机和麦克风等敏感设备的访问。",
-          "important": "因此，必须使用 HTTPS 来访问系统，接受服务器在安装过程中生成的自签名本地 SSL 证书。"
-        },
-        {
-          "title": "完全主权和云独立",
-          "description": "Talk-me 旨在在您的网络基础设施内 100% 自主运行。安装后，它不需要永久的互联网连接或第三方 API。如果 WAN（互联网）访问被切断，校园内部通信、翻译、本地转录和警报将继续运行而不会中断。"
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "数据主权和隐私",
-      "items": [
-        {
-          "title": "基础设施由您掌控",
-          "description": "Talk-me 生成的所有信息都保留在您的工作环境中。这包括：",
-          "subitems": [
-            "数据库。",
-            "通讯史。\n＃＃＃\n设置。",
-            "人工智能模型。",
-            "相关文件和资源。",
-            "本地处理"
-          ]
-        },
-        {
-          "title": "当使用支持的本地模型时，分析、转录和翻译过程直接在您的硬件上运行。",
-          "description": "Los procesos de análisis, transcripción y traducción se ejecutan directamente en tu hardware cuando se utilizan modelos locales compatibles.",
-          "extra": "该信息不会发送到外部服务器进行处理。"
-        },
-        {
-          "title": "隐私和安全",
-          "description": "Talk-me 基于技术主权与数据完全自主可控模型构建，郑重保障：",
-          "extra": "您的所有通讯对话、系统配置及媒体资源均仅保存在您的本地私有基础设施中，享有绝对的数据主权。",
-          "subitems": [
-            "系统可用性。",
-            "信息的隐私。",
-            "数据的存储。",
-            "访问和安全管理。"
-          ]
         }
       ]
     }

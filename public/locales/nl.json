@@ -84,7 +84,7 @@
     "size": "Grootte",
     "weight": "Dikte",
     "confirm_delete_subuser": "Sub-gebruiker \"{name}\" verwijderen?",
-    "confirm_kick_user": "\"{name}\" definitief uit deze kamer verwijderen?",
+    "confirm_kick_user": "\"{name}\" uit deze kamer verwijderen?",
     "confirm_title": "Bevestiging",
     "btn_cancel": "Annuleren",
     "btn_accept": "Accepteren",
@@ -146,7 +146,9 @@
     "welcome_ready": "Welkom %user%! De chat is klaar.",
     "new_message_alert": "✉️ Nieuw bericht van %user% in %category%",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "Systeemvertaling uitgeschakeld"
+    "status_translation_disabled": "Systeemvertaling uitgeschakeld",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "VERBONDEN GEBRUIKERS",
@@ -242,18 +244,20 @@
     "trigger_name_required": "Voer een naam in voor de trigger"
   },
   "terms": {
-    "title": "Servicevoorwaarden",
+    "title": "Servicevoorwaarden – Talk-me",
     "btn_accept": "Ik begrijp en accepteer",
-    "p1_title": "1. Gebruik van het Talk-me-platform",
-    "p1_text": "Talk-me is een offline communicatietool, spraakoverdracht via verwerkt WebRTC-protocol en netwerktelemetrie. Het is strikt ontworpen voor professioneel gebruik bij akoestische shows, liveproductie en geïsoleerde implementaties (\"Zero-Cloud\"). De werking ervan onder onveilige, WAN- of open netwerken valt onder de uitsluitende verantwoordelijkheid van de netwerkbeheerder.",
-    "p2_title": "2. Intelligente spraakverwerking (lokale AI)",
-    "p2_text": "De Artificial Intelligence-engine (Vosk) voert 100% lokale wiskundige modellen voor dictieherkenning uit op de CPU van het centrale knooppunt. De gebruiker stemt ermee in dat zijn stem wordt opgevangen door de microfoon (\"AudioWorklet Node\"), wiskundig wordt omgezet in laagfrequente PCM-blokken (16 kHz) en wordt verzonden naar de primaire server voor onmiddellijke verwerking. Alle semantische verwerking vindt plaats binnen het intranet.",
-    "p3_title": "3. Privacy en afwezigheid van externe databases",
-    "p3_text": "Privacy is de hoeksteen van deze architectuur by design. Talk-me ontbeert verbindingen met clouds van derden, commerciële analytische biometrische systemen of persistente clouddatabases. Audiopakketten (ArrayBuffer Blob PCM) of opdrachten (OSC) verlopen zodra ze zijn ontvangen. Semantische woordenboeken worden lokaal opgeslagen.",
-    "p4_title": "4. Gebruik van browser-API's (\"Browser-injecties\")",
-    "p4_text": "Door deze service te accepteren, staat u Talk-me toe om besturingssysteemmeldingen (`Notification API`) aan te roepen, luidsprekerapparaten te manipuleren of lokale fysieke actuatoren te activeren met behulp van de zaklamp (`MediaTrackConstraints`) en haptische vibratiemotoren (`Navigator.Vibrate`) om rode waarschuwingen te garanderen.",
-    "p5_title": "5. Disclaimer over hardwarecontrole",
-    "p5_text": "Het \"Triggers\" -systeem maakt de directe invoeging van fysieke bidirectionele opdrachten in de native MIDI-bus of via binaire OSC UDP-injecties naar consoles van derden mogelijk. De ontwikkelaar is niet verantwoordelijk voor bijkomende schade die voortvloeit uit foutieve triggerconfiguraties."
+    "p1_title": "1. Gebruik van het platform",
+    "p1_text": "Talk-me is een professioneel communicatiehulpmiddel dat is ontworpen om te werken op privénetwerken en in gecontroleerde omgevingen, met name bij shows, liveproducties en installaties zonder afhankelijkheid van externe clouddiensten.\nDe gebruiker is verantwoordelijk voor de configuratie, het beheer en de beveiliging van de eigen netwerkinfrastructuur. Het gebruik van Talk-me op openbare, open of niet-gecontroleerde netwerken gebeurt onder eigen verantwoordelijkheid en met inachtneming van passende beveiligingsmaatregelen.",
+    "p2_title": "2. Spraakverwerking en lokale kunstmatige intelligentie",
+    "p2_text": "Talk-me maakt gebruik van modellen voor kunstmatige intelligentie die spraak lokaal verwerken op de CPU van het centrale apparaat van de installatie.\nHet systeem kan audio opnemen via de microfoon, omzetten in informatieblokken en naar de hoofdserver van de installatie verzenden voor verwerking. Spraakherkenning en opdrachtverwerking vinden plaats binnen de lokale infrastructuur, zonder gebruik te maken van externe diensten voor kunstmatige intelligentie.\nDe Klant is verantwoordelijk voor het informeren van de Gebruikers over het gebruik van de microfoon en het verkrijgen van de vereiste toestemmingen.",
+    "p3_title": "3. Privacy en gegevensverwerking",
+    "p3_text": "Talk-me is ontworpen om de privacy te waarborgen door lokale verwerking van communicatie.\nDe Ontwikkelaar heeft geen toegang tot, leest niet, houdt geen toezicht op en verzamelt niet de inhoud van gesprekken, berichten of opdrachten die via het platform worden uitgewisseld. Deze inhoud wordt ook niet verzonden naar de servers van de Ontwikkelaar en niet opgeslagen in externe cloudopslagdiensten.\nBerichten en tijdelijke gegevens die verband houden met communicatie worden binnen de lokale infrastructuur verwerkt en verwijderd zodra de verwerking is voltooid. Woordenboeken en semantische configuraties worden lokaal opgeslagen.\nLos daarvan kan Talk-me verbinding maken met de servers van de Ontwikkelaar voor technische en administratieve functies, zoals accountbeheer, licentievalidatie, beveiliging en softwarediagnostiek. Deze communicatie bevat geen gespreksinhoud.",
+    "p4_title": "4. Machtigingen en apparaatmogelijkheden",
+    "p4_text": "Talk-me kan bepaalde browser- en apparaatfuncties gebruiken, zoals meldingen van het besturingssysteem, audio-uitvoer, lichtsignalen of haptische trillingen, mits de hardware en browser compatibel zijn.\nOm veiligheidsredenen beperken browsers standaard bepaalde toegang tot apparaatmogelijkheden. Het gebruik ervan kan vereisen dat de applicatie in een beveiligde context (HTTPS) wordt uitgevoerd en dat de Gebruiker uitdrukkelijk de door de browser of het besturingssysteem gevraagde machtigingen verleent.\nDe Gebruiker moet de nodige toegang verlenen om deze functies te kunnen gebruiken. De beschikbaarheid en werking ervan zijn afhankelijk van de browser, het besturingssysteem, de verleende machtigingen en de gebruikte hardware.",
+    "p5_title": "5. Triggers en integratie met systemen van derden",
+    "p5_text": "Talk-me maakt het mogelijk Triggers te configureren om opdrachten te verzenden en te ontvangen en te communiceren met externe apparatuur, applicaties en systemen via verschillende industriële protocollen.\nDe Ontwikkelaar is verantwoordelijk voor de werking van de eigen functionaliteiten van Talk-me conform de aangeboden kenmerken en specificaties.\nDe Klant is verantwoordelijk voor de configuratie van elke Trigger, de door hem gedefinieerde opdrachten, de compatibiliteit met de aangesloten systemen en het controleren van de effecten die zij kunnen veroorzaken. Daarnaast dient de Klant integraties te testen voordat ze in productieomgevingen of kritieke situaties worden gebruikt.\nDe Ontwikkelaar is niet aansprakelijk voor gevolgen, fouten of schade die voortvloeien uit onjuiste configuraties, door de Klant gedefinieerde opdrachten of uit het gedrag, de programmering en de werking van applicaties, apparatuur en systemen van derden.",
+    "p6_title": "6. Verantwoord gebruik, verplichtingen en verboden activiteiten",
+    "p6_text": "Talk-me is een privé-communicatietool. De Ontwikkelaar heeft geen toegang tot, leest niet, houdt geen toezicht op en monitort niet de inhoud van gesprekken of berichten die tussen Gebruikers worden uitgewisseld en voert derhalve geen actieve moderatie van dergelijke communicatie uit.\nDeze privacy ontslaat Klanten noch Gebruikers van de verplichting om het platform verantwoordelijk en in overeenstemming met de toepasselijke wetgeving te gebruiken.\nHet is uitdrukkelijk verboden Talk-me te gebruiken om:\n• Illegale activiteiten uit te voeren, te vergemakkelijken of te bevorderen.\n• Andere personen te bedreigen, lastig te vallen, te intimideren of opzettelijk schade toe te brengen.\n• Onrechtmatige inhoud te verspreiden of rechten van derden te schenden.\n• Identiteiten na te bootsen, fraude te plegen of misleidende activiteiten uit te voeren.\n• De beveiliging, beschikbaarheid of werking van Talk-me, zijn Gebruikers of aangesloten systemen in gevaar te brengen.\n• Enig ander doel na te streven dat in strijd is met deze voorwaarden of de toepasselijke regelgeving.\nDe Klant is verantwoordelijk voor het beheer van de gebruikers die hij machtigt om Talk-me te gebruiken en om ervoor te zorgen dat hun gebruik voldoet aan deze voorwaarden en de geldende wetgeving.\nWanneer de Ontwikkelaar via rechtmatige middelen kennis krijgt van een schending van deze voorwaarden of van een gebruik dat de beveiliging van het platform in gevaar kan brengen, kan hij passende en evenredige maatregelen treffen, waaronder het opschorten van accounts of licenties, in overeenstemming met deze voorwaarden en de toepasselijke regelgeving.\nHet ontbreken van toegang tot de inhoud van communicatie houdt geen machtiging, toestemming noch aansprakelijkheid van de Ontwikkelaar in voor de activiteiten die Gebruikers via het platform uitvoeren."
   },
   "control": {
     "room_pin": "Kamer-PIN (Beveiliging)",
@@ -275,8 +279,11 @@
   },
   "kicked": {
     "title": "Toegang geweigerd",
-    "reason": "U bent uit de kamer verwijderd door de Supreme Master.<br>Uw sessie is permanent ingetrokken.",
-    "btn_retry": "Sessie herstarten"
+    "reason": "Je bent uit de kamer verwijderd.<br>Je sessie is ingetrokken.",
+    "btn_retry": "Sessie herstarten",
+    "reload_btn": "Afsluiten",
+    "kick_btn": "Verwijderen",
+    "deny_access_title": "TOEGANG WEIGEREN"
   },
   "subuser_modal": {
     "title": "Sub-gebruiker aanmaken / bewerken",
@@ -358,7 +365,8 @@
     "title": "Beveiliging Bijgewerkt",
     "reason": "De Meester heeft de toegangs-PIN gewijzigd. Voer de nieuwe code in om uw toegang te valideren.",
     "attempts_remaining": "Resterende pogingen: {attempts}",
-    "btn_verify": "Toegang Controleren"
+    "btn_verify": "Toegang Controleren",
+    "subtitle": "Voer de code in om uw toegang te valideren."
   },
   "settings": {
     "translation_disabled": "Systeemvertaling uitgeschakeld"

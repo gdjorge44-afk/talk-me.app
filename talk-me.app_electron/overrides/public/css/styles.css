@@ -276,8 +276,8 @@ body {
 /* Logo - Referencia Global */
 .main-logo {
     position: absolute;
-    top: 17px;
-    left: 25px;
+    top: 12px;
+    left: 30px;
     font-size: 33px;
     font-weight: 700;
     z-index: 1000;
@@ -420,8 +420,67 @@ body.canvas-disabled .user-modal:not(.from-settings) {
     backdrop-filter: blur(20px);
 }
 
+#pinResetOverlay .modal-content {
+    padding: 36px 40px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+}
+
+#pinResetOverlay h2,
+#pinResetOverlay #pinResetReason {
+    text-align: center;
+}
+
+#pinResetOverlay #pinResetReason {
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: nowrap;
+}
+
+#pinResetOverlay .pin-input-wrapper {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+#pinResetOverlay #inputPinReset {
+    width: 100%;
+    padding-right: 44px;
+    text-align: center;
+}
+
+#pinResetOverlay .btn-eye-pin {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.55);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s;
+}
+
+#pinResetOverlay .btn-eye-pin:hover {
+    color: #fff;
+}
+
+@media (max-width: 480px) {
+    #pinResetOverlay .modal-content {
+        padding: 28px 20px;
+    }
+    #pinResetOverlay #pinResetReason {
+        white-space: normal;
+    }
+}
+
 #kickedOverlay .modal-content.glass-premium.sober-urgent {
-    border: 2px solid #ff4444;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 4px solid #ff4444;
     text-align: center;
     max-width: 400px;
     padding: 40px;
@@ -454,29 +513,56 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 }
 
 #btnReloadKickedSession {
-    background: #ff4444;
+    background: rgba(255, 68, 68, 0.1);
     width: 100%;
-    border: none;
-    padding: 16px;
-    border-radius: 12px;
-    color: white;
+    border: 1px solid rgba(255, 68, 68, 0.2);
+    padding: 14px 16px;
+    border-radius: 8px;
+    color: #ff4444;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.2s;
+    transition: all 0.2s;
 }
 
 #btnReloadKickedSession:hover {
-    opacity: 0.9;
-    transform: translateY(-2px);
+    background: #ff4444;
+    color: white;
+}
+
+/* Unificación visual de la modal de confirmación de expulsión */
+#customConfirmModal.kick-confirm-modal .modal-content {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 4px solid #ff4444;
+}
+
+#customConfirmModal.kick-confirm-modal h2,
+#customConfirmModal.kick-confirm-modal .modal-title {
+    color: #ff4444;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 800;
+}
+
+#customConfirmModal.kick-confirm-modal #customConfirmOk {
+    background: rgba(255, 68, 68, 0.1);
+    color: #ff4444;
+    border: 1px solid rgba(255, 68, 68, 0.2);
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+
+#customConfirmModal.kick-confirm-modal #customConfirmOk:hover {
+    background: #ff4444;
+    color: white;
 }
 
 /* Sub-usuario: botón y modal básico (no invasivo) - minimalista morado */
 .btn-add-subuser {
-    background: transparent;
+    background: transparent !important;
     color: var(--accent-primary) !important;
-    border: none;
-    width: 24px;
-    height: 24px;
+    border: none !important;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     margin-left: 0px;
     cursor: pointer;
@@ -488,7 +574,8 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 }
 
 .btn-add-subuser:hover {
-    background: rgba(123, 104, 238, 0.12) !important;
+    background: transparent !important;
+    color: var(--accent-orange) !important;
     transform: scale(1.1);
 }
 
@@ -573,12 +660,19 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 }
 
 .modal-actions .btn-secondary {
-    background: transparent;
-    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--primary-bg) 25%, transparent);
+    color: rgba(255, 255, 255, 0.35);
     padding: 8px 12px;
     border-radius: 8px;
-    border: 1px solid var(--border-color);
+    border: 1px solid #3A3A4E;
     cursor: pointer;
+    transition: all 0.2s;
+}
+
+.modal-actions .btn-secondary:hover {
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    color: color-mix(in srgb, var(--primary-bg) 100%, transparent);
+    border: 1px solid #3A3A4E;
 }
 
 #btnReloadKickedSession:active {
@@ -884,6 +978,11 @@ body.canvas-disabled .user-modal:not(.from-settings) {
     height: 50px;
     font-size: 24px;
     font-weight: bold;
+    line-height: 1;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition: all 0.2s;
     user-select: none;
@@ -892,6 +991,7 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 
 .btn-add-tag:hover {
     background: var(--accent-orange);
+    transform: none !important;
 }
 
 .dictionary-tags {
@@ -1374,6 +1474,8 @@ body.canvas-disabled .user-modal:not(.from-settings) {
     border-radius: 10px;
     font-size: 20px;
     font-weight: 400;
+    line-height: 1;
+    padding: 0;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1384,7 +1486,7 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 
 .btn-add-tag-mod:hover {
     background: var(--accent-secondary);
-    transform: scale(1.05);
+    transform: none !important;
 }
 
 .dictionary-tags-modular {
@@ -2570,7 +2672,7 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
 }
 
 #userModal #btnStart:hover {
-    background: var(--accent-primary);
+    background: color-mix(in srgb, var(--accent-primary) 60%, transparent);
     /* Al cambiar el color aquí, el SVG (fill: currentColor) cambia automáticamente */
     color: #000 !important;
     box-shadow: 0 6px 28px color-mix(in srgb, var(--accent-primary) 55%, transparent);
@@ -5558,7 +5660,7 @@ body.modal-active .custom-alert-overlay {
 
 .cat-btn-cancel {
     background: color-mix(in srgb, var(--primary-bg) 25%, transparent);
-    color: color-mix(in srgb, var(--text-primary) 30%, transparent);
+    color: rgba(255, 255, 255, 0.35);
     border: 1px solid #3A3A4E;
 }
 
@@ -5935,8 +6037,19 @@ body.modal-active .custom-alert-overlay {
 }
 
 .trigger-toggle:hover {
-    transform: scale(1.05);
+    transform: none !important;
     filter: brightness(1.2);
+}
+
+.trigger-toggle:not(.tgl-on):hover,
+.trigger-toggle.tgl-off:hover {
+    background: rgba(255, 100, 60, 0.45) !important;
+    border-color: rgba(255, 100, 60, 0.75) !important;
+}
+
+.trigger-toggle.tgl-on:hover {
+    background: rgba(0, 200, 100, 0.45) !important;
+    border-color: rgba(0, 200, 100, 0.75) !important;
 }
 
 /* Info del trigger */
@@ -7839,7 +7952,7 @@ body.modal-active .custom-alert-overlay {
 
 #keyframeEditorUI .btn-cancel {
     background: color-mix(in srgb, var(--primary-bg) 25%, transparent);
-    color: color-mix(in srgb, var(--text-primary) 30%, transparent);
+    color: rgba(255, 255, 255, 0.35);
     border: 1px solid #3A3A4E;
 }
 
@@ -8591,7 +8704,7 @@ body:not([data-theme="light"]) .theme-btn-mod.active {
 #subuserModal .btn-cancel {
     flex: 1;
     padding: 12px;
-    border-radius: 40px;
+    border-radius: 12px;
     font-weight: 700;
     cursor: pointer;
     text-align: center;
@@ -8608,22 +8721,23 @@ body:not([data-theme="light"]) .theme-btn-mod.active {
 }
 
 #subuserModal .btn-save:hover {
-    background: color-mix(in srgb, var(--success) 100%, transparent);
-    color: var(--primary-bg);
+    background: color-mix(in srgb, var(--success) 60%, transparent);
+    color: #000 !important;
     border: 1px solid color-mix(in srgb, var(--success) 100%, transparent);
-    box-shadow: 0px 0px 10px color-mix(in srgb, var(--success) 50%, transparent);
+    box-shadow: 0 6px 28px color-mix(in srgb, var(--success) 55%, transparent);
+    transform: translateY(-1px);
 }
 
 #subuserModal .btn-cancel {
     background: color-mix(in srgb, var(--primary-bg) 25%, transparent);
-    color: color-mix(in srgb, var(--text-primary) 30%, transparent);
-    border: 1px solid #3A3A4E;
+    color: color-mix(in srgb, var(--text-primary) 65%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
 }
 
 #subuserModal .btn-cancel:hover {
     background: color-mix(in srgb, var(--text-primary) 10%, transparent);
-    color: color-mix(in srgb, var(--primary-bg) 100%, transparent);
-    border: 1px solid #3A3A4E;
+    color: var(--text-primary);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 35%, transparent);
 }
 
 .sober-urgent::before {
@@ -10993,3 +11107,5 @@ body:has(#userModal:not(.hidden)) .qr-access-modal {
     height: 14px;
     stroke: currentColor;
 }
+
+

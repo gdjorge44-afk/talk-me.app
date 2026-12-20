@@ -146,7 +146,9 @@
     "welcome_ready": "Bonvenon %user%! La babilejo pretas.",
     "new_message_alert": "✉️ Nova mesaĝo de %user% en %category%",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "Sistema tradukado malŝaltita"
+    "status_translation_disabled": "Sistema tradukado malŝaltita",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "KONEKTITAJ UZANTOJ",
@@ -242,18 +244,20 @@
     "trigger_name_required": "Bonvolu enigi nomon por la aktivigilo"
   },
   "terms": {
-    "title": "Servokondiĉoj",
+    "title": "Servokondiĉoj – Talk-me",
     "btn_accept": "Mi Komprenas kaj Akceptas",
-    "p1_title": "1. Uzo de la Platformo Talk-me",
-    "p1_text": "Talk-me estas eksterreta komunika ilo, voĉtransdono per prilaborita WebRTC-protokolo kaj rettelemetrio. Ĝi estas strikte dizajnita por profesia uzo en akustikaj spektakloj, viva produktado kaj izolitaj deplojoj (\"Nul-nubo\"). Ĝia funkciado sub nesekuraj, WAN aŭ malfermitaj retoj kategoriiĝas sub la sola respondeco de la administranto de la reto.",
-    "p2_title": "2. Inteligenta Voĉa Pretigo (Loka AI)",
-    "p2_text": "La Artefarita Inteligenta motoro (Vosk) ekzekutas 100% lokajn vortajn rekonajn matematikajn modelojn sur la CPU de la centra nodo. La uzanto konsentas ke ilia voĉo estas kaptita per la mikrofono (\"AudioWorklet Node\"), matematike transformita en malaltfrekvencajn PCM-blokojn (16kHz), kaj elsendita al la primara servilo por tuja pretigo. Ĉiu semantika pretigo okazas ene de la intrareto.",
-    "p3_title": "3. Privateco kaj Manko de Eksteraj Datumbazoj",
-    "p3_text": "Privateco estas la bazŝtono de ĉi tiu arkitekturo laŭ dezajno. Parolu al mi mankas konektoj al Triaj Nuboj, komercaj analizaj biometrikaj sistemoj aŭ konstantaj nubaj datumbazoj. Sonpakaĵoj (ArrayBuffer Blob PCM) aŭ komandoj (OSC) eksvalidiĝas post ricevitaj. Semantikaj vortaroj estas konservitaj loke.",
-    "p4_title": "4. Uzo de Retumilo-APIoj (\"Retumilo-Injektoj\")",
-    "p4_text": "Akceptante ĉi tiun servon, vi permesas al Talk-me alvoki operaciumajn sciigojn (`Notification API`), manipuli laŭtparolilojn (`sinkId`), aŭ aktivigi lokajn fizikajn aktuariojn uzante la poŝlampon (`MediaTrackConstraints`) kaj haptajn vibrajn motorojn (`Navigator.Vibrate`) por garantii ruĝajn atentigojn.",
-    "p5_title": "5. Malgarantio pri Aparataro-Kontrolo",
-    "p5_text": "La \"Eligiloj\" sistemo rajtigas la rektan enmeton de fizikaj dudirektaj komandoj al la indiĝena MIDI-buso aŭ per Binary OSC UDP Injections al triapartaj konzoloj. La programisto ne respondecas pri kroma damaĝo derivita de eraraj ellasilkonfiguracioj."
+    "p1_title": "1. Uzo de la platformo",
+    "p1_text": "Talk-me estas profesia komunika ilo dizajnita por funkcii en privataj retoj kaj kontrolitaj medioj, precipe en spektakloj, viva produktado kaj instalaĵoj sen dependeco de eksteraj nubaj servoj.\nLa uzanto respondecas pri la agordado, administrado kaj sekureco de sia propra reta infrastrukturo. La uzo de Talk-me en publikaj, malfermitaj aŭ nekontrolitaj retoj devas okazi sub ties respondeco kaj prenante taŭgajn sekurecajn rimedojn.",
+    "p2_title": "2. Voĉprilaborado kaj loka artefarita inteligenteco",
+    "p2_text": "Talk-me uzas modelojn de artefarita inteligenteco, kiuj prilaboras la voĉon loke, sur la CPU de la centra aparato de la instalaĵo.\nLa sistemo povas kapti aŭdion per la mikrofono, transformi ĝin en informblokojn kaj transdoni ĝin al la ĉefa servilo de la instalaĵo por prilaborado. Voĉrekono kaj komandprilaborado okazas ene de la loka infrastrukturo, sen uzi eksterajn servojn de artefarita inteligenteco.\nLa Kliento respondecas pri informado al la Uzantoj pri la uzo de la mikrofono kaj pri akiro de la necesaj permesoj.",
+    "p3_title": "3. Privateco kaj datumprilaborado",
+    "p3_text": "Talk-me estas dizajnita por konservi privatecon per loka prilaborado de komunikadoj.\nLa Programisto ne aliras, legas, kontrolas nek kolektas la enhavon de la konversacioj, mesaĝoj aŭ komandoj interŝanĝitaj per la platformo. Tiu enhavo ankaŭ ne estas transdonata al la serviloj de la Programisto nek konservata en eksteraj nubaj konservejoj.\nMesaĝoj kaj portempaj datumoj asociitaj kun komunikadoj estas prilaborataj ene de la loka infrastrukturo kaj forĵetataj post kiam ilia prilaborado finiĝas. Vortaroj kaj semantikaj agordoj estas konservataj loke.\nSendepende de tio, Talk-me povas establi komunikadojn kun la serviloj de la Programisto por teknikaj kaj administraj funkcioj, kiel kontoadministrado, permesilvalidigo, sekureco kaj programara diagnozo. Ĉi tiuj komunikadoj ne inkluzivas la enhavon de la konversacioj.",
+    "p4_title": "4. Permesoj kaj kapabloj de la aparato",
+    "p4_text": "Talk-me povas uzi certajn funkciojn de la retumilo kaj de la aparato, kiel sciigojn de la operaciumo, aŭdieligon, lumsignalojn aŭ haptan vibradon, kondiĉe ke la aparataro kaj retumilo estu kongruaj.\nPro sekurecaj kialoj, retumiloj defaŭlte limigas certajn alirojn al la kapabloj de la aparato. Ilia uzo povas postuli, ke la aplikaĵo ruliĝu en sekura kunteksto (HTTPS) kaj ke la Uzanto eksplicite donu la permesojn petitajn de la retumilo aŭ la operaciumo.\nLa Uzanto devos rajtigi la necesajn alirojn por uzi ĉi tiujn funkciojn. Ilia disponebleco kaj konduto dependos de la retumilo, la operaciumo, la donitaj permesoj kaj la uzata aparataro.",
+    "p5_title": "5. Ekigiloj (Triggers) kaj integriĝo kun triapartaj sistemoj",
+    "p5_text": "Talk-me ebligas agordi Ekigilojn (Triggers) por sendi kaj ricevi komandojn kaj interagi kun eksteraj aparatoj, aplikaĵoj kaj sistemoj per diversaj industriaj protokoloj.\nLa Programisto respondecas pri la funkciado de la propraj funkcioj de Talk-me konforme al la ofertitaj trajtoj kaj specifoj.\nLa Kliento respondecas pri la agordo de ĉiu Trigger, pri la komandoj kiujn ĝi difinas, pri ilia kongrueco kun la konektitaj sistemoj kaj pri kontrolado de la efikoj kiujn ili povas kaŭzi. Ĝi ankaŭ devas kontroli la integriĝojn antaŭ ol uzi ilin en produktadaj medioj aŭ kritikaj situacioj.\nLa Programisto ne respondecas pri efikoj, eraroj aŭ damaĝoj rezultantaj de malĝustaj agordoj, komandoj difinitaj de la Kliento aŭ de la konduto, programado kaj funkciado de triapartaj aplikaĵoj, aparatoj kaj sistemoj.",
+    "p6_title": "6. Respondeca uzo, devoj kaj malpermesitaj agadoj",
+    "p6_text": "Talk-me estas privata komunika ilo. La Programisto ne aliras, legas, kontrolas nek monitoras la enhavon de la konversacioj aŭ mesaĝoj interŝanĝitaj inter Uzantoj kaj, sekve, ne plenumas aktivan moderadon de tiaj komunikadoj.\nĈi tiu privateco ne senigas la Klientojn nek la Uzantojn je la devo uzi la platformon respondece kaj konforme al la aplikebla leĝaro.\nEstas eksplicite malpermesite uzi Talk-me por:\n• Fari, faciligi aŭ antaŭenigi kontraŭleĝajn agadojn.\n• Minaci, ĉikani, timigi aŭ intence damaĝi aliajn homojn.\n• Disvastigi kontraŭleĝan enhavon aŭ malobservi rajtojn de triaj partioj.\n• Ŝajnigi alian identecon, fari fraŭdojn aŭ plenumi trompajn agadojn.\n• Endanĝerigi la sekurecon, disponeblecon aŭ funkciadon de Talk-me, de ĝiaj Uzantoj aŭ de la konektitaj sistemoj.\n• Ajna alia celo, kiu kontraŭas ĉi tiujn kondiĉojn aŭ la aplikeblan regularon.\nLa Kliento respondecas pri administrado de la uzantoj, kiujn ĝi rajtigas uzi Talk-me, kaj pri certigado, ke ilia uzo konformas al ĉi tiuj kondiĉoj kaj al la valida leĝaro.\nKiam la Programisto ekscias, per legitimaj rimedoj, pri malobservo de ĉi tiuj kondiĉoj aŭ pri uzo kiu povus endanĝerigi la sekurecon de la platformo, ĝi povas preni la taŭgajn proporciajn rimedojn, inkluzive de suspendo de kontoj aŭ permesiloj, laŭ ĉi tiuj kondiĉoj kaj la aplikebla regularo.\nLa manko de aliro al la enhavo de komunikadoj ne implicas rajtigon, konsenton nek respondecon de la Programisto pri la agadoj, kiujn la Uzantoj faras per la platformo."
   },
   "control": {
     "room_pin": "Ĉambra PIN (Sekureco)",
@@ -276,7 +280,10 @@
   "kicked": {
     "title": "Aliro Rifuzita",
     "reason": "Vi estis forĵetita el la ĉambro de la Supreme Master.<br>Via sesio estis permanente revokita.",
-    "btn_retry": "Restartigi Sesion"
+    "btn_retry": "Restartigi Sesion",
+    "reload_btn": "Exit",
+    "kick_btn": "Kick",
+    "deny_access_title": "DENY ACCESS"
   },
   "subuser_modal": {
     "title": "Krei / Redakti Sub-uzanton",
@@ -358,7 +365,8 @@
     "title": "Secureco Ĝisdatigita",
     "reason": "La Majstro modifis la aliran PIN. Bonvolu enigi la novan kodon por validigi vian aliron.",
     "attempts_remaining": "Restantaj provoj: {attempts}",
-    "btn_verify": "Verigi Aliron"
+    "btn_verify": "Verigi Aliron",
+    "subtitle": "Please enter the code to validate your access."
   },
   "settings": {
     "translation_disabled": "Sistema tradukado malŝaltita"

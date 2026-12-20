@@ -84,7 +84,7 @@
     "size": "Size",
     "weight": "Weight",
     "confirm_delete_subuser": "Delete sub-user \"{name}\"?",
-    "confirm_kick_user": "Kick \"{name}\" permanently from this room?",
+    "confirm_kick_user": "Remove \"{name}\" from this room?",
     "confirm_title": "Confirmation",
     "btn_cancel": "Cancel",
     "btn_accept": "Accept",
@@ -146,7 +146,9 @@
     "welcome_ready": "Welcome %user%! The chat is ready.",
     "new_message_alert": "✉️ New message from %user% in %category%",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "System translation disabled"
+    "status_translation_disabled": "System translation disabled",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "CONNECTED USERS",
@@ -242,18 +244,20 @@
     "trigger_name_required": "Please enter a name for the trigger"
   },
   "terms": {
-    "title": "Terms of Service",
+    "title": "Terms of Service – Talk-me",
     "btn_accept": "I Understand and Accept",
-    "p1_title": "1. Use of the Talk-me Platform",
-    "p1_text": "Talk-me is an offline communication tool, voice transmission via processed WebRTC protocol and network telemetry. It is strictly designed for professional use in acoustic shows, live production, and isolated deployments (\"Zero-Cloud\"). Its operation under insecure, WAN, or open networks falls under the sole responsibility of the network administrator.",
-    "p2_title": "2. Intelligent Voice Processing (Local AI)",
-    "p2_text": "The Artificial Intelligence engine (Vosk) executes 100% local diction recognition mathematical models on the central node's CPU. The user consents to their voice being captured by the microphone (\"AudioWorklet Node\"), mathematically transformed into low-frequency PCM blocks (16kHz), and transmitted to the primary server for instant processing. All semantic processing occurs within the Intranet.",
-    "p3_title": "3. Privacy and Absence of External Databases",
-    "p3_text": "Privacy is the cornerstone of this architecture by design. Talk-me lacks connections to Third-Party Clouds, commercial analytical biometric systems, or persistent cloud databases. Audio packets (ArrayBuffer Blob PCM) or commands (OSC) expire once received. Semantic dictionaries are saved locally.",
-    "p4_title": "4. Use of Browser APIs (\"Browser Injections\")",
-    "p4_text": "By accepting this service, you allow Talk-me to invoke operating system notifications (`Notification API`), manipulate speaker devices (`sinkId`), or activate local physical actuators using the flashlight (`MediaTrackConstraints`) and haptic vibration motors (`Navigator.Vibrate`) to guarantee red alerts.",
-    "p5_title": "5. Disclaimer on Hardware Control",
-    "p5_text": "The \"Triggers\" system authorizes the direct insertion of physical bidirectional commands to the native MIDI bus or via Binary OSC UDP Injections to third-party consoles. The developer is not responsible for collateral damage derived from erroneous trigger configurations."
+    "p1_title": "1. Use of the platform",
+    "p1_text": "Talk-me is a professional communication tool designed to operate on private networks and controlled environments, especially in live shows, live production, and installations without reliance on external cloud services.\nThe user is responsible for the configuration, administration, and security of their own network infrastructure. Using Talk-me on public, open, or uncontrolled networks must be done at their own responsibility and by adopting appropriate security measures.",
+    "p2_title": "2. Voice processing and local artificial intelligence",
+    "p2_text": "Talk-me uses artificial intelligence models that process voice locally on the CPU of the installation's central computer.\nThe system can capture audio through the microphone, convert it into blocks of information, and transmit it to the installation's main server for processing. Voice recognition and command processing are performed within the local infrastructure, without relying on external artificial intelligence services.\nThe Client is responsible for informing Users about the use of the microphone and obtaining any necessary authorizations.",
+    "p3_title": "3. Privacy and data processing",
+    "p3_text": "Talk-me is designed to preserve privacy through local processing of communications.\nThe Developer does not access, read, supervise, or collect the content of conversations, messages, or commands exchanged through the platform. Nor is this content transmitted to the Developer's servers or stored in external cloud storage services.\nMessages and temporary data associated with communications are processed within the local infrastructure and discarded once processing is complete. Dictionaries and semantic configurations are stored locally.\nIndependently, Talk-me may establish communications with the Developer's servers for technical and administrative functions, such as account management, license validation, security, and software diagnostics. These communications do not include conversation content.",
+    "p4_title": "4. Device permissions and capabilities",
+    "p4_text": "Talk-me may use certain browser and device features, such as operating system notifications, audio output, light signals, or haptic vibration, provided the hardware and browser are compatible.\nFor security reasons, browsers restrict certain access to device capabilities by default. Using them may require the application to run in a secure context (HTTPS) and the User to expressly grant the permissions requested by the browser or operating system.\nThe User must authorize the access required to use these features. Their availability and behavior will depend on the browser, operating system, granted permissions, and hardware used.",
+    "p5_title": "5. Triggers and third-party system integration",
+    "p5_text": "Talk-me allows configuring Triggers to send and receive commands and interact with external equipment, applications, and systems via different industrial protocols.\nThe Developer is responsible for the operation of Talk-me's own features in accordance with the offered characteristics and specifications.\nThe Client is responsible for the configuration of each Trigger, the commands they define, their compatibility with connected systems, and verifying the effects they may produce. They must also test integrations before using them in production environments or critical situations.\nThe Developer is not responsible for effects, errors, or damages resulting from incorrect configurations, commands defined by the Client, or the behavior, programming, and operation of third-party applications, equipment, and systems.",
+    "p6_title": "6. Responsible use, obligations, and prohibited activities",
+    "p6_text": "Talk-me is a private communication tool. The Developer does not access, read, supervise, or monitor the content of conversations or messages exchanged between Users and, therefore, does not actively moderate such communications.\nThis privacy does not exempt Clients or Users from using the platform responsibly and in compliance with applicable law.\nIt is expressly prohibited to use Talk-me to:\n• Carry out, facilitate, or promote illegal activities.\n• Threaten, harass, intimidate, or deliberately harm other people.\n• Distribute unlawful content or infringe third-party rights.\n• Impersonate identities, commit fraud, or engage in deceptive activities.\n• Compromise the security, availability, or operation of Talk-me, its Users, or connected systems.\n• Any other purpose that violates these terms or applicable regulations.\nThe Client is responsible for managing the users it authorizes to use Talk-me and ensuring that their use complies with these terms and applicable law.\nWhen the Developer becomes aware, by legitimate means, of a breach of these terms or of a use that may compromise platform security, it may take appropriate proportionate measures, including suspending accounts or licenses, in accordance with these terms and applicable regulations.\nThe lack of access to the content of communications does not imply authorization, consent, or liability on the part of the Developer for the activities that Users carry out through the platform."
   },
   "control": {
     "room_pin": "Room PIN (Security)",
@@ -275,8 +279,11 @@
   },
   "kicked": {
     "title": "Access Denied",
-    "reason": "You have been kicked from the room by the Supreme Master.<br>Your session has been permanently revoked.",
-    "btn_retry": "Restart Session"
+    "reason": "You have been removed from the room.<br>Your session has been revoked.",
+    "btn_retry": "Restart Session",
+    "reload_btn": "Exit",
+    "kick_btn": "Kick",
+    "deny_access_title": "DENY ACCESS"
   },
   "subuser_modal": {
     "title": "Create / Edit Sub-user",
@@ -358,7 +365,8 @@
     "title": "Security Updated",
     "reason": "The Master has updated the access PIN. Please enter the new code to validate your access.",
     "attempts_remaining": "Attempts remaining: {attempts}",
-    "btn_verify": "Verify Access"
+    "btn_verify": "Verify Access",
+    "subtitle": "Please enter the code to validate your access."
   },
   "settings": {
     "translation_disabled": "System translation disabled"

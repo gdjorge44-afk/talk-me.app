@@ -3667,25 +3667,65 @@ async function checkSpeechModels() {
                     window.preflightPollTimer = setTimeout(checkSpeechModels, 2500);
                 } else {
                     if (window.preflightPollTimer) clearTimeout(window.preflightPollTimer);
-                    tbody.innerHTML = installedModels.map(model => {
+                    const storedTranslate = localStorage.getItem('talkme_translate_enabled');
+                    const chkEl = document.getElementById('chkPrelaunchTranslate');
+                    const translateActive = storedTranslate !== null ? storedTranslate === 'true' : !!chkEl?.checked;
+                    const sig = currentLang + '|' + (translateActive ? '1' : '0') + '|' + installedModels.map(m => m.code).join(',');
+                    if (tbody.dataset.renderedSig === sig) return;
+                    tbody.dataset.renderedSig = sig;
+                    const seq = (window._preflightRenderSeq = (window._preflightRenderSeq || 0) + 1);
+                    const installedText = (translations[currentLang] && translations[currentLang].installed) || 'Instalado';
+                    const modeLabel = translateActive
+                        ? ((translations[currentLang] && translations[currentLang].lbl_voice_and_translation) || 'Voz y Traducción')
+                        : ((translations[currentLang] && translations[currentLang].lbl_voice_only) || 'Voz');
+                    tbody.innerHTML = '';
+                    installedModels.forEach((model, idx) => {
                         const name = getLanguageName(model.code, currentLang);
-                        const installedText = (translations[currentLang] && translations[currentLang].installed) || 'Instalado';
-                        return `
-                            <tr>
-                                <td class="preflight-name-td">
-                                    ${name}
-                                </td>
-                                <td class="preflight-status-td">
-                                    <span class="preflight-status-badge">
-                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#00ff88" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 5px;">
-                                            <polyline points="20 6 9 17 4 12"></polyline>
+                        setTimeout(() => {
+                            if (seq !== window._preflightRenderSeq) return;
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `<td class="preflight-name-td"><div class="preflight-name-inner" style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;"><span><span class="name-txt"></span><span class="typing-cursor"></span></span></div></td><td class="preflight-status-td"></td>`;
+                            tbody.appendChild(tr);
+                            const nameEl = tr.querySelector('.name-txt');
+                            const cursorEl = tr.querySelector('.typing-cursor');
+                            let c = 0;
+                            function typeChar() {
+                                if (seq !== window._preflightRenderSeq) return;
+                                if (c < name.length) {
+                                    nameEl.textContent = name.slice(0, c + 1);
+                                    c++;
+                                    setTimeout(typeChar, 15);
+                                } else {
+                                    if (cursorEl) cursorEl.remove();
+                                    const modeTag = document.createElement('span');
+                                    modeTag.className = 'preflight-mode-tag';
+                                    const isLongMode = modeLabel.length > 17;
+                                    const modeLetterSpacing = isLongMode ? '0.6px' : '1.3px';
+                                    const modePaddingRight = translateActive ? '0' : '45px';
+                                    modeTag.style.cssText = `flex: 1; font-size: ${isLongMode ? '9.5px' : '10px'}; font-weight: 600; letter-spacing: ${modeLetterSpacing}; padding-left: 8px; padding-right: ${modePaddingRight}; text-align: right; white-space: nowrap; text-transform: uppercase; color: rgba(255,255,255,0.32);`;
+                                    modeTag.textContent = modeLabel;
+                                    tr.querySelector('.preflight-name-inner').appendChild(modeTag);
+                                    const badge = document.createElement('span');
+                                    badge.className = 'preflight-status-badge status-wrap';
+                                    badge.innerHTML = `
+                                        <svg class="check-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#00ff88" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;">
+                                            <polyline class="check-path" points="20 6 9 17 4 12"></polyline>
                                         </svg>
-                                        ${installedText}
-                                    </span>
-                                </td>
-                            </tr>
-                        `;
-                    }).join('');
+                                        <span class="status-text">${installedText}</span>
+                                    `;
+                                    tr.children[1].appendChild(badge);
+                                    void badge.offsetWidth;
+                                    setTimeout(() => {
+                                        if (seq === window._preflightRenderSeq) badge.classList.add('settled');
+                                    }, 240);
+                                    setTimeout(() => {
+                                        if (seq === window._preflightRenderSeq) badge.classList.add('collapsed');
+                                    }, 1950);
+                                }
+                            }
+                            typeChar();
+                        }, idx * 85);
+                    });
                 }
             }
         }
@@ -3905,6 +3945,7 @@ function switchPrelaunchTab(tabId, btn) {
     if (tabId === 'prelaunch-tab-translation') {
         if (typeof updatePrelaunchTranslateTab === 'function') {
             updatePrelaunchTranslateTab();
+        checkSpeechModels();
         }
     }
 
@@ -4360,6 +4401,7 @@ async function selectModelsPath(context = 'tab') {
         checkPrelaunchTabModels();
         if (typeof updatePrelaunchTranslateTab === 'function') {
             updatePrelaunchTranslateTab();
+        checkSpeechModels();
         }
     };
 
@@ -4758,6 +4800,13 @@ async function loadTelemetryHistory() {
                     <span style="font-size: 11px; font-weight: 700; color: #fff; line-height: 1;">${s.value}</span>
                 </div>`).join('');
             }
+
+            // Ordenar cronológicamente de más reciente a más antiguo
+            data.history.sort((a, b) => {
+                const ta = a && a.timestamp ? new Date(a.timestamp).getTime() : 0;
+                const tb = b && b.timestamp ? new Date(b.timestamp).getTime() : 0;
+                return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
+            });
 
             data.history.forEach((row, idx) => {
                 const isEven = idx % 2 === 0;
@@ -6209,6 +6258,7 @@ function togglePrelaunchTranslateState() {
             _translateDownloadPollInterval = null;
         }
         updatePrelaunchTranslateTab();
+        checkSpeechModels();
     } else {
         // El usuario quiere activar traducción:
         // Verificar primero si el modelo ya está físicamente en disco (>2.6 GB)
@@ -6227,6 +6277,7 @@ function togglePrelaunchTranslateState() {
                         btnToggle.innerText = 'ON';
                     }
                     updatePrelaunchTranslateTab();
+        checkSpeechModels();
                 } else {
                     // NO está descargado: el botón se mantiene en OFF, se lanza la descarga y sólo se pondrá en ON al terminar y verificar
                     localStorage.setItem('talkme_translate_enabled', 'false');
@@ -6375,6 +6426,7 @@ async function handleTranslateInstall() {
             body: JSON.stringify({ model: 'translate', customPath })
         });
         updatePrelaunchTranslateTab();
+        checkSpeechModels();
         if (_translateDownloadPollInterval) clearInterval(_translateDownloadPollInterval);
         _translateDownloadPollInterval = setInterval(updatePrelaunchTranslateTab, 1000);
     } catch (e) {
@@ -6449,6 +6501,7 @@ async function handleTranslateDelete() {
             logStatus(t.log_translate_model_deleted || "Modelo de traducción eliminado físicamente para liberar espacio.", 'success');
             localStorage.setItem('talkme_translate_enabled', 'false');
             updatePrelaunchTranslateTab();
+        checkSpeechModels();
         } else {
             logStatus(getLocalizedApiError(data.error, data.error_code) || 'Error eliminando el modelo de traducción', 'error');
         }
@@ -6534,6 +6587,7 @@ async function pollTranslateDownloadProgress() {
                 _lastTranslateProgressPct = 0;
                 if (typeof updatePrelaunchTranslateTab === 'function') {
                     updatePrelaunchTranslateTab();
+        checkSpeechModels();
                 }
 
                 const badgeSuccess = document.getElementById('badgeSuccess');

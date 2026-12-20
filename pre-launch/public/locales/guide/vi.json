@@ -3,6 +3,64 @@
   "search_placeholder": "tìm kiếm trong hướng dẫn...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Thực hành cấu hình và mạng tốt",
+      "items": [
+        {
+          "title": "Sơ đồ triển khai (Từng bước)",
+          "description": "Để định cấu hình chính xác cơ sở hạ tầng này, hãy làm theo các nguyên tắc chuyên nghiệp sau:",
+          "subitems": [
+            "1. Chạy Master Server: Khởi động máy chủ Talk-me trên máy tính chính (Master). Điều này phải có giấy phép hoạt động.",
+            "2. Lấy Local IP: Tìm hiểu địa chỉ IP riêng của máy chủ (ví dụ: 192.168.1.150).",
+            "3. Kết nối máy khách có dây (Ethernet): Kết nối các máy tính hỗ trợ bằng cáp mạng (khuyên dùng RJ45 Cat6) với bộ định tuyến hoặc bộ chuyển mạch. Truy cập bằng cách mở trình duyệt tại https://192.168.1.150:3000.",
+            "4. Kết nối Khách hàng qua Wi-Fi (Điện thoại di động / Máy tính bảng): Đảm bảo rằng điện thoại và máy tính bảng được kết nối với mạng Wi-Fi do cùng một bộ định tuyến cấp. Mở cùng một URL trong trình duyệt trên thiết bị di động của bạn."
+          ]
+        },
+        {
+          "title": "Yêu cầu bảo mật của trình duyệt (Máy ảnh và micrô)",
+          "description": "Các trình duyệt hiện đại hạn chế quyền truy cập vào các thiết bị nhạy cảm như máy ảnh và micrô khi kết nối không an toàn.",
+          "important": "Vì lý do này, việc truy cập vào hệ thống phải được thực hiện bằng HTTPS, chấp nhận chứng chỉ SSL cục bộ tự ký do máy chủ tạo trong quá trình cài đặt."
+        },
+        {
+          "title": "Chủ quyền hoàn toàn và độc lập trên nền tảng đám mây",
+          "description": "Talk-me được thiết kế để hoạt động tự chủ 100% trong cơ sở hạ tầng mạng của bạn. Sau khi cài đặt, nó không yêu cầu kết nối Internet vĩnh viễn hoặc API của bên thứ ba. Nếu quyền truy cập WAN (Internet) bị cắt, liên lạc nội bộ trong khuôn viên trường, dịch thuật, phiên âm cục bộ và cảnh báo sẽ tiếp tục hoạt động mà không bị gián đoạn."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Chủ quyền dữ liệu và quyền riêng tư",
+      "items": [
+        {
+          "title": "Cơ sở hạ tầng dưới sự kiểm soát của bạn",
+          "description": "Tất cả thông tin do Talk-me tạo ra vẫn còn trong môi trường làm việc của bạn. Điều này bao gồm:",
+          "subitems": [
+            "Cơ sở dữ liệu.",
+            "Lịch sử truyền thông.",
+            "Cài đặt.",
+            "Các mô hình trí tuệ nhân tạo.",
+            "Các tập tin và tài nguyên liên quan."
+          ]
+        },
+        {
+          "title": "Xử lý cục bộ",
+          "description": "Quá trình phân tích, sao chép và dịch thuật chạy trực tiếp trên phần cứng của bạn khi sử dụng các mô hình cục bộ được hỗ trợ.",
+          "extra": "Thông tin không được gửi đến các máy chủ bên ngoài để xử lý."
+        },
+        {
+          "title": "Quyền riêng tư và bảo mật",
+          "description": "Talk-me được thiết kế dựa trên mô hình chủ quyền công nghệ và toàn quyền kiểm soát dữ liệu, đảm bảo:",
+          "extra": "Các cuộc trò chuyện, cài đặt và tài nguyên của bạn chỉ lưu trữ duy nhất trên hạ tầng cục bộ dưới chủ quyền tuyệt đối.",
+          "subitems": [
+            "Tính sẵn có của hệ thống.",
+            "Sự riêng tư của thông tin.",
+            "Việc lưu trữ dữ liệu.",
+            "Quản lý truy cập và bảo mật."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Chế độ truyền âm thanh",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Tùy chỉnh trò chuyện",
           "description": "Điều chỉnh kích thước văn bản, độ dày phông chữ và khả năng đọc tổng thể của tin nhắn trên màn hình."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Thực hành cấu hình và mạng tốt",
-      "items": [
-        {
-          "title": "Sơ đồ triển khai (Từng bước)",
-          "description": "Để định cấu hình chính xác cơ sở hạ tầng này, hãy làm theo các nguyên tắc chuyên nghiệp sau:",
-          "subitems": [
-            "1. Chạy Master Server: Khởi động máy chủ Talk-me trên máy tính chính (Master). Điều này phải có giấy phép hoạt động.",
-            "2. Lấy Local IP: Tìm hiểu địa chỉ IP riêng của máy chủ (ví dụ: 192.168.1.150).",
-            "3. Kết nối máy khách có dây (Ethernet): Kết nối các máy tính hỗ trợ bằng cáp mạng (khuyên dùng RJ45 Cat6) với bộ định tuyến hoặc bộ chuyển mạch. Truy cập bằng cách mở trình duyệt tại https://192.168.1.150:3000.",
-            "4. Kết nối Khách hàng qua Wi-Fi (Điện thoại di động / Máy tính bảng): Đảm bảo rằng điện thoại và máy tính bảng được kết nối với mạng Wi-Fi do cùng một bộ định tuyến cấp. Mở cùng một URL trong trình duyệt trên thiết bị di động của bạn."
-          ]
-        },
-        {
-          "title": "Yêu cầu bảo mật của trình duyệt (Máy ảnh và micrô)",
-          "description": "Các trình duyệt hiện đại hạn chế quyền truy cập vào các thiết bị nhạy cảm như máy ảnh và micrô khi kết nối không an toàn.",
-          "important": "Vì lý do này, việc truy cập vào hệ thống phải được thực hiện bằng HTTPS, chấp nhận chứng chỉ SSL cục bộ tự ký do máy chủ tạo trong quá trình cài đặt."
-        },
-        {
-          "title": "Chủ quyền hoàn toàn và độc lập trên nền tảng đám mây",
-          "description": "Talk-me được thiết kế để hoạt động tự chủ 100% trong cơ sở hạ tầng mạng của bạn. Sau khi cài đặt, nó không yêu cầu kết nối Internet vĩnh viễn hoặc API của bên thứ ba. Nếu quyền truy cập WAN (Internet) bị cắt, liên lạc nội bộ trong khuôn viên trường, dịch thuật, phiên âm cục bộ và cảnh báo sẽ tiếp tục hoạt động mà không bị gián đoạn."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Chủ quyền dữ liệu và quyền riêng tư",
-      "items": [
-        {
-          "title": "Cơ sở hạ tầng dưới sự kiểm soát của bạn",
-          "description": "Tất cả thông tin do Talk-me tạo ra vẫn còn trong môi trường làm việc của bạn. Điều này bao gồm:",
-          "subitems": [
-            "Cơ sở dữ liệu.",
-            "Lịch sử truyền thông.",
-            "Cài đặt.",
-            "Các mô hình trí tuệ nhân tạo.",
-            "Các tập tin và tài nguyên liên quan."
-          ]
-        },
-        {
-          "title": "Xử lý cục bộ",
-          "description": "Quá trình phân tích, sao chép và dịch thuật chạy trực tiếp trên phần cứng của bạn khi sử dụng các mô hình cục bộ được hỗ trợ.",
-          "extra": "Thông tin không được gửi đến các máy chủ bên ngoài để xử lý."
-        },
-        {
-          "title": "Quyền riêng tư và bảo mật",
-          "description": "Talk-me được thiết kế dựa trên mô hình chủ quyền công nghệ và toàn quyền kiểm soát dữ liệu, đảm bảo:",
-          "extra": "Các cuộc trò chuyện, cài đặt và tài nguyên của bạn chỉ lưu trữ duy nhất trên hạ tầng cục bộ dưới chủ quyền tuyệt đối.",
-          "subitems": [
-            "Tính sẵn có của hệ thống.",
-            "Sự riêng tư của thông tin.",
-            "Việc lưu trữ dữ liệu.",
-            "Quản lý truy cập và bảo mật."
-          ]
         }
       ]
     }

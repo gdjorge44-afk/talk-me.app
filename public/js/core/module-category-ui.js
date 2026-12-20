@@ -164,14 +164,14 @@ export function createFilterBar(allUsersData = null, envState = {}) {
         const bColor = catInfo.color;
 
         if (isActive) {
-            btn.style.backgroundColor = bColor;
+            btn.style.backgroundColor = `color-mix(in srgb, ${bColor} 60%, transparent)`;
             btn.style.borderColor = bColor;
             btn.style.boxShadow = `0 0 10px ${bColor}`;
             btn.style.color = '#fff';
         } else {
             btn.style.backgroundColor = 'rgba(123, 104, 238, 0.05)';
             btn.style.borderColor = isAll ? 'var(--accent-blue)' : bColor;
-            btn.style.color = isAll ? '#fff' : bColor;
+            btn.style.color = isAll ? 'var(--accent-blue)' : bColor;
         }
 
         btn.onclick = () => {
@@ -199,7 +199,7 @@ export function createFilterBar(allUsersData = null, envState = {}) {
 
                 if (bActive) {
                     b.classList.add('active');
-                    b.style.backgroundColor = cColor;
+                    b.style.backgroundColor = `color-mix(in srgb, ${cColor} 60%, transparent)`;
                     b.style.borderColor = cColor;
                     b.style.boxShadow = `0 0 10px ${cColor}`;
                     b.style.color = '#fff';
@@ -208,7 +208,7 @@ export function createFilterBar(allUsersData = null, envState = {}) {
                     b.style.backgroundColor = 'rgba(123, 104, 238, 0.05)';
                     b.style.boxShadow = 'none';
                     b.style.borderColor = (bFilter === FILTER_ALL_KEY) ? 'var(--accent-blue)' : cColor;
-                    b.style.color = (bFilter === FILTER_ALL_KEY) ? '#fff' : cColor;
+                    b.style.color = (bFilter === FILTER_ALL_KEY) ? 'var(--accent-blue)' : cColor;
                 }
             });
 

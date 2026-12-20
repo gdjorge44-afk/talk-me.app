@@ -84,7 +84,7 @@
     "size": "Boyut",
     "weight": "Kalınlık",
     "confirm_delete_subuser": "\"{name}\" alt kullanıcısını silmek istiyor musunuz?",
-    "confirm_kick_user": "\"{name}\" adlı kullanıcıyı bu odadan kalıcı olarak atmak istiyor musunuz?",
+    "confirm_kick_user": "\"{name}\" bu odadan çıkarılsın mı?",
     "confirm_title": "Onay",
     "btn_cancel": "İptal",
     "btn_accept": "Onayla",
@@ -146,7 +146,9 @@
     "welcome_ready": "Hoş geldiniz %user%! Sohbet hazır.",
     "new_message_alert": "✉️ %category% kategorisinde %user% kullanıcısından yeni mesaj",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "Sistem çevirisi devre dışı bırakıldı"
+    "status_translation_disabled": "Sistem çevirisi devre dışı bırakıldı",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "BAĞLI KULLANICILAR",
@@ -242,18 +244,20 @@
     "trigger_name_required": "Lütfen tetikleyici için bir ad girin"
   },
   "terms": {
-    "title": "Hizmet Şartları",
+    "title": "Hizmet Şartları – Talk-me",
     "btn_accept": "Anlıyorum ve Kabul Ediyorum",
-    "p1_title": "1. Konuş-me Platformunun Kullanımı",
-    "p1_text": "Talk-me, işlenmiş WebRTC protokolü ve ağ telemetrisi yoluyla ses iletimi sağlayan bir çevrimdışı iletişim aracıdır. Kesinlikle akustik gösterilerde, canlı prodüksiyonlarda ve izole dağıtımlarda (\"Sıfır Bulut\") profesyonel kullanım için tasarlanmıştır. Güvenli olmayan, WAN veya açık ağlar altında çalıştırılması yalnızca ağ yöneticisinin sorumluluğundadır.",
-    "p2_title": "2. Akıllı Ses İşleme (Yerel Yapay Zeka)",
-    "p2_text": "Yapay Zeka motoru (Vosk), merkezi düğümün CPU'sunda %100 yerel diksiyon tanıma matematiksel modellerini yürütür. Kullanıcı, sesinin mikrofon tarafından yakalanmasına (\"AudioWorklet Node\"), matematiksel olarak düşük frekanslı PCM bloklarına (16kHz) dönüştürülmesine ve anında işlenmek üzere birincil sunucuya iletilmesine izin verir. Tüm anlamsal işlemler intranet içerisinde gerçekleşir.",
-    "p3_title": "3. Gizlilik ve Dış Veritabanlarının Yokluğu",
-    "p3_text": "Gizlilik, tasarım gereği bu mimarinin temel taşıdır. Talk-me'nin Üçüncü Taraf Bulutlarına, ticari analitik biyometrik sistemlere veya kalıcı bulut veritabanlarına bağlantısı yoktur. Ses paketleri (ArrayBuffer Blob PCM) veya komutlar (OSC), alındıktan sonra sona erer. Anlamsal sözlükler yerel olarak kaydedilir.",
-    "p4_title": "4. Tarayıcı API'lerinin Kullanımı (\"Tarayıcı Eklemeleri\")",
-    "p4_text": "Bu hizmeti kabul ederek, Talk-me'nin kırmızı uyarıları garanti etmek i��in işletim sistemi bildirimlerini (\"Bildirim API'si\") başlatmasına, hoparlör cihazlarını (\"sinkId\") yönetmesine veya el fenerini (\"MediaTrackConstraints\") ve dokunsal titreşim motorlarını (\"Navigator.Vibrate\") kullanarak yerel fiziksel aktüatörleri etkinleştirmesine izin vermiş olursunuz.",
-    "p5_title": "5. Donanım Kontrolüne İlişkin Sorumluluk Reddi",
-    "p5_text": "\"Tetikleyiciler\" sistemi, fiziksel çift yönlü komutların yerel MIDI veriyoluna veya İkili OSC UDP Enjeksiyonları aracılığıyla üçüncü taraf konsollara doğrudan eklenmesine izin verir. Geliştirici, hatalı tetikleme yapılandırmalarından kaynaklanan ikincil hasarlardan sorumlu değildir."
+    "p1_title": "1. Platformun Kullanımı",
+    "p1_text": "Talk-me, özellikle gösterilerde, canlı prodüksiyonlarda ve harici bulut hizmetlerine bağımlı olmayan kurulumlarda özel ağlar ve kontrollü ortamlarda çalışmak üzere tasarlanmış profesyonel bir iletişim aracıdır.\nKullanıcı, kendi ağ altyapısının yapılandırılmasından, yönetiminden ve güvenliğinden sorumludur. Talk-me'nin halka açık, açık veya kontrolsüz ağlarda kullanımı kullanıcının kendi sorumluluğunda ve uygun güvenlik önlemleri alınarak gerçekleştirilmelidir.",
+    "p2_title": "2. Ses İşleme ve Yerel Yapay Zeka",
+    "p2_text": "Talk-me, sesi kurulumun merkezi bilgisayarının CPU'su üzerinde yerel olarak işleyen yapay zeka modelleri kullanır.\nSistem mikrofon aracılığıyla ses yakalayabilir, bunu bilgi bloklarına dönüştürebilir ve işlenmek üzere kurulumun ana sunucusuna iletebilir. Konuşma tanıma ve komut işleme, harici yapay zeka hizmetlerine başvurulmadan yerel altyapı içinde gerçekleştirilir.\nMüşteri, Kullanıcıları mikrofon kullanımı hakkında bilgilendirmekten ve gerekli olabilecek izinleri almaktan sorumludur.",
+    "p3_title": "3. Gizlilik ve Veri İşleme",
+    "p3_text": "Talk-me, iletişimlerin yerel olarak işlenmesi yoluyla gizliliği koruyacak şekilde tasarlanmıştır.\nGeliştirici, platform üzerinden paylaşılan konuşmaların, mesajların veya komutların içeriğine erişmez, bunları okumaz, denetlemez veya toplamaz. Bu içerik Geliştiricinin sunucularına da iletilmez ve harici bulut depolama hizmetlerinde saklanmaz.\nİletişimlerle ilişkili mesajlar ve geçici veriler yerel altyapı içinde işlenir ve işleme tamamlandığında silinir. Sözlükler ve anlamsal yapılandırmalar yerel olarak tutulur.\nBundan bağımsız olarak Talk-me, hesap yönetimi, lisans doğrulama, güvenlik ve yazılım tanılama gibi teknik ve idari işlevler için Geliştiricinin sunucularıyla iletişim kurabilir. Bu iletişimler konuşma içeriklerini kapsamaz.",
+    "p4_title": "4. Cihaz İzinleri ve Yetenekleri",
+    "p4_text": "Talk-me, donanım ve tarayıcının uyumlu olması koşuluyla işletim sistemi bildirimleri, ses çıkışı, ışık sinyalleri veya dokunsal titreşim gibi belirli tarayıcı ve cihaz özelliklerini kullanabilir.\nGüvenlik nedeniyle tarayıcılar varsayılan olarak cihaz yeteneklerine yönelik belirli erişimleri kısıtlar. Bunların kullanımı, uygulamanın güvenli bir bağlamda (HTTPS) çalıştırılmasını ve Kullanıcının tarayıcı veya işletim sistemi tarafından istenen izinleri açıkça vermesini gerektirebilir.\nKullanıcı, bu özellikleri kullanmak için gerekli erişimleri onaylamalıdır. Bunların kullanılabilirliği ve davranışı tarayıcıya, işletim sistemine, verilen izinlere ve kullanılan donanıma bağlı olacaktır.",
+    "p5_title": "5. Trigger'lar ve Üçüncü Taraf Sistemlerle Entegrasyon",
+    "p5_text": "Talk-me, farklı endüstriyel protokoller aracılığıyla komut göndermek, komut almak ve harici ekipman, uygulama ve sistemlerle etkileşim kurmak için Trigger'ların yapılandırılmasına olanak tanır.\nGeliştirici, Talk-me'nin kendi işlevlerinin sunulan özelliklere ve teknik şartnamelere uygun şekilde çalışmasından sorumludur.\nMüşteri, her bir Trigger'ın yapılandırılmasından, tanımladığı komutlardan, bağlı sistemlerle uyumluluğundan ve oluşturabileceği etkilerin doğrulanmasından sorumludur. Ayrıca entegrasyonları üretim ortamlarında veya kritik durumlarda kullanmadan önce test etmelidir.\nGeliştirici, hatalı yapılandırmalardan, Müşteri tarafından tanımlanan komutlardan veya üçüncü taraf uygulama, ekipman ve sistemlerin davranışından, programlamasından ve çalışmasından kaynaklanan etkilerden, hatalardan veya zararlardan sorumlu değildir.",
+    "p6_title": "6. Sorumlu Kullanım, Yükümlülükler ve Yasaklanmış Faaliyetler",
+    "p6_text": "Talk-me özel bir iletişim aracıdır. Geliştirici, Kullanıcılar arasında paylaşılan konuşmaların veya mesajların içeriğine erişmez, bunları okumaz, denetlemez veya izlemez ve dolayısıyla bu iletişimler üzerinde aktif bir moderasyon gerçekleştirmez.\nBu gizlilik, Müşterileri ve Kullanıcıları platformu sorumlu bir şekilde ve yürürlükteki mevzuata uygun olarak kullanma yükümlülüğünden muaf tutmaz.\nTalk-me'nin şu amaçlarla kullanılması açıkça yasaktır:\n• Yasa dışı faaliyetler gerçekleştirmek, kolaylaştırmak veya teşvik etmek.\n• Başka kişileri tehdit etmek, taciz etmek, korkutmak veya kasıtlı olarak zarara uğratmak.\n• Hukuka aykırı içerik yaymak veya üçüncü kişilerin haklarını ihlal etmek.\n• Başkalarının kimliğine bürünmek, dolandırıcılık yapmak veya aldatıcı faaliyetlerde bulunmak.\n• Talk-me'nin, Kullanıcılarının veya bağlı sistemlerin güvenliğini, kullanılabilirliğini veya çalışmasını tehlikeye atmak.\n• Bu şartlara veya yürürlükteki düzenlemelere aykırı diğer herhangi bir amaç.\nMüşteri, Talk-me'yi kullanmasına izin verdiği kullanıcıları yönetmekten ve kullanımlarının bu şartlara ve yürürlükteki mevzuata uygun olmasını sağlamaktan sorumludur.\nGeliştirici, meşru yollarla bu şartların ihlal edildiğini veya platformun güvenliğini tehlikeye atabilecek bir kullanımı öğrendiğinde, bu şartlara ve yürürlükteki mevzuata uygun olarak hesapların veya lisansların askıya alınması da dahil olmak üzere uygun ve orantılı önlemleri alabilir.\nİletişim içeriklerine erişim olmaması, Kullanıcıların platform aracılığıyla gerçekleştirdiği faaliyetler için Geliştiricinin yetki, onay veya sorumluluk üstlendiği anlamına gelmez."
   },
   "control": {
     "room_pin": "Oda PIN'i (Güvenlik)",
@@ -275,8 +279,11 @@
   },
   "kicked": {
     "title": "Erişim Reddedildi",
-    "reason": "Supreme Master tarafından odadan çıkarıldınız.<br>Oturumunuz kalıcı olarak iptal edildi.",
-    "btn_retry": "Oturumu yeniden başlat"
+    "reason": "Odadan çıkarıldınız.<br>Oturumunuz iptal edildi.",
+    "btn_retry": "Oturumu yeniden başlat",
+    "reload_btn": "Çıkış",
+    "kick_btn": "Çıkar",
+    "deny_access_title": "ERİŞİMİ REDDET"
   },
   "subuser_modal": {
     "title": "Alt kullanıcı oluştur / düzenle",
@@ -358,7 +365,8 @@
     "title": "Güvenlik Güncellendi",
     "reason": "Master erişim PIN kodunu değiştirdi. Lütfen erişiminizi doğrulamak için yeni kodu girin.",
     "attempts_remaining": "Kalan deneme hakkı: {attempts}",
-    "btn_verify": "Erişimi Doğrula"
+    "btn_verify": "Erişimi Doğrula",
+    "subtitle": "Erişiminizi doğrulamak için lütfen kodu girin."
   },
   "settings": {
     "translation_disabled": "Sistem çevirisi devre dışı bırakıldı"

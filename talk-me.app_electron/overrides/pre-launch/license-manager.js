@@ -20,7 +20,7 @@ function resolvePrelaunchWritablePath(filename) {
 
 const TOKEN_PATH = resolvePrelaunchWritablePath('local_license.tok');
 
-const GRACE_PERIOD_DAYS = 37; // 30 Días para suscripciones Anuales
+const GRACE_PERIOD_DAYS = 30; // 30 Días para suscripciones Anuales
 const CLIENT_VERSION = 1;
 
 // Clave pública ECDSA P-256 para verificar tokens firmados por Aruba (100% offline)

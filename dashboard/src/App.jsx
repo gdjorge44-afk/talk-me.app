@@ -7,20 +7,26 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import './index.css';
 
-// Configuración de API
-const API_URL = 'https://www.talk-me.app/talkme_api.php'; 
-const API_KEY = 'FARO_ALEJANDRIA_SOVEREIGN_ADMIN_2026_PRO';
+// Configuración de API (autenticación por cookie de sesión HttpOnly en servidor)
+const API_URL = 'https://www.talk-me.app/faro_alejandria/admin_api.php';
+axios.defaults.withCredentials = true;
 
 function App() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loginUser, setLoginUser] = useState('');
+  const [loginPass, setLoginPass] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
   const [data, setData] = useState({
     kpis: { users: 0, active_licenses: 0, total_sales: 0, total_usage_mins: 0 },
     licenses: [],
     locations: [],
     unlicensed_users: []
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [chartPeriod, setChartPeriod] = useState('mensual');
+  const [chartPeriod, setChartPeriod] = useState('anual');
   const [chartOffset, setChartOffset] = useState(0);
   const [customDateRange, setCustomDateRange] = useState(() => {
     const today = new Date();
@@ -31,11 +37,16 @@ function App() {
       end: today.toISOString().split('T')[0]
     };
   });
-  const [chartMetric, setChartMetric] = useState('ventas');
+  const [chartMetric, setChartMetric] = useState('sesiones');
   const [telemetryPage, setTelemetryPage] = useState(1);
   const [licensePage, setLicensePage] = useState(1);
   const [unlicensedPage, setUnlicensedPage] = useState(1);
   const [invoicePage, setInvoicePage] = useState(1);
+  const [invSortDirection, setInvSortDirection] = useState(null);
+  const handleInvSort = () => {
+    setInvSortDirection(prev => prev === null ? 'desc' : prev === 'desc' ? 'asc' : null);
+    setInvoicePage(1);
+  };
   const [activeTab, setActiveTab] = useState('telemetry');
   const [invoices, setInvoices] = useState([]);
   const itemsPerPage = 10;
@@ -68,6 +79,54 @@ function App() {
         style={extraStyles} 
         title={extraTitle || undefined}
       >
+        {label}{icon}
+      </th>
+    );
+  };
+
+  const [licSortField, setLicSortField] = useState(null);
+  const [licSortDirection, setLicSortDirection] = useState(null);
+  const handleLicSort = (field) => {
+    if (licSortField !== field) {
+      setLicSortField(field);
+      setLicSortDirection('desc');
+    } else if (licSortDirection === 'desc') {
+      setLicSortDirection('asc');
+    } else {
+      setLicSortField(null);
+      setLicSortDirection(null);
+    }
+    setLicensePage(1);
+  };
+  const renderLicHeader = (label, field) => {
+    const isSorted = licSortField === field;
+    const icon = isSorted ? (licSortDirection === 'desc' ? ' ↓' : ' ↑') : '';
+    return (
+      <th className="sortable" onClick={() => handleLicSort(field)}>
+        {label}{icon}
+      </th>
+    );
+  };
+
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [userSortField, setUserSortField] = useState('fecha');
+  const [userSortDirection, setUserSortDirection] = useState('desc');
+  const handleUserSort = (field) => {
+    if (userSortField !== field) {
+      setUserSortField(field);
+      setUserSortDirection('desc');
+    } else if (userSortDirection === 'desc') {
+      setUserSortDirection('asc');
+    } else {
+      setUserSortField(null);
+      setUserSortDirection(null);
+    }
+  };
+  const renderUserHeader = (label, field) => {
+    const isSorted = userSortField === field;
+    const icon = isSorted ? (userSortDirection === 'desc' ? ' ↓' : ' ↑') : '';
+    return (
+      <th className="sortable" onClick={() => handleUserSort(field)}>
         {label}{icon}
       </th>
     );
@@ -294,7 +353,6 @@ function App() {
     try {
       // Intentamos con la URL de producción si la local falla, pero por ahora usamos la definida
       const res = await axios.post(`${API_URL}?action=admin_metrics`, {}, {
-        headers: { 'X-API-KEY': API_KEY },
         timeout: 10000 // 10 segundos de límite para evitar peticiones colgadas
       });
       if (res.data.success) {
@@ -315,7 +373,7 @@ function App() {
                   license_key: lic.license_key,
                   total_paid: expectedMinPaid,
                   total_price: canonicalTotal
-                }, { headers: { 'X-API-KEY': API_KEY } }).catch(() => {});
+                }).catch(() => {});
               }
               return {
                 ...lic,
@@ -334,13 +392,16 @@ function App() {
 
       // Obtener lista de facturas
       const resInv = await axios.post(`${API_URL}?action=admin_list_invoices`, {}, {
-        headers: { 'X-API-KEY': API_KEY },
         timeout: 10000
       });
       if (resInv.data.success) {
         setInvoices(resInv.data.invoices || []);
       }
     } catch (e) {
+      if (e?.response?.status === 401) {
+        setIsAuthenticated(false);
+        return;
+      }
       setError('Error de conexión con la API de administración. ¿Está el servidor PHP encendido?');
     } finally {
       setLoading(false);
@@ -348,11 +409,51 @@ function App() {
   };
 
   useEffect(() => {
+    const verifySession = async () => {
+      try {
+        const res = await axios.get(`${API_URL}?action=admin_me`, { timeout: 8000 });
+        if (res.data?.authenticated) {
+          setIsAuthenticated(true);
+        }
+      } catch {
+        setIsAuthenticated(false);
+      } finally {
+        setAuthChecked(true);
+      }
+    };
+    verifySession();
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
     fetchMetrics();
     // Refrescar cada 30 segundos
     const interval = setInterval(fetchMetrics, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isAuthenticated]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoginLoading(true);
+    try {
+      const res = await axios.post(`${API_URL}?action=admin_login`, {
+        username: loginUser,
+        password: loginPass
+      }, { timeout: 10000 });
+      if (res.data?.success) {
+        setIsAuthenticated(true);
+        setLoginPass('');
+      } else {
+        setLoginError(res.data?.error || 'Credenciales incorrectas.');
+      }
+    } catch (err) {
+      const msg = err?.response?.data?.error || 'Error de conexión o demasiados intentos. Inténtalo más tarde.';
+      setLoginError(msg);
+    } finally {
+      setLoginLoading(false);
+    }
+  };
 
   const handleRevoke = async (licenseKey) => {
     if (!window.confirm(`⚠️ ¿ESTÁS SEGURO? Vas a revocar la licencia ${licenseKey}. El cliente perderá el acceso inmediatamente.`)) {
@@ -360,9 +461,7 @@ function App() {
     }
     
     try {
-      const res = await axios.post(`${API_URL}?action=admin_revoke_license`, { license_key: licenseKey }, {
-        headers: { 'X-API-KEY': API_KEY }
-      });
+      const res = await axios.post(`${API_URL}?action=admin_revoke_license`, { license_key: licenseKey });
       
       if (res.data.success) {
         alert('✅ Licencia revocada con éxito.');
@@ -381,9 +480,7 @@ function App() {
     }
     
     try {
-      const res = await axios.post(`${API_URL}?action=admin_restore_license`, { license_key: licenseKey }, {
-        headers: { 'X-API-KEY': API_KEY }
-      });
+      const res = await axios.post(`${API_URL}?action=admin_restore_license`, { license_key: licenseKey });
       
       if (res.data.success) {
         alert('✅ Licencia reactivada con éxito.');
@@ -414,7 +511,7 @@ function App() {
       const res = await axios.post(`${API_URL}?action=admin_update_payment`, {
         license_key: licenseKey,
         total_paid: newAmount
-      }, { headers: { 'X-API-KEY': API_KEY } });
+      });
       if (res.data.success) {
         alert(`✅ Pago actualizado a ${newAmount.toFixed(2)} € correctamente.`);
         fetchMetrics();
@@ -619,43 +716,122 @@ function App() {
     </div>
   );
 
+  if (!authChecked) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0b0f19', color: '#94a3b8' }}>
+        Verificando sesión...
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), #070b14 60%)', padding: '20px' }}>
+        <form onSubmit={handleLogin} style={{ width: '100%', maxWidth: '400px', background: 'rgba(17, 24, 39, 0.85)', backdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '18px', padding: '36px 32px', boxShadow: '0 25px 60px rgba(0,0,0,0.65), 0 0 40px rgba(16, 185, 129, 0.08)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '24px' }}>
+            <h1 style={{ margin: 0, fontSize: '2.1rem', fontWeight: 800, letterSpacing: '-0.5px', textAlign: 'center' }}>
+              <span style={{ color: '#ffffff' }}>Talk</span><span style={{ color: '#8b5cf6' }}>-</span><span style={{ color: '#f97316' }}>me</span>
+            </h1>
+            <span style={{ marginTop: '6px', fontSize: '0.78rem', letterSpacing: '2px', textTransform: 'uppercase', color: '#10b981', fontWeight: 600 }}>
+              Faro de Alejandría
+            </span>
+          </div>
+          {loginError && (
+            <div style={{ marginBottom: '16px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)', color: '#fca5a5', fontSize: '0.85rem', textAlign: 'center' }}>
+              {loginError}
+            </div>
+          )}
+          <div style={{ marginBottom: '14px' }}>
+            <label style={{ display: 'block', marginBottom: '6px', color: '#cbd5e1', fontSize: '0.85rem', fontWeight: 500 }}>Usuario</label>
+            <input
+              type="text"
+              value={loginUser}
+              onChange={(e) => setLoginUser(e.target.value)}
+              required
+              autoComplete="username"
+              style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(7, 11, 20, 0.9)', color: '#f8fafc', boxSizing: 'border-box', outline: 'none' }}
+            />
+          </div>
+          <div style={{ marginBottom: '22px' }}>
+            <label style={{ display: 'block', marginBottom: '6px', color: '#cbd5e1', fontSize: '0.85rem', fontWeight: 500 }}>Contraseña</label>
+            <input
+              type="password"
+              value={loginPass}
+              onChange={(e) => setLoginPass(e.target.value)}
+              required
+              autoComplete="current-password"
+              style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(7, 11, 20, 0.9)', color: '#f8fafc', boxSizing: 'border-box', outline: 'none' }}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loginLoading}
+            style={{ width: '100%', padding: '12px', borderRadius: '10px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#ffffff', fontWeight: 700, fontSize: '0.95rem', cursor: loginLoading ? 'not-allowed' : 'pointer', opacity: loginLoading ? 0.7 : 1, boxShadow: '0 6px 20px rgba(16, 185, 129, 0.3)' }}
+          >
+            {loginLoading ? 'Verificando...' : 'Entrar al Dashboard'}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="dashboard-container">
-      <header className="header">
-        <h1>
+      <header className="header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '20px', padding: '10px 0' }}>
+        <h1 style={{ margin: 0, whiteSpace: 'nowrap' }}>
           <span className="logo-talk">Talk</span><span className="logo-sep">-</span><span className="logo-me">me</span>
           <span style={{fontWeight: 300, opacity: 0.5, marginLeft: '10px'}}>dashboard</span>
         </h1>
-        <div className="status-badge">
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <div className="glass-panel" style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderRadius: '10px' }}>
+            <Coins size={16} style={{ color: '#8b5cf6', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', opacity: 0.65, letterSpacing: '0.5px' }}>Ingresos</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                {new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' }).format(data.kpis.total_sales_eur || 0)}
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderRadius: '10px' }}>
+            <Star size={16} style={{ color: '#8b5cf6', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', opacity: 0.65, letterSpacing: '0.5px' }}>Ventas</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700 }}>{data.kpis.total_sales}</div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderRadius: '10px' }}>
+            <ShieldCheck size={16} style={{ color: '#8b5cf6', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', opacity: 0.65, letterSpacing: '0.5px' }}>Licencias</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700 }}>{data.kpis.active_licenses}</div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderRadius: '10px' }}>
+            <Users size={16} style={{ color: '#8b5cf6', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', opacity: 0.65, letterSpacing: '0.5px' }}>Usuarios</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700 }}>{data.kpis.users}</div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderRadius: '10px' }}>
+            <Clock size={16} style={{ color: '#8b5cf6', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', opacity: 0.65, letterSpacing: '0.5px' }}>Minutos</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700 }}>{new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(data.kpis.total_usage_mins || 0)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="status-badge" style={{ whiteSpace: 'nowrap' }}>
           <div className="status-dot" style={{ background: error ? 'var(--danger)' : '#4CAF50', boxShadow: `0 0 8px ${error ? 'var(--danger)' : '#4CAF50'}` }}></div>
           Conectado a Aruba DB
         </div>
       </header>
-
-      <div className="kpi-grid">
-        <div className="glass-panel kpi-card">
-          <h3><Coins size={18} /> Ingresos Totales</h3>
-          <div className="value">
-            {new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(data.kpis.total_sales_eur || 0)}
-          </div>
-        </div>
-        <div className="glass-panel kpi-card">
-          <h3><Star size={18} /> Ventas Totales</h3>
-          <div className="value">{data.kpis.total_sales}</div>
-        </div>
-        <div className="glass-panel kpi-card">
-          <h3><ShieldCheck size={18} /> Licencias Activas</h3>
-          <div className="value">{data.kpis.active_licenses}</div>
-        </div>
-        <div className="glass-panel kpi-card">
-          <h3><Users size={18} /> Usuarios Reg.</h3>
-          <div className="value">{data.kpis.users}</div>
-        </div>
-        <div className="glass-panel kpi-card">
-          <h3><Clock size={18} /> Minutos de Uso</h3>
-          <div className="value">{data.kpis.total_usage_mins}</div>
-        </div>
-      </div>
 
       {/* Selector de Pestañas */}
       <div className="tabs-container" style={{ display: 'flex', gap: '15px', marginBottom: '20px' }}>
@@ -1242,8 +1418,12 @@ function App() {
                           {medal}{ses.sessionIndex}ª
                         </td>
                         <td style={{opacity: 0.8, fontSize: '0.8rem', whiteSpace: 'nowrap'}}>{new Date(ses.created_at).toLocaleString()}</td>
-                        <td style={{whiteSpace: 'nowrap'}}>
-                          <strong>{ses.first_name || '-'}</strong><br/>
+                        <td
+                          onClick={() => ses.email && setSelectedUser(ses.email)}
+                          style={{whiteSpace: 'nowrap', cursor: ses.email ? 'pointer' : 'default'}}
+                          title="Ver histórico del usuario"
+                        >
+                          <strong className="user-link">{ses.first_name || '-'}</strong><br/>
                           <span style={{fontSize: '0.75rem', opacity: 0.7}}>{ses.email}</span>
                         </td>
                         <td style={{ color: getHeatmapColor(ses.duration_mins, maxDuration) }}>
@@ -1313,7 +1493,8 @@ function App() {
                 try {
                   const resSim = await fetch(`${API_URL}?action=admin_reconcile_stripe`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-API-KEY': API_KEY },
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ dry_run: true })
                   });
                   const sim = await resSim.json();
@@ -1331,7 +1512,8 @@ function App() {
                   }
                   const resApply = await fetch(`${API_URL}?action=admin_reconcile_stripe`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-API-KEY': API_KEY },
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ dry_run: false })
                   });
                   const applied = await resApply.json();
@@ -1363,27 +1545,55 @@ function App() {
             <table className="data-table" style={{width: '100%', borderCollapse: 'collapse'}}>
               <thead style={{position: 'sticky', top: 0, zIndex: 1, backgroundColor: 'var(--panel-bg)', boxShadow: '0 2px 5px rgba(0,0,0,0.2)'}}>
                 <tr>
-                  <th>Email Cliente</th>
-                  <th>Nombre / Cía</th>
-                  <th>País</th>
+                  {renderLicHeader('Email Cliente', 'email')}
+                  {renderLicHeader('Nombre / Cía', 'nombre')}
+                  {renderLicHeader('País', 'country')}
                   <th>Teléfono</th>
-                  <th>Clave Licencia</th>
-                  <th>Versión</th>
-                  <th>Tipo</th>
-                  <th>Modalidad</th>
-                  <th>Progreso</th>
+                  {renderLicHeader('Clave Licencia', 'license_key')}
+                  {renderLicHeader('Versión', 'version')}
+                  {renderLicHeader('Tipo', 'tipo')}
+                  {renderLicHeader('Modalidad', 'payment_mode')}
+                  {renderLicHeader('Progreso', 'progreso')}
                   <th>Hardware</th>
-                  <th>Cambios PC</th>
-                  <th>Fecha Reg.</th>
+                  {renderLicHeader('Cambios PC', 'unlink_count')}
+                  {renderLicHeader('Fecha Reg.', 'created_at')}
                   <th>Hora Reg.</th>
-                  <th>Estado</th>
+                  {renderLicHeader('Estado', 'status')}
                   <th>Acción</th>
                 </tr>
               </thead>
               <tbody>
-                {data.licenses.slice((licensePage - 1) * itemsPerPage, licensePage * itemsPerPage).map((lic) => (
+                {[...data.licenses].sort((a, b) => {
+                  if (!licSortField || !licSortDirection) return 0;
+                  let vA, vB;
+                  switch (licSortField) {
+                    case 'email': vA = (a.email || '').toLowerCase(); vB = (b.email || '').toLowerCase(); break;
+                    case 'nombre': vA = `${a.first_name || ''} ${a.last_name || ''}`.toLowerCase(); vB = `${b.first_name || ''} ${b.last_name || ''}`.toLowerCase(); break;
+                    case 'country': vA = (a.country || '').toLowerCase(); vB = (b.country || '').toLowerCase(); break;
+                    case 'license_key': vA = a.license_key || ''; vB = b.license_key || ''; break;
+                    case 'version': vA = parseInt(a.license_version || 1); vB = parseInt(b.license_version || 1); break;
+                    case 'tipo': vA = parseInt(a.device_limit || 1); vB = parseInt(b.device_limit || 1); break;
+                    case 'payment_mode': vA = (a.payment_mode || '').toLowerCase(); vB = (b.payment_mode || '').toLowerCase(); break;
+                    case 'progreso': vA = parseFloat(a.total_paid || 0); vB = parseFloat(b.total_paid || 0); break;
+                    case 'unlink_count': vA = parseInt(a.unlink_count || 0); vB = parseInt(b.unlink_count || 0); break;
+                    case 'created_at': vA = new Date(a.created_at || 0).getTime(); vB = new Date(b.created_at || 0).getTime(); break;
+                    case 'status': vA = (a.status || '').toLowerCase(); vB = (b.status || '').toLowerCase(); break;
+                    default: return 0;
+                  }
+                  if (vA < vB) return licSortDirection === 'asc' ? -1 : 1;
+                  if (vA > vB) return licSortDirection === 'asc' ? 1 : -1;
+                  return 0;
+                }).slice((licensePage - 1) * itemsPerPage, licensePage * itemsPerPage).map((lic) => (
                   <tr key={lic.id}>
-                    <td><strong>{lic.email}</strong></td>
+                    <td>
+                      <strong
+                        className="user-link"
+                        onClick={() => setSelectedUser(lic.email)}
+                        title="Ver histórico del usuario"
+                      >
+                        {lic.email}
+                      </strong>
+                    </td>
                     <td>
                       <strong>{lic.first_name || '-'} {lic.last_name || ''}</strong>
                       {lic.company_name && <div style={{fontSize: '0.75rem', opacity: 0.6}}>{lic.company_name}</div>}
@@ -1894,12 +2104,19 @@ function App() {
                       <th>NIF/CIF</th>
                       <th>Dirección Fiscal</th>
                       <th>Importe Financiero</th>
-                      <th>Fecha Generación</th>
+                      <th className="sortable" onClick={handleInvSort}>
+                        Fecha Generación{invSortDirection ? (invSortDirection === 'desc' ? ' ↓' : ' ↑') : ''}
+                      </th>
                       <th>Acción</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {invoices.slice((invoicePage - 1) * itemsPerPage, invoicePage * itemsPerPage).map((inv) => {
+                    {[...invoices].sort((a, b) => {
+                      if (!invSortDirection) return 0;
+                      const dA = new Date(a.created_at || 0).getTime();
+                      const dB = new Date(b.created_at || 0).getTime();
+                      return invSortDirection === 'asc' ? dA - dB : dB - dA;
+                    }).slice((invoicePage - 1) * itemsPerPage, invoicePage * itemsPerPage).map((inv) => {
                       const taxVal = inv.tax_amount !== undefined && inv.tax_amount !== null ? Number(inv.tax_amount) : (inv.total_amount - (inv.total_amount / 1.21));
                       const feeVal = getStripeFee(Number(inv.total_amount));
                       const netVal = Number(inv.total_amount) - taxVal - feeVal;
@@ -1910,7 +2127,15 @@ function App() {
                       return (
                         <tr key={inv.secure_token}>
                           <td><strong style={{ fontSize: '0.85rem' }}>{inv.invoice_number}</strong></td>
-                          <td><strong>{inv.email}</strong></td>
+                          <td>
+                            <strong
+                              className="user-link"
+                              onClick={() => inv.email && setSelectedUser(inv.email)}
+                              title="Ver histórico del usuario"
+                            >
+                              {inv.email}
+                            </strong>
+                          </td>
                           <td>
                             <div style={{ fontWeight: '600' }}>{companyOrName}</div>
                             {fullName && companyOrName !== fullName && (
@@ -1954,7 +2179,7 @@ function App() {
                           <td>
                             <button
                               className="btn-success"
-                              onClick={() => window.open(`${API_URL}?action=download_invoice&token=${inv.secure_token}&api_key=${API_KEY}`, '_blank')}
+                              onClick={() => window.open(`${API_URL}?action=download_invoice&token=${inv.secure_token}`, '_blank')}
                               style={{ padding: '6px 12px', fontSize: '0.8rem', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#10B981', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: '600', transition: 'all 0.2s ease' }}
                             >
                               <Download size={14} /> Descargar PDF
@@ -1994,6 +2219,109 @@ function App() {
                   </button>
                 </div>
               )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {selectedUser && (() => {
+        const userSessions = (data.sessions || []).filter(s => s.email === selectedUser).map(ses => {
+          let sData = {};
+          try { sData = JSON.parse(ses.session_data || '{}'); } catch {}
+          const rawTrans = ses.translations ?? sData.translations ?? [];
+          const transCount = Array.isArray(rawTrans) ? rawTrans.length : (typeof rawTrans === 'string' && rawTrans.trim() ? rawTrans.split(',').length : 0);
+          return {
+            ...ses,
+            duration_mins: parseFloat(ses.duration_mins || 0),
+            msg_count: parseInt(ses.msg_count || 0),
+            trigger_count: parseInt(ses.trigger_count || 0),
+            users_connected: ses.users_connected ?? sData.users_connected ?? 0,
+            subusers_connected: ses.subusers_connected ?? sData.subusers_connected ?? 0,
+            text_msg_count: ses.text_msg_count ?? sData.text_msg_count ?? 0,
+            audio_msg_count: ses.audio_msg_count ?? sData.audio_msg_count ?? 0,
+            photos_taken: ses.photos_taken ?? sData.photos_taken ?? sData.photos_sent ?? 0,
+            filters_used: ses.filters_used ?? sData.filters_used ?? 0,
+            hermes_msg_count: ses.hermes_msg_count ?? sData.hermes_msg_count ?? 0,
+            translations_count: transCount,
+            location: ses.location ?? sData.location ?? '-'
+          };
+        });
+        const sortedUserSessions = [...userSessions].sort((a, b) => {
+          if (!userSortField || !userSortDirection) return 0;
+          let vA, vB;
+          switch (userSortField) {
+            case 'fecha': vA = new Date(a.created_at || 0).getTime(); vB = new Date(b.created_at || 0).getTime(); break;
+            case 'minutos': vA = a.duration_mins; vB = b.duration_mins; break;
+            case 'mensajes': vA = a.msg_count; vB = b.msg_count; break;
+            case 'txt': vA = parseInt(a.text_msg_count || 0); vB = parseInt(b.text_msg_count || 0); break;
+            case 'voz': vA = parseInt(a.audio_msg_count || 0); vB = parseInt(b.audio_msg_count || 0); break;
+            case 'fotos': vA = parseInt(a.photos_taken || 0); vB = parseInt(b.photos_taken || 0); break;
+            case 'filtros': vA = parseInt(a.filters_used || 0); vB = parseInt(b.filters_used || 0); break;
+            case 'triggers': vA = a.trigger_count; vB = b.trigger_count; break;
+            case 'hermes': vA = parseInt(a.hermes_msg_count || 0); vB = parseInt(b.hermes_msg_count || 0); break;
+            case 'traduccion': vA = parseInt(a.translations_count || 0); vB = parseInt(b.translations_count || 0); break;
+            case 'ubicacion': vA = (a.location || '').toLowerCase(); vB = (b.location || '').toLowerCase(); break;
+            default: return 0;
+          }
+          if (vA < vB) return userSortDirection === 'asc' ? -1 : 1;
+          if (vA > vB) return userSortDirection === 'asc' ? 1 : -1;
+          return 0;
+        });
+        const totalMins = userSessions.reduce((acc, s) => acc + s.duration_mins, 0);
+        const totalMsgs = userSessions.reduce((acc, s) => acc + s.msg_count, 0);
+        const totalFilters = userSessions.reduce((acc, s) => acc + parseInt(s.filters_used || 0), 0);
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+            <div style={{ width: '100%', maxWidth: '1100px', maxHeight: '88vh', overflowY: 'auto', background: '#111827', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '16px', padding: '24px', boxShadow: '0 25px 60px rgba(0,0,0,0.7)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '1.25rem', color: '#f8fafc' }}>Histórico de {selectedUser}</h2>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#94a3b8' }}>
+                    {userSessions.length} sesiones · {totalMins.toFixed(0)} min · {totalMsgs} mensajes · {totalFilters} filtros
+                  </p>
+                </div>
+                <button onClick={() => setSelectedUser(null)} style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', borderRadius: '8px', padding: '6px 14px', cursor: 'pointer', fontWeight: 600 }}>
+                  Cerrar
+                </button>
+              </div>
+              <div className="table-scroll-container">
+                <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr>
+                      {renderUserHeader('Fecha', 'fecha')}
+                      {renderUserHeader('Min.', 'minutos')}
+                      {renderUserHeader('Msgs', 'mensajes')}
+                      {renderUserHeader('Txt', 'txt')}
+                      {renderUserHeader('Voz', 'voz')}
+                      {renderUserHeader('Fotos', 'fotos')}
+                      {renderUserHeader('Filtros', 'filtros')}
+                      {renderUserHeader('Triggers', 'triggers')}
+                      {renderUserHeader('Hermes', 'hermes')}
+                      {renderUserHeader('Traducciones', 'traduccion')}
+                      {renderUserHeader('Ubic.', 'ubicacion')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedUserSessions.length === 0 ? (
+                      <tr><td colSpan="11" style={{ textAlign: 'center', opacity: 0.6 }}>Este usuario no tiene sesiones registradas.</td></tr>
+                    ) : sortedUserSessions.map((ses, idx) => (
+                      <tr key={ses.id || idx}>
+                        <td style={{ fontSize: '0.85rem' }}>{new Date(ses.created_at).toLocaleString()}</td>
+                        <td>{ses.duration_mins}m</td>
+                        <td>{ses.msg_count}</td>
+                        <td>{ses.text_msg_count}</td>
+                        <td>{ses.audio_msg_count}</td>
+                        <td>{ses.photos_taken}</td>
+                        <td>{ses.filters_used}</td>
+                        <td>{ses.trigger_count}</td>
+                        <td>{ses.hermes_msg_count}</td>
+                        <td>{ses.translations_count}</td>
+                        <td>{ses.location}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         );

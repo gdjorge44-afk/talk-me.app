@@ -84,7 +84,7 @@
     "size": "Tamaño",
     "weight": "Grosor",
     "confirm_delete_subuser": "Eliminar sub-usuario \"{name}\"?",
-    "confirm_kick_user": "Expulsar a \"{name}\" definitivamente desta sala?",
+    "confirm_kick_user": "Expulsar a \"{name}\" desta sala?",
     "confirm_title": "Confirmación",
     "btn_cancel": "Cancelar",
     "btn_accept": "Aceptar",
@@ -244,18 +244,20 @@
     "trigger_name_required": "Por favor, introduza un nome para o trigger"
   },
   "terms": {
-    "title": "Condicións de servizo",
+    "title": "Condicións do Servizo – Talk-me",
     "btn_accept": "Entendo e acepto",
-    "p1_title": "1. Uso da Plataforma Talk-me",
-    "p1_text": "Talk-me é unha ferramenta de comunicación sen conexión, transmisión de voz a través do protocolo WebRTC procesado e telemetría de rede. Está deseñado estrictamente para uso profesional en espectáculos acústicos, produción en directo e despregamentos illados (\"Zero-Cloud\"). O seu funcionamento en redes inseguras, WAN ou abertas corre baixo a responsabilidade exclusiva do administrador da rede.",
-    "p2_title": "2. Procesamento de voz intelixente (IA local)",
-    "p2_text": "O motor de Intelixencia Artificial (Vosk) executa modelos matemáticos de recoñecemento de dicción 100% local na CPU do nodo central. O usuario acepta que a súa voz sexa capturada polo micrófono (\"Nodo AudioWorklet\"), transformada matematicamente en bloques PCM de baixa frecuencia (16 kHz) e transmitida ao servidor principal para o procesamento instantáneo. Todo o procesamento semántico ocorre dentro da Intranet.",
-    "p3_title": "3. Privacidade e Ausencia de Bases de Datos Externas",
-    "p3_text": "A privacidade é a pedra angular desta arquitectura por deseño. Talk-me carece de conexións con nubes de terceiros, sistemas biométricos analíticos comerciais ou bases de datos de nube persistentes. Os paquetes de audio (ArrayBuffer Blob PCM) ou os comandos (OSC) caducan unha vez recibidos. Os dicionarios semánticos gárdanse localmente.",
-    "p4_title": "4. Uso das API do navegador (\"Browser Injections\")",
-    "p4_text": "Ao aceptar este servizo, permites que Talk-me invoque notificacións do sistema operativo (`Notification API`), manipule dispositivos de altofalantes ou active actuadores físicos locais mediante a lanterna (`MediaTrackConstraints`) e os motores de vibración háptica (`Navigator.Vibrate`) para garantir alertas vermellas.",
-    "p5_title": "5. Exención de responsabilidade sobre o control de hardware",
-    "p5_text": "O sistema \"Triggers\" autoriza a inserción directa de comandos bidireccionais físicos ao bus MIDI nativo ou mediante inxeccións binarias OSC UDP a consolas de terceiros. O programador non se fai responsable dos danos colaterais derivados de configuracións de activación erróneas."
+    "p1_title": "1. Uso da plataforma",
+    "p1_text": "Talk-me é unha ferramenta profesional de comunicación deseñada para funcionar en redes privadas e contornas controladas, especialmente en espectáculos, produción en directo e instalacións sen dependencia de servizos externos na nube.\nO usuario é responsable da configuración, administración e seguridade da súa propia infraestrutura de rede. O uso de Talk-me en redes públicas, abertas ou non controladas deberá realizarse baixo a súa responsabilidade e adoptando as medidas de seguridade adecuadas.",
+    "p2_title": "2. Procesamento de voz e intelixencia artificial local",
+    "p2_text": "Talk-me utiliza modelos de intelixencia artificial que procesan a voz localmente, na CPU do equipo central da instalación.\nO sistema pode captar audio a través do micrófono, transformalo en bloques de información e transmitilo ao servidor principal da instalación para o seu procesamento. O recoñecemento de voz e o procesamento de comandos realízanse dentro da infraestrutura local, sen recorrer a servizos externos de intelixencia artificial.\nO Cliente é responsable de informar os Usuarios sobre o uso do micrófono e de obter as autorizacións que resulten necesarias.",
+    "p3_title": "3. Privacidade e tratamento de datos",
+    "p3_text": "Talk-me está deseñado para preservar a privacidade mediante o procesamento local das comunicacións.\nO Desenvolvedor non accede, le, supervisa nin recompila o contido das conversas, mensaxes ou comandos intercambiados a través da plataforma. Este contido tampouco se transmite aos servidores do Desenvolvedor nin se almacena en servizos externos de almacenamento na nube.\nAs mensaxes e datos temporais asociados ás comunicacións procésanse dentro da infraestrutura local e descártanse unha vez completado o seu procesamento. Os dicionarios e configuracións semánticas mantéñense localmente.\nDe forma independente, Talk-me pode establecer comunicacións cos servidores do Desenvolvedor para funcións técnicas e administrativas, como a xestión de contas, a validación de licenzas, a seguridade e o diagnóstico do software. Estas comunicacións non inclúen o contido das conversas.",
+    "p4_title": "4. Permisos e capacidades do dispositivo",
+    "p4_text": "Talk-me pode utilizar determinadas funcións do navegador e do dispositivo, como notificacións do sistema operativo, saída de audio, sinais luminosos ou vibración háptica, sempre que o hardware e o navegador sexan compatibles.\nPor motivos de seguridade, os navegadores restrinxen por defecto determinados accesos ás capacidades do dispositivo. A súa utilización pode requirir que a aplicación se execute nunha contorna segura (HTTPS) e que o Usuario conceda expresamente os permisos solicitados polo navegador ou o sistema operativo.\nO Usuario deberá autorizar os accesos necesarios para utilizar estas funcionalidades. A súa dispoñibilidade e comportamento dependerán do navegador, o sistema operativo, os permisos concedidos e o hardware utilizado.",
+    "p5_title": "5. Triggers e integración con sistemas de terceiros",
+    "p5_text": "Talk-me permite configurar Triggers para enviar e recibir comandos e interactuar con equipos, aplicacións e sistemas externos mediante diferentes protocolos industriais.\nO Desenvolvedor é responsable do funcionamento das funcionalidades propias de Talk-me conforme ás características e especificacións ofrecidas.\nO Cliente é responsable da configuración de cada Trigger, dos comandos que defina, da súa compatibilidade cos sistemas conectados e de verificar os efectos que poidan producir. Tamén deberá comprobar as integracións antes de utilizalas en contornas de produción ou situacións críticas.\nO Desenvolvedor non se responsabiliza dos efectos, erros ou danos derivados de configuracións incorrectas, comandos definidos polo Cliente ou do comportamento, programación e funcionamento de aplicacións, equipos e sistemas de terceiros.",
+    "p6_title": "6. Uso responsable, obrigas e actividades prohibidas",
+    "p6_text": "Talk-me é unha ferramenta privada de comunicación. O Desenvolvedor non accede, le, supervisa nin monitoriza o contido das conversas ou mensaxes intercambiadas entre Usuarios e, polo tanto, non realiza unha moderación activa das devanditas comunicacións.\nEsta privacidade non exime os Clientes nin os Usuarios de utilizar a plataforma de forma responsable e conforme á lexislación aplicable.\nQueda expresamente prohibido utilizar Talk-me para:\n• Realizar, facilitar ou promover actividades ilegais.\n• Ameazar, acosar, intimidar ou prexudicar deliberadamente outras persoas.\n• Difundir contido ilícito ou vulnerar dereitos de terceiros.\n• Suplantar identidades, cometer fraudes ou realizar actividades enganosas.\n• Comprometer a seguridade, dispoñibilidade ou funcionamento de Talk-me, dos seus Usuarios ou dos sistemas conectados.\n• Calquera outra finalidade que contraveña estas condicións ou a normativa aplicable.\nO Cliente é responsable de administrar os usuarios que autoriza a utilizar Talk-me e de velar por que o seu uso se axuste a estas condicións e á lexislación vixente.\nCando o Desenvolvedor teña coñecemento, por medios lexítimos, dun incumprimento destas condicións ou dun uso que poida comprometer a seguridade da plataforma, poderá adoptar as medidas proporcionadas que correspondan, incluída a suspensión de contas ou licenzas, de acordo con estas condicións e a normativa aplicable.\nA ausencia de acceso ao contido das comunicacións non supón autorización, consentimento nin responsabilidade do Desenvolvedor sobre as actividades que os Usuarios realicen mediante a plataforma."
   },
   "control": {
     "room_pin": "PIN da sala (Seguridade)",
@@ -277,8 +279,11 @@
   },
   "kicked": {
     "title": "Acceso denegado",
-    "reason": "Foches expulsado da sala polo Supreme Master.<br>A túa sesión foi revogada permanentemente.",
-    "btn_retry": "Reiniciar sesión"
+    "reason": "Foches expulsado da sala.<br>A túa sesión foi revogada.",
+    "btn_retry": "Reiniciar sesión",
+    "reload_btn": "Saír",
+    "kick_btn": "Expulsar",
+    "deny_access_title": "DENEGAR ACCESO"
   },
   "subuser_modal": {
     "title": "Crear / Editar Sub-usuario",
@@ -360,7 +365,8 @@
     "title": "Seguridade Actualizada",
     "reason": "O Mestre modificou o PIN de acceso. Por favor, introduce o novo código para validar o teu acceso.",
     "attempts_remaining": "Intentos restantes: {attempts}",
-    "btn_verify": "Verificar Acceso"
+    "btn_verify": "Verificar Acceso",
+    "subtitle": "Por favor, introduce o código para validar o teu acceso."
   },
   "settings": {
     "translation_disabled": "Tradución do sistema desactivada"

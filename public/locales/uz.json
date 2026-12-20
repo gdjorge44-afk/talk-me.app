@@ -146,7 +146,9 @@
     "welcome_ready": "Xush kelibsiz %user%! Chat tayyor.",
     "new_message_alert": "✉️ %category% bo'limida %user%dan yangi xabar",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "Tizim tarjimasi o‘chirilgan"
+    "status_translation_disabled": "Tizim tarjimasi o‘chirilgan",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "ULANGAN FOYDALANUVCHILAR",
@@ -242,18 +244,20 @@
     "trigger_name_required": "Iltimos, trigger nomini kiriting"
   },
   "terms": {
-    "title": "Xizmat shartlari",
+    "title": "Xizmat ko'rsatish shartlari – Talk-me",
     "btn_accept": "Men tushunaman va qabul qilaman",
-    "p1_title": "1. Talk-me platformasidan foydalanish",
-    "p1_text": "Talk-me - bu oflayn aloqa vositasi, qayta ishlangan WebRTC protokoli va tarmoq telemetriyasi orqali ovozni uzatish. U akustik shoularda, jonli ishlab chiqarishda va izolyatsiyalangan joylashtirishda (\"Nol-Cloud\") professional foydalanish uchun qat'iy mo'ljallangan. Uning xavfsiz, WAN yoki ochiq tarmoqlarda ishlashi faqat tarmoq ma'murining javobgarligi ostidadir.",
-    "p2_title": "2. Ovozni aqlli qayta ishlash (mahalliy AI)",
-    "p2_text": "Sun'iy intellekt dvigateli (Vosk) markaziy tugunning protsessorida 100% mahalliy diksiyani aniqlashning matematik modellarini bajaradi. Foydalanuvchi o'z ovozining mikrofon (\"AudioWorklet Node\") tomonidan yozib olinishiga, matematik tarzda past chastotali PCM bloklariga (16 kHz) aylantirilishiga va tezkor ishlov berish uchun asosiy serverga uzatilishiga rozilik beradi. Barcha semantik ishlov berish Intranet ichida sodir bo'ladi.",
-    "p3_title": "3. Maxfiylik va tashqi ma'lumotlar bazalarining yo'qligi",
-    "p3_text": "Maxfiylik dizayn bo'yicha ushbu arxitekturaning asosidir. Talk-me-da uchinchi tomon bulutlari, tijorat tahliliy biometrik tizimlari yoki doimiy bulutli maʼlumotlar bazalariga ulanishlari yoʻq. Ovoz paketlari (ArrayBuffer Blob PCM) yoki buyruqlar (OSC) qabul qilingandan keyin tugaydi. Semantik lug'atlar mahalliy darajada saqlanadi.",
-    "p4_title": "4. Brauzer API-laridan foydalanish (“Brauzer injections”)",
-    "p4_text": "Ushbu xizmatni qabul qilish orqali siz Talk-mega operatsion tizim bildirishnomalarini (`Notification API`) ishga tushirishga, dinamik qurilmalarni boshqarishga yoki qizil signallarni kafolatlash uchun chiroq (`MediaTrackConstraints`) va teginish tebranish motorlari (`Navigator.Vibrate`) yordamida mahalliy jismoniy aktuatorlarni faollashtirishga ruxsat berasiz.",
-    "p5_title": "5. Uskuna nazorati bo'yicha rad javobi",
-    "p5_text": "\"Triggerlar\" tizimi ikki tomonlama jismoniy buyruqlarni mahalliy MIDI avtobusiga yoki Binary OSC UDP Injections orqali uchinchi tomon konsollariga to'g'ridan-to'g'ri kiritishga ruxsat beradi. Ishlab chiquvchi noto'g'ri trigger konfiguratsiyasi natijasida kelib chiqqan garov zarari uchun javobgar emas."
+    "p1_title": "1. Platformadan foydalanish",
+    "p1_text": "Talk-me — xususiy tarmoqlar va nazorat qilinadigan muhitlarda, ayniqsa tomoshalar, jonli efir/ishlab chiqarish va tashqi bulut xizmatlariga bog'liq bo'lmagan obyektlarda ishlash uchun mo'ljallangan professional aloqa vositasidir.\nFoydalanuvchi o'z tarmoq infratuzilmasini sozlash, boshqarish va xavfsizligini ta'minlash uchun javobgardir. Talk-me'dan umumiy, ochiq yoki nazoratsiz tarmoqlarda foydalanish foydalanuvchining o'z mas'uliyati ostida va tegishli xavfsizlik choralarini ko'rgan holda amalga oshirilishi kerak.",
+    "p2_title": "2. Ovozni qayta ishlash va mahalliy sun'iy intellekt",
+    "p2_text": "Talk-me ovozni mahalliy darajada, obyektning markaziy kompyuteri protsessorida (CPU) qayta ishlovchi sun'iy intellekt modellaridan foydalanadi.\nTizim mikrofon orqali audioni yozib olishi, uni ma'lumot bloklariga aylantirishi va qayta ishlash uchun obyektning asosiy serveriga uzatishi mumkin. Nutqni aniqlash va buyruqlarni qayta ishlash tashqi sun'iy intellekt xizmatlariga murojaat qilmasdan, mahalliy infratuzilma ichida amalga oshiriladi.\nMijoz Foydalanuvchilarni mikrofondan foydalanish haqida xabardor qilish va zarur ruxsatlarni olish uchun javobgardir.",
+    "p3_title": "3. Maxfiylik va ma'lumotlarga ishlov berish",
+    "p3_text": "Talk-me aloqalarni mahalliy qayta ishlash orqali maxfiylikni saqlashga mo'ljallangan.\nIshlab chiquvchi platforma orqali almashinilgan suhbatlar, xabarlar yoki buyruqlarning mazmuniga kirmaydi, ularni o'qimaydi, kuzatmaydi va yig'maydi. Shuningdek, ushbu mazmun Ishlab chiquvchining serverlariga uzatilmaydi va tashqi bulutli saqlash xizmatlarida saqlanmaydi.\nAloqalar bilan bog'liq xabarlar va vaqtinchalik ma'lumotlar mahalliy infratuzilma ichida qayta ishlanadi va qayta ishlash yakunlangandan so'ng o'chirib tashlanadi. Lug'atlar va semantik sozlamalar mahalliy tarzda saqlanadi.\nAlohida tarzda, Talk-me hisoblarni boshqarish, litsenziyalarni tekshirish, xavfsizlik va dasturiy ta'minot diagnostikasi kabi texnik va ma'muriy funksiyalar uchun Ishlab chiquvchi serverlari bilan aloqa o'rnatishi mumkin. Ushbu aloqalar suhbatlar mazmunini o'z ichiga olmaydi.",
+    "p4_title": "4. Qurilma ruxsatlari va imkoniyatlari",
+    "p4_text": "Talk-me apparat ta'minoti va brauzer mos kelgan taqdirda operatsion tizim bildirishnomalari, audio chiqishi, yorug'lik signallari yoki taktil tebranish kabi brauzer va qurilmaning muayyan funksiyalaridan foydalanishi mumkin.\nXavfsizlik nuqtai nazaridan brauzerlar sukut bo'yicha qurilma imkoniyatlariga muayyan kirishlarni cheklaydi. Ulardan foydalanish ilovaning xavfsiz kontekstda (HTTPS) ishlashini va Foydalanuvchining brauzer yoki operatsion tizim tomonidan so'ralgan ruxsatlarni aniq berishini talab qilishi mumkin.\nFoydalanuvchi ushbu funksiyalardan foydalanish uchun zarur kirish huquqlarini tasdiqlashi kerak. Ularning mavjudligi va ishlashi brauzer, operatsion tizim, berilgan ruxsatlar va foydalanilayotgan apparat ta'minotiga bog'liq bo'ladi.",
+    "p5_title": "5. Triggerlar va uchinchi tomon tizimlari bilan integratsiya",
+    "p5_text": "Talk-me turli sanoat protokollari orqali buyruqlar yuborish va qabul qilish hamda tashqi uskunalar, ilovalar va tizimlar bilan o'zaro ta'sir qilish uchun Triggerlarni sozlash imkonini beradi.\nIshlab chiquvchi Talk-me'ning o'z funksiyalarining taqdim etilgan xususiyatlar va texnik talablarga muvofiq ishlashi uchun javobgardir.\nMijoz har bir Triggerni sozlash, o'zi belgilagan buyruqlar, ularning ulangan tizimlar bilan mosligi va yuzaga kelishi mumkin bo'lgan ta'sirlarni tekshirish uchun javobgardir. Shuningdek, ularni ishlab chiqarish muhitlarida yoki muhim vaziyatlarda qo'llashdan oldin integratsiyalarni tekshirishi kerak.\nIshlab chiquvchi noto'g'ri sozlamalar, Mijoz tomonidan belgilangan buyruqlar yoki uchinchi tomon ilovalari, uskunalari va tizimlarining xatti-harakati, dasturlanishi va ishlashidan kelib chiqadigan oqibatlar, xatolar yoki zararlar uchun javobgar emas.",
+    "p6_title": "6. Mas'uliyatli foydalanish, majburiyatlar va taqiqlangan faoliyatlar",
+    "p6_text": "Talk-me — shaxsiy aloqa vositasidir. Ishlab chiquvchi Foydalanuvchilar o'rtasida almashinilgan suhbatlar yoki xabarlarning mazmuniga kirmaydi, ularni o'qimaydi, kuzatmaydi yoki nazorat qilmaydi va shu sababli ushbu aloqalarni faol moderatsiya qilmaydi.\nUshbu maxfiylik Mijozlar va Foydalanuvchilarni platformadan mas'uliyat bilan va amaldagi qonunchilikka muvofiq foydalanish majburiyatidan ozod qilmaydi.\nTalk-me'dan quyidagi maqsadlarda foydalanish qat'iyan man etiladi:\n• Noqonuniy faoliyatni amalga oshirish, unga ko'maklashish yoki uni targ'ib qilish.\n• Boshqa shaxslarga tahdid qilish, ta'qib qilish, qo'rqitish yoki qasddan zarar yetkazish.\n• Noqonuniy kontent tarqatish yoki uchinchi shaxslarning huquqlarini buzish.\n• Shaxsiyatni soxtalashtirish, firibgarlik qilish yoki chalg'ituvchi harakatlarni amalga oshirish.\n• Talk-me, uning Foydalanuvchilari yoki ulangan tizimlarning xavfsizligi, mavjudligi yoki ishlashiga putur yetkazish.\n• Ushbu shartlarga yoki amaldagi qoidalarga zid bo'lgan har qanday boshqa maqsadlar.\nMijoz Talk-me'dan foydalanishga ruxsat berilgan foydalanuvchilarni boshqarish hamda ulardan foydalanish ushbu shartlarga va amaldagi qonunchilikka muvofiqligini ta'minlash uchun javobgardir.\nIshlab chiquvchi qonuniy yo'llar bilan ushbu shartlarning buzilganligi yoki platforma xavfsizligiga putur yetkazishi mumkin bo'lgan foydalanish haqida xabardor bo'lganda, ushbu shartlar va amaldagi qoidalarga muvofiq tegishli mutanosib choralarni ko'rishi, jumladan hisoblar yoki litsenziyalarni to'xtatib turishi mumkin.\nAloqalar mazmuniga kirish imkoniyatining yo'qligi Foydalanuvchilar platforma orqali amalga oshiradigan faoliyatlar uchun Ishlab chiquvchining ruxsati, roziligi yoki javobgarligini anglatmaydi."
   },
   "control": {
     "room_pin": "Xona PIN kodi (Xavfsizlik)",
@@ -276,7 +280,10 @@
   "kicked": {
     "title": "Kirish rad etildi",
     "reason": "Supreme Master tomonidan xonadan chiqarildingiz.<br>Sizning sessiyangiz doimiy ravishda bekor qilindi.",
-    "btn_retry": "Sessiyani qayta boshlash"
+    "btn_retry": "Sessiyani qayta boshlash",
+    "reload_btn": "Exit",
+    "kick_btn": "Kick",
+    "deny_access_title": "DENY ACCESS"
   },
   "subuser_modal": {
     "title": "Foydalanuvchini yaratish / tahrirlash",
@@ -358,7 +365,8 @@
     "title": "Xavfsizlik Yangilandi",
     "reason": "Master kirish PIN kodini o'zgartirdi. Iltimos, kirishni tasdiqlash uchun yangi kodni kiriting.",
     "attempts_remaining": "Qolgan urinishlar: {attempts}",
-    "btn_verify": "Kirishni Tasdiqlash"
+    "btn_verify": "Kirishni Tasdiqlash",
+    "subtitle": "Please enter the code to validate your access."
   },
   "settings": {
     "translation_disabled": "Tizim tarjimasi o‘chirilgan"

@@ -3,6 +3,64 @@
   "search_placeholder": "kılavuzda ara...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "İyi Ağ ve Yapılandırma Uygulamaları",
+      "items": [
+        {
+          "title": "Dağıtım Şeması (Adım Adım)",
+          "description": "Bu altyapıyı doğru şekilde yapılandırmak için şu profesyonel yönergeleri izleyin:",
+          "subitems": [
+            "1. Ana Sunucunun Çalıştırılması: Ana bilgisayardaki (Ana) Talk-me sunucusunu başlatın. Bunun aktif bir lisansı olması gerekir.",
+            "2. Yerel IP'nin Alınması: Sunucunun özel IP adresini bulun (örn: 192.168.1.150).",
+            "3. Kablolu İstemci Bağlantısı (Ethernet): Destek bilgisayarlarını bir ağ kablosu (RJ45 Cat6 önerilir) kullanarak yönlendiriciye veya anahtara bağlayın. https://192.168.1.150:3000 adresindeki tarayıcıyı açarak erişin.",
+            "4. İstemcileri Wi-Fi Aracılığıyla Bağlama (Cep Telefonları / Tabletler): Telefonların ve tabletlerin aynı yönlendirici tarafından verilen Wi-Fi ağına bağlı olduğundan emin olun. Aynı URL'yi mobil cihazınızın tarayıcısında açın."
+          ]
+        },
+        {
+          "title": "Tarayıcı Güvenliği Gereksinimleri (Kamera ve Mikrofon)",
+          "description": "Modern tarayıcılar, bağlantı güvenli olmadığında kamera ve mikrofon gibi hassas cihazlara erişimi kısıtlar.",
+          "important": "Bu nedenle sisteme erişim, kurulum sırasında sunucunun oluşturduğu kendinden imzalı yerel SSL sertifikası kabul edilerek HTTPS kullanılarak yapılmalıdır."
+        },
+        {
+          "title": "Tam Egemenlik ve Bulut Bağımsızlığı",
+          "description": "Talk-me, ağ altyapınız içerisinde %100 otonom olarak çalışacak şekilde tasarlanmıştır. Kurulduktan sonra kalıcı bir İnternet bağlantısı veya üçüncü taraf API'ler gerektirmez. WAN (İnternet) erişiminin kesilmesi durumunda kampüs içi iletişim, çeviri, yerel deşifre ve uyarılar kesintisiz olarak çalışmaya devam edecektir."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Veri Egemenliği ve Gizliliği",
+      "items": [
+        {
+          "title": "Altyapı Kontrolünüz Altında",
+          "description": "Talk-me tarafından oluşturulan tüm bilgiler çalışma ortamınızda kalır. Bu şunları içerir:",
+          "subitems": [
+            "Veritabanı.",
+            "İletişim geçmişi.",
+            "Ayarlar.",
+            "Yapay zeka modelleri.",
+            "İlgili dosyalar ve kaynaklar."
+          ]
+        },
+        {
+          "title": "Yerel İşleme",
+          "description": "Desteklenen yerel modelleri kullanırken analiz, transkripsiyon ve çeviri işlemleri doğrudan donanımınızda çalışır.",
+          "extra": "Bilgiler işlenmek üzere harici sunuculara gönderilmez."
+        },
+        {
+          "title": "Gizlilik ve Güvenlik",
+          "description": "Talk-me, teknolojik egemenlik ve tam veri kontrolü modeliyle tasarlanmış olup şunları garanti eder:",
+          "extra": "Görüşmeleriniz, yapılandırmalarınız ve kaynaklarınız mutlak egemenlik altında yalnızca yerel altyapınızda barındırılır.",
+          "subitems": [
+            "Sistem kullanılabilirliği.",
+            "Bilgilerin gizliliği.",
+            "Verilerin depolanması.",
+            "Erişim ve güvenlik yönetimi."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Ses İletim Modları",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Sohbet Özelleştirme",
           "description": "Ekran mesajlarının metin boyutunu, yazı tipi ağırlığını ve genel okunabilirliğini ayarlar."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "İyi Ağ ve Yapılandırma Uygulamaları",
-      "items": [
-        {
-          "title": "Dağıtım Şeması (Adım Adım)",
-          "description": "Bu altyapıyı doğru şekilde yapılandırmak için şu profesyonel yönergeleri izleyin:",
-          "subitems": [
-            "1. Ana Sunucunun Çalıştırılması: Ana bilgisayardaki (Ana) Talk-me sunucusunu başlatın. Bunun aktif bir lisansı olması gerekir.",
-            "2. Yerel IP'nin Alınması: Sunucunun özel IP adresini bulun (örn: 192.168.1.150).",
-            "3. Kablolu İstemci Bağlantısı (Ethernet): Destek bilgisayarlarını bir ağ kablosu (RJ45 Cat6 önerilir) kullanarak yönlendiriciye veya anahtara bağlayın. https://192.168.1.150:3000 adresindeki tarayıcıyı açarak erişin.",
-            "4. İstemcileri Wi-Fi Aracılığıyla Bağlama (Cep Telefonları / Tabletler): Telefonların ve tabletlerin aynı yönlendirici tarafından verilen Wi-Fi ağına bağlı olduğundan emin olun. Aynı URL'yi mobil cihazınızın tarayıcısında açın."
-          ]
-        },
-        {
-          "title": "Tarayıcı Güvenliği Gereksinimleri (Kamera ve Mikrofon)",
-          "description": "Modern tarayıcılar, bağlantı güvenli olmadığında kamera ve mikrofon gibi hassas cihazlara erişimi kısıtlar.",
-          "important": "Bu nedenle sisteme erişim, kurulum sırasında sunucunun oluşturduğu kendinden imzalı yerel SSL sertifikası kabul edilerek HTTPS kullanılarak yapılmalıdır."
-        },
-        {
-          "title": "Tam Egemenlik ve Bulut Bağımsızlığı",
-          "description": "Talk-me, ağ altyapınız içerisinde %100 otonom olarak çalışacak şekilde tasarlanmıştır. Kurulduktan sonra kalıcı bir İnternet bağlantısı veya üçüncü taraf API'ler gerektirmez. WAN (İnternet) erişiminin kesilmesi durumunda kampüs içi iletişim, çeviri, yerel deşifre ve uyarılar kesintisiz olarak çalışmaya devam edecektir."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Veri Egemenliği ve Gizliliği",
-      "items": [
-        {
-          "title": "Altyapı Kontrolünüz Altında",
-          "description": "Talk-me tarafından oluşturulan tüm bilgiler çalışma ortamınızda kalır. Bu şunları içerir:",
-          "subitems": [
-            "Veritabanı.",
-            "İletişim geçmişi.",
-            "Ayarlar.",
-            "Yapay zeka modelleri.",
-            "İlgili dosyalar ve kaynaklar."
-          ]
-        },
-        {
-          "title": "Yerel İşleme",
-          "description": "Desteklenen yerel modelleri kullanırken analiz, transkripsiyon ve çeviri işlemleri doğrudan donanımınızda çalışır.",
-          "extra": "Bilgiler işlenmek üzere harici sunuculara gönderilmez."
-        },
-        {
-          "title": "Gizlilik ve Güvenlik",
-          "description": "Talk-me, teknolojik egemenlik ve tam veri kontrolü modeliyle tasarlanmış olup şunları garanti eder:",
-          "extra": "Görüşmeleriniz, yapılandırmalarınız ve kaynaklarınız mutlak egemenlik altında yalnızca yerel altyapınızda barındırılır.",
-          "subitems": [
-            "Sistem kullanılabilirliği.",
-            "Bilgilerin gizliliği.",
-            "Verilerin depolanması.",
-            "Erişim ve güvenlik yönetimi."
-          ]
         }
       ]
     }

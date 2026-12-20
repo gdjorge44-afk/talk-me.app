@@ -84,7 +84,7 @@
     "size": "Größe",
     "weight": "Stärke",
     "confirm_delete_subuser": "Unterbenutzer \"{name}\" löschen?",
-    "confirm_kick_user": "\"{name}\" endgültig aus diesem Raum werfen?",
+    "confirm_kick_user": "\"{name}\" aus diesem Raum entfernen?",
     "confirm_title": "Bestätigung",
     "btn_cancel": "Abbrechen",
     "btn_accept": "Bestätigen",
@@ -97,8 +97,7 @@
     "vocab_subtitle": "Schwierige Wörter hinzufügen für bessere Genauigkeit",
     "placeholder_understand": "Versteht...",
     "placeholder_correct": "Korrigieren zu...",
-    "ai_translation": "KI-Übersetzung (Demnächst)",
-    "manage_vocab": "Lokalen Wortschatz verwalten"
+    "ai_translation": "KI-Übersetzung (Demnächst)"
   },
   "license": {
     "type": "Lizenztyp",
@@ -147,7 +146,9 @@
     "welcome_ready": "Willkommen %user%! Der Chat ist bereit.",
     "new_message_alert": "✉️ Neue Nachricht von %user% in %category%",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "Systemübersetzung deaktiviert"
+    "status_translation_disabled": "Systemübersetzung deaktiviert",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "VERBUNDENE NUTZER",
@@ -243,18 +244,20 @@
     "trigger_name_required": "Bitte geben Sie einen Namen für den Trigger ein"
   },
   "terms": {
-    "title": "Nutzungsbedingungen",
+    "title": "Nutzungsbedingungen – Talk-me",
     "btn_accept": "Ich verstehe und akzeptiere",
-    "p1_title": "1. Nutzung der Talk-me-Plattform",
-    "p1_text": "Talk-me ist ein Offline-Kommunikationswerkzeug, das die Sprachübertragung über ein verarbeitetes WebRTC-Protokoll und Netzwerktelemetrie ermöglicht. Es ist ausschließlich für den professionellen Einsatz bei akustischen Shows, Live-Produktionen und isolierten Bereitstellungen („Zero-Cloud“) konzipiert. Der Betrieb in unsicheren, WAN- oder offenen Netzwerken liegt in der alleinigen Verantwortung des Netzwerkadministrators.",
-    "p2_title": "2. Intelligente Sprachverarbeitung (Lokale KI)",
-    "p2_text": "Die KI-Engine (Vosk) führt mathematische Spracherkennungsmodelle zu 100 % lokal auf der CPU des zentralen Knotens aus. Der Nutzer willigt ein, dass seine Stimme vom Mikrofon („AudioWorklet Node“) erfasst, mathematisch in niederfrequente PCM-Blöcke (16 kHz) umgewandelt und zur sofortigen Verarbeitung an den Hauptserver übertragen wird. Die gesamte semantische Verarbeitung findet im Intranet statt.",
-    "p3_title": "3. Datenschutz und keine externen Datenbanken",
-    "p3_text": "Datenschutz ist das Fundament dieser Architektur. Talk-me verfügt über keine Verbindungen zu Drittanbieter-Clouds, kommerziellen biometrischen Analysesystemen oder dauerhaften Cloud-Datenbanken. Audiopakete (ArrayBuffer Blob PCM) oder Befehle (OSC) verfallen sofort nach dem Empfang. Semantische Wörterbücher werden lokal gespeichert.",
-    "p4_title": "4. Nutzung von Browser-APIs („Browser-Injektionen“)",
-    "p4_text": "Durch die Zustimmung zu diesem Dienst erlauben Sie Talk-me, Benachrichtigungen des Betriebssystems aufzurufen (`Notification API`), Lautsprechergeräte zu steuern oder lokale physische Aktoren mit der Taschenlampe (`MediaTrackConstraints`) und haptischen Vibrationsmotoren (`Navigator.Vibrate`) zu aktivieren, um rote Warnungen zu gewährleisten.",
-    "p5_title": "5. Haftungsausschluss für Hardware-Steuerung",
-    "p5_text": "Das „Triggers“-System ermöglicht die direkte Eingabe von physischen bidirektionalen Befehlen in den nativen MIDI-Bus oder über binäre OSC-UDP-Injektionen in Konsolen von Drittanbietern. Der Entwickler haftet nicht für Kollateralschäden, die durch fehlerhafte Auslöserkonfigurationen entstehen."
+    "p1_title": "1. Nutzung der Plattform",
+    "p1_text": "Talk-me ist ein professionelles Kommunikationstool, das für den Betrieb in privaten Netzwerken und kontrollierten Umgebungen entwickelt wurde, insbesondere bei Veranstaltungen, Live-Produktionen und Installationen ohne Abhängigkeit von externen Cloud-Diensten.\nDer Nutzer ist für die Konfiguration, Verwaltung und Sicherheit seiner eigenen Netzwerkinfrastruktur verantwortlich. Die Nutzung von Talk-me in öffentlichen, offenen oder nicht kontrollierten Netzwerken erfolgt auf eigene Verantwortung und unter Ergreifung geeigneter Sicherheitsmaßnahmen.",
+    "p2_title": "2. Sprachverarbeitung und lokale künstliche Intelligenz",
+    "p2_text": "Talk-me verwendet Modelle der künstlichen Intelligenz, die Sprache lokal auf der CPU des zentralen Rechners der Installation verarbeiten.\nDas System kann Audio über das Mikrofon erfassen, in Informationsblöcke umwandeln und zur Verarbeitung an den Hauptserver der Installation übertragen. Spracherkennung und Befehlsverarbeitung erfolgen innerhalb der lokalen Infrastruktur, ohne auf externe Dienste der künstlichen Intelligenz zurückzugreifen.\nDer Kunde ist dafür verantwortlich, die Nutzer über die Verwendung des Mikrofons zu informieren und die erforderlichen Genehmigungen einzuholen.",
+    "p3_title": "3. Datenschutz und Datenverarbeitung",
+    "p3_text": "Talk-me ist darauf ausgelegt, die Privatsphäre durch lokale Verarbeitung der Kommunikation zu wahren.\nDer Entwickler greift nicht auf den Inhalt der über die Plattform ausgetauschten Gespräche, Nachrichten oder Befehle zu und liest, überwacht oder erfasst diese nicht. Diese Inhalte werden auch nicht an die Server des Entwicklers übertragen oder in externen Cloud-Speicherdiensten gespeichert.\nNachrichten und temporäre Daten im Zusammenhang mit der Kommunikation werden innerhalb der lokalen Infrastruktur verarbeitet und nach Abschluss der Verarbeitung verworfen. Wörterbücher und semantische Konfigurationen werden lokal gespeichert.\nUnabhängig davon kann Talk-me Verbindungen zu den Servern des Entwicklers für technische und administrative Funktionen herstellen, wie Kontoverwaltung, Lizenzvalidierung, Sicherheit und Softwarediagnose. Diese Kommunikation enthält keine Gesprächsinhalte.",
+    "p4_title": "4. Berechtigungen und Gerätefunktionen",
+    "p4_text": "Talk-me kann bestimmte Browser- und Gerätefunktionen nutzen, wie Betriebssystem-Benachrichtigungen, Audioausgabe, Lichtsignale oder haptische Vibration, sofern Hardware und Browser kompatibel sind.\nAus Sicherheitsgründen schränken Browser standardmäßig bestimmte Zugriffe auf Gerätefunktionen ein. Deren Nutzung kann erfordern, dass die Anwendung in einem sicheren Kontext (HTTPS) ausgeführt wird und der Nutzer die vom Browser oder Betriebssystem angeforderten Berechtigungen ausdrücklich erteilt.\nDer Nutzer muss die erforderlichen Zugriffe genehmigen, um diese Funktionen nutzen zu können. Verfügbarkeit und Verhalten hängen vom Browser, dem Betriebssystem, den erteilten Berechtigungen und der verwendeten Hardware ab.",
+    "p5_title": "5. Triggers und Integration mit Systemen Dritter",
+    "p5_text": "Talk-me ermöglicht die Konfiguration von Triggers zum Senden und Empfangen von Befehlen sowie zur Interaktion mit externen Geräten, Anwendungen und Systemen über verschiedene industrielle Protokolle.\nDer Entwickler ist für die Funktionsfähigkeit der eigenen Funktionen von Talk-me gemäß den angebotenen Merkmalen und Spezifikationen verantwortlich.\nDer Kunde ist verantwortlich für die Konfiguration jedes Triggers, die von ihm definierten Befehle, deren Kompatibilität mit den angeschlossenen Systemen sowie für die Überprüfung der Auswirkungen, die sie hervorrufen können. Außerdem muss er Integrationen vor dem Einsatz in Produktionsumgebungen oder kritischen Situationen testen.\nDer Entwickler haftet nicht für Auswirkungen, Fehler oder Schäden, die aus fehlerhaften Konfigurationen, vom Kunden definierten Befehlen oder dem Verhalten, der Programmierung und dem Betrieb von Anwendungen, Geräten und Systemen Dritter entstehen.",
+    "p6_title": "6. Verantwortungsvolle Nutzung, Pflichten und verbotene Aktivitäten",
+    "p6_text": "Talk-me ist ein privates Kommunikationstool. Der Entwickler greift nicht auf den Inhalt der zwischen Nutzern ausgetauschten Gespräche oder Nachrichten zu und liest, überwacht oder kontrolliert diese nicht; daher führt er keine aktive Moderation dieser Kommunikation durch.\nDiese Privatsphäre entbindet Kunden und Nutzer nicht von der Pflicht, die Plattform verantwortungsvoll und im Einklang mit den geltenden Gesetzen zu nutzen.\nEs ist ausdrücklich untersagt, Talk-me zu nutzen, um:\n• Illegale Aktivitäten durchzuführen, zu erleichtern oder zu fördern.\n• Andere Personen zu bedrohen, zu belästigen, einzuschüchtern oder absichtlich zu schädigen.\n• Rechtswidrige Inhalte zu verbreiten oder Rechte Dritter zu verletzen.\n• Identitäten vorzutäuschen, Betrug zu begehen oder täuschende Aktivitäten auszuführen.\n• Die Sicherheit, Verfügbarkeit oder den Betrieb von Talk-me, seiner Nutzer oder der angeschlossenen Systeme zu gefährden.\n• Jeglichen anderen Zweck zu verfolgen, der gegen diese Bedingungen oder geltende Vorschriften verstößt.\nDer Kunde ist dafür verantwortlich, die zur Nutzung von Talk-me autorisierten Nutzer zu verwalten und sicherzustellen, dass deren Nutzung diesen Bedingungen und dem geltenden Recht entspricht.\nErlangt der Entwickler auf rechtmäßigem Wege Kenntnis von einem Verstoß gegen diese Bedingungen oder von einer Nutzung, die die Sicherheit der Plattform gefährden könnte, kann er angemessene und verhältnismäßige Maßnahmen ergreifen, einschließlich der Sperrung von Konten oder Lizenzen, gemäß diesen Bedingungen und den geltenden Vorschriften.\nDer fehlende Zugriff auf den Inhalt der Kommunikation stellt weder eine Genehmigung noch eine Zustimmung oder eine Haftung des Entwicklers für die Aktivitäten dar, die Nutzer über die Plattform durchführen."
   },
   "control": {
     "room_pin": "Raum-PIN (Sicherheit)",
@@ -276,8 +279,11 @@
   },
   "kicked": {
     "title": "Zugang verweigert",
-    "reason": "Sie wurden vom Supreme Master aus dem Raum geworfen.<br>Ihre Sitzung wurde dauerhaft widerrufen.",
-    "btn_retry": "Sitzung neu starten"
+    "reason": "Sie wurden aus dem Raum entfernt.<br>Ihre Sitzung wurde widerrufen.",
+    "btn_retry": "Sitzung neu starten",
+    "reload_btn": "Beenden",
+    "kick_btn": "Entfernen",
+    "deny_access_title": "ZUGRIFF VERWEIGERN"
   },
   "subuser_modal": {
     "title": "Unterbenutzer erstellen / bearbeiten",
@@ -359,7 +365,8 @@
     "title": "Sicherheit Aktualisiert",
     "reason": "Der Meister hat den Zugangs-PIN geändert. Bitte geben Sie den neuen Code ein, um Ihren Zugang zu bestätigen.",
     "attempts_remaining": "Verbleibende Versuche: {attempts}",
-    "btn_verify": "Zugang Überprüfen"
+    "btn_verify": "Zugang Überprüfen",
+    "subtitle": "Bitte geben Sie den Code ein, um Ihren Zugang zu bestätigen."
   },
   "settings": {
     "translation_disabled": "Systemübersetzung deaktiviert"

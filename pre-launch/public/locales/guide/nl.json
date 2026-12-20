@@ -3,6 +3,64 @@
   "search_placeholder": "zoek in de gids...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Goede netwerk- en configuratiepraktijken",
+      "items": [
+        {
+          "title": "Implementatieschema (stap voor stap)",
+          "description": "Om deze infrastructuur correct te configureren, volgt u deze professionele richtlijnen:",
+          "subitems": [
+            "1. De Master Server starten: Start de Talk-me-server op de hoofdcomputer (Master). Deze moet een actieve licentie hebben.",
+            "2. Het lokale IP-adres verkrijgen: Ontdek het privé-IP-adres van de server (bijvoorbeeld: 192.168.1.150).",
+            "3. Bekabelde clientverbinding (Ethernet): Sluit de ondersteunende computers met behulp van een netwerkkabel (RJ45 Cat6 aanbevolen) aan op de router of switch. Toegang door de browser te openen op https://192.168.1.150:3000.",
+            "4. Clients verbinden via Wi-Fi (mobiele telefoons / tablets): Zorg ervoor dat telefoons en tablets zijn verbonden met het Wi-Fi-netwerk dat door dezelfde router wordt uitgegeven. Open dezelfde URL in de browser van uw mobiele apparaat."
+          ]
+        },
+        {
+          "title": "Browserbeveiligingsvereisten (camera en microfoon)",
+          "description": "Moderne browsers beperken de toegang tot gevoelige apparaten zoals camera's en microfoons wanneer de verbinding niet beveiligd is.",
+          "important": "Om deze reden moet toegang tot het systeem plaatsvinden via HTTPS, waarbij het zelfondertekende lokale SSL-certificaat wordt geaccepteerd dat door de server tijdens de installatie is gegenereerd."
+        },
+        {
+          "title": "Volledige soevereiniteit en cloudonafhankelijkheid",
+          "description": "Talk-me is ontworpen om 100% autonoom te functioneren binnen uw netwerkinfrastructuur. Eenmaal geïnstalleerd, vereist het geen permanente internetverbinding of API's van derden. Als de WAN-toegang (internet) wordt afgesloten, zullen de interne campuscommunicatie, vertaling, lokale transcriptie en waarschuwingen zonder onderbrekingen blijven werken."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Gegevenssoevereiniteit en privacy",
+      "items": [
+        {
+          "title": "Infrastructuur onder uw controle",
+          "description": "Alle door Talk-me gegenereerde informatie blijft binnen uw werkomgeving. Dit omvat:",
+          "subitems": [
+            "Database.",
+            "Communicatie geschiedenis.",
+            "Instellingen.",
+            "Modellen voor kunstmatige intelligentie.",
+            "Bijbehorende bestanden en bronnen."
+          ]
+        },
+        {
+          "title": "Lokale verwerking",
+          "description": "Analyse-, transcriptie- en vertaalprocessen worden rechtstreeks op uw hardware uitgevoerd als u ondersteunde lokale modellen gebruikt.",
+          "extra": "De informatie wordt niet voor verwerking naar externe servers verzonden."
+        },
+        {
+          "title": "Privacy en veiligheid",
+          "description": "Talk-me is ontworpen volgens een model van technologische soevereiniteit en volledige datacontrole, waarbij gegarandeerd wordt:",
+          "extra": "Uw gesprekken, instellingen en mediabronnen blijven exclusief gehost op uw lokale infrastructuur onder absolute soevereiniteit.",
+          "subitems": [
+            "Beschikbaarheid van het systeem.",
+            "De privacy van informatie.",
+            "De opslag van gegevens.",
+            "Toegangs- en beveiligingsbeheer."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Audiotransmissiemodi",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Chataanpassing",
           "description": "Past de tekstgrootte, het lettertype en de algehele leesbaarheid van berichten op het scherm aan."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Goede netwerk- en configuratiepraktijken",
-      "items": [
-        {
-          "title": "Implementatieschema (stap voor stap)",
-          "description": "Om deze infrastructuur correct te configureren, volgt u deze professionele richtlijnen:",
-          "subitems": [
-            "1. De Master Server starten: Start de Talk-me-server op de hoofdcomputer (Master). Deze moet een actieve licentie hebben.",
-            "2. Het lokale IP-adres verkrijgen: Ontdek het privé-IP-adres van de server (bijvoorbeeld: 192.168.1.150).",
-            "3. Bekabelde clientverbinding (Ethernet): Sluit de ondersteunende computers met behulp van een netwerkkabel (RJ45 Cat6 aanbevolen) aan op de router of switch. Toegang door de browser te openen op https://192.168.1.150:3000.",
-            "4. Clients verbinden via Wi-Fi (mobiele telefoons / tablets): Zorg ervoor dat telefoons en tablets zijn verbonden met het Wi-Fi-netwerk dat door dezelfde router wordt uitgegeven. Open dezelfde URL in de browser van uw mobiele apparaat."
-          ]
-        },
-        {
-          "title": "Browserbeveiligingsvereisten (camera en microfoon)",
-          "description": "Moderne browsers beperken de toegang tot gevoelige apparaten zoals camera's en microfoons wanneer de verbinding niet beveiligd is.",
-          "important": "Om deze reden moet toegang tot het systeem plaatsvinden via HTTPS, waarbij het zelfondertekende lokale SSL-certificaat wordt geaccepteerd dat door de server tijdens de installatie is gegenereerd."
-        },
-        {
-          "title": "Volledige soevereiniteit en cloudonafhankelijkheid",
-          "description": "Talk-me is ontworpen om 100% autonoom te functioneren binnen uw netwerkinfrastructuur. Eenmaal geïnstalleerd, vereist het geen permanente internetverbinding of API's van derden. Als de WAN-toegang (internet) wordt afgesloten, zullen de interne campuscommunicatie, vertaling, lokale transcriptie en waarschuwingen zonder onderbrekingen blijven werken."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Gegevenssoevereiniteit en privacy",
-      "items": [
-        {
-          "title": "Infrastructuur onder uw controle",
-          "description": "Alle door Talk-me gegenereerde informatie blijft binnen uw werkomgeving. Dit omvat:",
-          "subitems": [
-            "Database.",
-            "Communicatie geschiedenis.",
-            "Instellingen.",
-            "Modellen voor kunstmatige intelligentie.",
-            "Bijbehorende bestanden en bronnen."
-          ]
-        },
-        {
-          "title": "Lokale verwerking",
-          "description": "Analyse-, transcriptie- en vertaalprocessen worden rechtstreeks op uw hardware uitgevoerd als u ondersteunde lokale modellen gebruikt.",
-          "extra": "De informatie wordt niet voor verwerking naar externe servers verzonden."
-        },
-        {
-          "title": "Privacy en veiligheid",
-          "description": "Talk-me is ontworpen volgens een model van technologische soevereiniteit en volledige datacontrole, waarbij gegarandeerd wordt:",
-          "extra": "Uw gesprekken, instellingen en mediabronnen blijven exclusief gehost op uw lokale infrastructuur onder absolute soevereiniteit.",
-          "subitems": [
-            "Beschikbaarheid van het systeem.",
-            "De privacy van informatie.",
-            "De opslag van gegevens.",
-            "Toegangs- en beveiligingsbeheer."
-          ]
         }
       ]
     }

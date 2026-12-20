@@ -146,7 +146,9 @@
     "welcome_ready": "Chào mừng %user%! Trò chuyện đã sẵn sàng.",
     "new_message_alert": "✉️ Tin nhắn mới từ %user% trong %category%",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "Dịch hệ thống đã bị tắt"
+    "status_translation_disabled": "Dịch hệ thống đã bị tắt",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "NGƯỜI DÙNG ĐÃ KẾT NỐI",
@@ -242,18 +244,20 @@
     "trigger_name_required": "Vui lòng nhập tên cho trình kích hoạt"
   },
   "terms": {
-    "title": "Điều khoản dịch vụ",
+    "title": "Điều khoản dịch vụ – Talk-me",
     "btn_accept": "Tôi hiểu và chấp nhận",
-    "p1_title": "1. Sử dụng Nền tảng Talk-me",
-    "p1_text": "Talk-me là công cụ giao tiếp ngoại tuyến, truyền giọng nói thông qua giao thức WebRTC đã được xử lý và đo từ xa qua mạng. Nó được thiết kế nghiêm ngặt để sử dụng chuyên nghiệp trong các chương trình âm thanh, sản xuất trực tiếp và triển khai biệt lập (\"Zero-Cloud\"). Hoạt động của nó trong các mạng không an toàn, WAN hoặc mở thuộc trách nhiệm duy nhất của quản trị viên mạng.",
-    "p2_title": "2. Xử lý giọng nói thông minh (AI cục bộ)",
-    "p2_text": "Công cụ Trí tuệ nhân tạo (Vosk) thực thi 100% mô hình toán học nhận dạng chuyển hướng cục bộ trên CPU của nút trung tâm. Người dùng đồng ý để giọng nói của họ được micrô (\"Nút AudioWorklet\") ghi lại, chuyển đổi về mặt toán học thành khối PCM tần số thấp (16kHz) và truyền đến máy chủ chính để xử lý tức thì. Tất cả quá trình xử lý ngữ nghĩa xảy ra trong mạng nội bộ.",
-    "p3_title": "3. Quyền riêng tư và sự vắng mặt của cơ sở dữ liệu bên ngoài",
-    "p3_text": "Quyền riêng tư là nền tảng của kiến trúc này theo thiết kế. Talk-me thiếu kết nối với Đám mây của bên thứ ba, hệ thống sinh trắc học phân tích thương mại hoặc cơ sở dữ liệu đám mây liên tục. Gói âm thanh (ArrayBuffer Blob PCM) hoặc lệnh (OSC) hết hạn sau khi nhận được. Từ điển ngữ nghĩa được lưu cục bộ.",
-    "p4_title": "4. Sử dụng API trình duyệt (\"Chèn trình duyệt\")",
-    "p4_text": "Bằng việc chấp nhận dịch vụ này, bạn cho phép Talk-me gọi thông báo của hệ điều hành (`API thông báo`), điều khiển thiết bị loa hoặc kích hoạt bộ truyền động vật lý cục bộ bằng đèn pin (`MediaTrackConstraints`) và động cơ rung xúc giác (`Navigator.Vibrate`) để đảm bảo cảnh báo màu đỏ.",
-    "p5_title": "5. Tuyên bố miễn trừ trách nhiệm về kiểm soát phần cứng",
-    "p5_text": "Hệ thống \"Trình kích hoạt\" cho phép chèn trực tiếp các lệnh hai chiều vật lý vào bus MIDI gốc hoặc thông qua Tiêm UDP OSC nhị phân vào bảng điều khiển của bên thứ ba. Nhà phát triển không chịu trách nhiệm về thiệt hại phụ do cấu hình trình kích hoạt sai."
+    "p1_title": "1. Sử dụng nền tảng",
+    "p1_text": "Talk-me là một công cụ liên lạc chuyên nghiệp được thiết kế để hoạt động trong các mạng riêng và môi trường được kiểm soát, đặc biệt trong các chương trình biểu diễn, sản xuất trực tiếp và các hệ thống lắp đặt không phụ thuộc vào dịch vụ đám mây bên ngoài.\nNgười dùng chịu trách nhiệm về việc cấu hình, quản trị và bảo mật cơ sở hạ tầng mạng của riêng mình. Việc sử dụng Talk-me trên các mạng công cộng, mạng mở hoặc không được kiểm soát phải do người dùng tự chịu trách nhiệm và áp dụng các biện pháp bảo mật phù hợp.",
+    "p2_title": "2. Xử lý giọng nói và trí tuệ nhân tạo cục bộ",
+    "p2_text": "Talk-me sử dụng các mô hình trí tuệ nhân tạo xử lý giọng nói cục bộ trên CPU của thiết bị trung tâm thuộc hệ thống lắp đặt.\nHệ thống có thể thu âm thanh qua micrô, chuyển đổi thành các khối dữ liệu và truyền tới máy chủ chính của hệ thống để xử lý. Việc nhận dạng giọng nói và xử lý lệnh được thực hiện trong cơ sở hạ tầng cục bộ mà không cần sử dụng các dịch vụ trí tuệ nhân tạo bên ngoài.\nKhách hàng chịu trách nhiệm thông báo cho Người dùng về việc sử dụng micrô và xin các chấp thuận cần thiết.",
+    "p3_title": "3. Quyền riêng tư và xử lý dữ liệu",
+    "p3_text": "Talk-me được thiết kế để bảo vệ quyền riêng tư thông qua việc xử lý cục bộ các thông tin liên lạc.\nNhà phát triển không truy cập, đọc, giám sát hay thu thập nội dung các cuộc trò chuyện, tin nhắn hoặc lệnh được trao đổi qua nền tảng. Nội dung này cũng không được truyền tới máy chủ của Nhà phát triển hay lưu trữ trên các dịch vụ lưu trữ đám mây bên ngoài.\nTin nhắn và dữ liệu tạm thời liên quan đến hoạt động liên lạc được xử lý trong cơ sở hạ tầng cục bộ và sẽ bị loại bỏ sau khi quá trình xử lý hoàn tất. Từ điển và các cấu hình ngữ nghĩa được lưu giữ cục bộ.\nMột cách độc lập, Talk-me có thể thiết lập kết nối với máy chủ của Nhà phát triển cho các chức năng kỹ thuật và quản trị, như quản lý tài khoản, xác thực giấy phép, bảo mật và chẩn đoán phần mềm. Các kết nối này không bao gồm nội dung của các cuộc trò chuyện.",
+    "p4_title": "4. Quyền và khả năng của thiết bị",
+    "p4_text": "Talk-me có thể sử dụng một số tính năng nhất định của trình duyệt và thiết bị, như thông báo của hệ điều hành, đầu ra âm thanh, tín hiệu đèn hoặc rung phản hồi xúc giác, miễn là phần cứng và trình duyệt tương thích.\nVì lý do bảo mật, trình duyệt mặc định hạn chế một số quyền truy cập vào các khả năng của thiết bị. Việc sử dụng các tính năng này có thể yêu cầu ứng dụng chạy trong ngữ cảnh bảo mật (HTTPS) và Người dùng phải cấp phép rõ ràng theo yêu cầu của trình duyệt hoặc hệ điều hành.\nNgười dùng phải cho phép các quyền truy cập cần thiết để sử dụng những tính năng này. Tính khả dụng và hoạt động của chúng phụ thuộc vào trình duyệt, hệ điều hành, các quyền đã cấp và phần cứng được sử dụng.",
+    "p5_title": "5. Trình kích hoạt (Triggers) và tích hợp với hệ thống bên thứ ba",
+    "p5_text": "Talk-me cho phép cấu hình Trình kích hoạt (Triggers) để gửi và nhận lệnh cũng như tương tác với thiết bị, ứng dụng và hệ thống bên ngoài thông qua nhiều giao thức công nghiệp khác nhau.\nNhà phát triển chịu trách nhiệm về việc vận hành các tính năng của chính Talk-me theo đúng đặc điểm và thông số kỹ thuật đã cung cấp.\nKhách hàng chịu trách nhiệm về việc cấu hình từng Trigger, các lệnh do mình thiết lập, khả năng tương thích với các hệ thống được kết nối và việc kiểm tra các tác động có thể phát sinh. Khách hàng cũng phải kiểm tra các tích hợp trước khi đưa vào sử dụng trong môi trường sản xuất hoặc các tình huống quan trọng.\nNhà phát triển không chịu trách nhiệm đối với các tác động, lỗi hoặc thiệt hại phát sinh từ cấu hình sai, các lệnh do Khách hàng thiết lập hoặc từ hành vi, lập trình và hoạt động của ứng dụng, thiết bị và hệ thống của bên thứ ba.",
+    "p6_title": "6. Sử dụng có trách nhiệm, nghĩa vụ và các hành vi bị cấm",
+    "p6_text": "Talk-me là công cụ liên lạc riêng tư. Nhà phát triển không truy cập, đọc, giám sát hay theo dõi nội dung các cuộc trò chuyện hoặc tin nhắn trao đổi giữa Người dùng và do đó không thực hiện kiểm duyệt chủ động đối với các liên lạc đó.\nQuyền riêng tư này không miễn trừ cho Khách hàng hay Người dùng nghĩa vụ sử dụng nền tảng một cách có trách nhiệm và tuân thủ pháp luật hiện hành.\nNghiêm cấm sử dụng Talk-me để:\n• Thực hiện, tạo điều kiện hoặc thúc đẩy các hoạt động bất hợp pháp.\n• Đe dọa, quấy rối, hăm dọa hoặc cố ý gây tổn hại cho người khác.\n• Phát tán nội dung trái pháp luật hoặc xâm phạm quyền của bên thứ ba.\n• Mạo danh, thực hiện hành vi gian lận hoặc lừa dối.\n• Làm tổn hại đến tính bảo mật, tính khả dụng hoặc hoạt động của Talk-me, Người dùng của nền tảng hoặc các hệ thống được kết nối.\n• Bất kỳ mục đích nào khác trái với các điều khoản này hoặc quy định pháp luật hiện hành.\nKhách hàng chịu trách nhiệm quản lý những người dùng mà mình cấp phép sử dụng Talk-me và đảm bảo việc sử dụng của họ tuân thủ các điều khoản này cũng như pháp luật hiện hành.\nKhi Nhà phát triển biết được, thông qua các phương tiện hợp pháp, về hành vi vi phạm các điều khoản này hoặc việc sử dụng có thể ảnh hưởng đến tính bảo mật của nền tảng, Nhà phát triển có thể áp dụng các biện pháp phù hợp và tương xứng, bao gồm tạm ngưng tài khoản hoặc giấy phép, theo các điều khoản này và quy định hiện hành.\nViệc không có quyền truy cập vào nội dung liên lạc không đồng nghĩa với việc Nhà phát triển cho phép, đồng ý hay chịu trách nhiệm đối với các hoạt động mà Người dùng thực hiện thông qua nền tảng."
   },
   "control": {
     "room_pin": "PIN phòng (Bảo mật)",
@@ -276,7 +280,10 @@
   "kicked": {
     "title": "Từ chối truy cập",
     "reason": "Bạn đã bị Supreme Master đuổi khỏi phòng.<br>Phiên của bạn đã bị thu hồi vĩnh viễn.",
-    "btn_retry": "Khởi động lại phiên"
+    "btn_retry": "Khởi động lại phiên",
+    "reload_btn": "Exit",
+    "kick_btn": "Kick",
+    "deny_access_title": "DENY ACCESS"
   },
   "subuser_modal": {
     "title": "Tạo / Chỉnh sửa người dùng phụ",
@@ -358,7 +365,8 @@
     "title": "Bảo Mật Được Cập Nhật",
     "reason": "Trưởng phòng đã thay đổi mã PIN truy cập. Vui lòng nhập mã mới để xác thực quyền truy cập của bạn.",
     "attempts_remaining": "Số lần thử còn lại: {attempts}",
-    "btn_verify": "Xác Minh Truy Cập"
+    "btn_verify": "Xác Minh Truy Cập",
+    "subtitle": "Please enter the code to validate your access."
   },
   "settings": {
     "translation_disabled": "Dịch hệ thống đã bị tắt"

@@ -371,3 +371,14 @@ th.sortable:hover {
   background-color: #1e1e30 !important;
   color: #ffffff !important;
 }
+
+.user-link {
+  cursor: pointer;
+  font-weight: 700;
+  color: inherit;
+  transition: color 0.15s ease;
+}
+
+.user-link:hover {
+  color: #60a5fa;
+}

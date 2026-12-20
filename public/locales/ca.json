@@ -84,7 +84,7 @@
     "size": "Mida",
     "weight": "Gruix",
     "confirm_delete_subuser": "Eliminar sub-usuari \"{name}\"?",
-    "confirm_kick_user": "Expulsar \"{name}\" definitivament d'aquesta sala?",
+    "confirm_kick_user": "Expulsar \"{name}\" d'aquesta sala?",
     "confirm_title": "Confirmació",
     "btn_cancel": "Cancel·lar",
     "btn_accept": "Acceptar",
@@ -244,18 +244,20 @@
     "trigger_name_required": "Si us plau, introduïu un nom per al trigger"
   },
   "terms": {
-    "title": "Condicions del servei",
+    "title": "Condicions del Servei – Talk-me",
     "btn_accept": "Entenc i accepto",
-    "p1_title": "1. Ús de la Plataforma Talk-me",
-    "p1_text": "Talk-me és una eina de comunicació fora de línia, transmissió de veu mitjançant el protocol WebRTC processat i telemetria de xarxa. Està dissenyat estrictament per a ús professional en espectacles acústics, producció en directe i desplegaments aïllats (\"Zero-Cloud\"). El seu funcionament en xarxes insegures, WAN o obertes és responsabilitat exclusiva de l'administrador de la xarxa.",
-    "p2_title": "2. Processament intel·ligent de veu (IA local)",
-    "p2_text": "El motor d'Intel·ligència Artificial (Vosk) executa models matemàtics de reconeixement de dicció 100% local a la CPU del node central. L'usuari consent que la seva veu sigui capturada pel micròfon (\"Node AudioWorklet\"), matemàticament transformada en blocs PCM de baixa freqüència (16 kHz) i transmesa al servidor principal per al seu processament instantani. Tot el processament semàntic es produeix dins de la intranet.",
-    "p3_title": "3. Privadesa i absència de bases de dades externes",
-    "p3_text": "La privadesa és la pedra angular d'aquesta arquitectura per disseny. Talk-me no té connexions amb núvols de tercers, sistemes biomètrics analítics comercials o bases de dades de núvol persistents. Els paquets d'àudio (ArrayBuffer Blob PCM) o les ordres (OSC) caduquen un cop rebuts. Els diccionaris semàntics es guarden localment.",
-    "p4_title": "4. Ús de les API del navegador (\"Browser Injections\")",
-    "p4_text": "En acceptar aquest servei, permeteu que Talk-me invoqui notificacions del sistema operatiu (`Notification API`), manipuli dispositius d'altaveu o activeu actuadors físics locals mitjançant la llanterna (`MediaTrackConstraints`) i motors de vibració hàptic (`Navigator.Vibrate`) per garantir alertes vermelles.",
-    "p5_title": "5. Exempció de responsabilitat sobre el control de maquinari",
-    "p5_text": "El sistema \"Triggers\" autoritza la inserció directa d'ordres físiques bidireccionals al bus MIDI natiu o mitjançant injeccions binàries OSC UDP a consoles de tercers. El desenvolupador no es fa responsable dels danys col·laterals derivats de configuracions d'activació errònies."
+    "p1_title": "1. Ús de la plataforma",
+    "p1_text": "Talk-me és una eina professional de comunicació dissenyada per funcionar en xarxes privades i entorns controlats, especialment en espectacles, producció en directe i instal·lacions sense dependència de serveis externs al núvol.\nL'usuari és responsable de la configuració, administració i seguretat de la seva pròpia infraestructura de xarxa. L'ús de Talk-me en xarxes públiques, obertes o no controlades s'haurà de realitzar sota la seva responsabilitat i adoptant les mesures de seguretat adequades.",
+    "p2_title": "2. Processament de veu i intel·ligència artificial local",
+    "p2_text": "Talk-me utilitza models d'intel·ligència artificial que processen la veu localment, a la CPU de l'equip central de la instal·lació.\nEl sistema pot captar àudio a través del micròfon, transformar-lo en blocs d'informació i transmetre'l al servidor principal de la instal·lació per al seu processament. El reconeixement de veu i el processament d'ordres es realitzen dins de la infraestructura local, sense recórrer a serveis externs d'intel·ligència artificial.\nEl Client és responsable d'informar els Usuaris sobre l'ús del micròfon i d'obtenir les autoritzacions que resultin necessàries.",
+    "p3_title": "3. Privadesa i tractament de dades",
+    "p3_text": "Talk-me està dissenyat per preservar la privadesa mitjançant el processament local de les comunicacions.\nEl Desenvolupador no accedeix, llegeix, supervisa ni recopila el contingut de les converses, missatges o ordres intercanviats a través de la plataforma. Aquest contingut tampoc es transmet als servidors del Desenvolupador ni s'emmagatzema en serveis externs d'emmagatzematge al núvol.\nEls missatges i dades temporals associats a les comunicacions es processen dins de la infraestructura local i es descarten un cop completat el seu processament. Els diccionaris i configuracions semàntiques es mantenen localment.\nDe forma independent, Talk-me pot establir comunicacions amb els servidors del Desenvolupador per a funcions tècniques i administratives, com la gestió de comptes, la validació de llicències, la seguretat i el diagnòstic del programari. Aquestes comunicacions no inclouen el contingut de les converses.",
+    "p4_title": "4. Permisos i capacitats del dispositiu",
+    "p4_text": "Talk-me pot utilitzar determinades funcions del navegador i del dispositiu, com notificacions del sistema operatiu, sortida d'àudio, senyals lluminosos o vibració hàptica, sempre que el maquinari i el navegador siguin compatibles.\nPer motius de seguretat, els navegadors restringeixen per defecte determinats accessos a les capacitats del dispositiu. La seva utilització pot requerir que l'aplicació s'executi en un context segur (HTTPS) i que l'Usuari concedeixi expressament els permisos sol·licitats pel navegador o el sistema operatiu.\nL'Usuari haurà d'autoritzar els accessos necessaris per utilitzar aquestes funcionalitats. La seva disponibilitat i comportament dependran del navegador, el sistema operatiu, els permisos concedits i el maquinari utilitzat.",
+    "p5_title": "5. Triggers i integració amb sistemes de tercers",
+    "p5_text": "Talk-me permet configurar Triggers per enviar i rebre ordres i interactuar amb equips, aplicacions i sistemes externs mitjançant diferents protocols industrials.\nEl Desenvolupador és responsable del funcionament de les funcionalitats pròpies de Talk-me d'acord amb les característiques i especificacions ofertes.\nEl Client és responsable de la configuració de cada Trigger, de les ordres que defineixi, de la seva compatibilitat amb els sistemes connectats i de verificar els efectes que puguin produir. També haurà de comprovar les integracions abans d'utilitzar-les en entorns de producció o situacions crítiques.\nEl Desenvolupador no es responsabilitza dels efectes, errors o danys derivats de configuracions incorrectes, ordres definides pel Client o del comportament, programació i funcionament d'aplicacions, equips i sistemes de tercers.",
+    "p6_title": "6. Ús responsable, obligacions i activitats prohibides",
+    "p6_text": "Talk-me és una eina privada de comunicació. El Desenvolupador no accedeix, llegeix, supervisa ni monitoritza el contingut de les converses o missatges intercanviats entre Usuaris i, per tant, no realitza una moderació activa d'aquestes comunicacions.\nAquesta privadesa no eximeix els Clients ni els Usuaris d'utilitzar la plataforma de forma responsable i d'acord amb la legislació aplicable.\nQueda expressament prohibit utilitzar Talk-me per a:\n• Realitzar, facilitar o promoure activitats il·legals.\n• Amenaçar, assetjar, intimidar o perjudicar deliberadament altres persones.\n• Difondre contingut il·lícit o vulnerar drets de tercers.\n• Suplantar identitats, cometre fraus o realitzar activitats enganyoses.\n• Comprometre la seguretat, disponibilitat o funcionament de Talk-me, dels seus Usuaris o dels sistemes connectats.\n• Qualsevol altra finalitat que contravingui aquestes condicions o la normativa aplicable.\nEl Client és responsable d'administrar els usuaris que autoritza a utilitzar Talk-me i de vetllar perquè el seu ús s'ajusti a aquestes condicions i a la legislació vigent.\nQuan el Desenvolupador tingui coneixement, per mitjans legítims, d'un incompliment d'aquestes condicions o d'un ús que pugui comprometre la seguretat de la plataforma, podrà adoptar les mesures proporcionades que corresponguin, inclosa la suspensió de comptes o llicències, d'acord amb aquestes condicions i la normativa aplicable.\nL'absència d'accés al contingut de les comunicacions no suposa autorització, consentiment ni responsabilitat del Desenvolupador sobre les activitats que els Usuaris realitzin mitjançant la plataforma."
   },
   "control": {
     "room_pin": "PIN de sala (Seguretat)",
@@ -277,8 +279,11 @@
   },
   "kicked": {
     "title": "Accés denegat",
-    "reason": "Has estat expulsat de la sala pel Supreme Master.<br>La teva sessió ha estat revocada permanentment.",
-    "btn_retry": "Reiniciar sessió"
+    "reason": "Has estat expulsat de la sala.<br>La teva sessió ha estat revocada.",
+    "btn_retry": "Reiniciar sessió",
+    "reload_btn": "Sortir",
+    "kick_btn": "Expulsar",
+    "deny_access_title": "DENEGAR ACCÉS"
   },
   "subuser_modal": {
     "title": "Crear / Editar Sub-usuari",
@@ -360,7 +365,8 @@
     "title": "Seguretat Actualitzada",
     "reason": "El Mestre ha modificat el PIN d'accés. Si us plau, introdueix el nou codi per validar el teu accés.",
     "attempts_remaining": "Intents restants: {attempts}",
-    "btn_verify": "Verificar Accés"
+    "btn_verify": "Verificar Accés",
+    "subtitle": "Si us plau, introdueix el codi per validar el teu accés."
   },
   "settings": {
     "translation_disabled": "Traducció del sistema desactivada"

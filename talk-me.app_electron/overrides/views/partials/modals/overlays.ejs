@@ -1,8 +1,16 @@
 <div id="pinResetOverlay" class="user-modal">
     <div class="modal-content glass-premium">
         <h2 id="pinResetTitle">Seguridad Actualizada</h2>
-        <p id="pinResetReason">El Maestro ha modificado el PIN de acceso. Por favor, introduce el nuevo código para validar tu acceso.</p>
-        <input type="password" id="inputPinReset" placeholder="••••" maxlength="8">
+        <p id="pinResetReason">Por favor, introduce el código para validar tu acceso.</p>
+        <div class="pin-input-wrapper">
+            <input type="password" id="inputPinReset" placeholder="••••" maxlength="8">
+            <button type="button" class="btn-eye-pin" onclick="const i=document.getElementById('inputPinReset');if(i)i.type=i.type==='password'?'text':'password';" aria-label="Mostrar/ocultar PIN">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+            </button>
+        </div>
         <p id="pinResetAttemptsLabel">Intentos restantes: 3</p>
         <button id="btnVerifyPinReset" class="btn-start">Verificar Acceso</button>
     </div>

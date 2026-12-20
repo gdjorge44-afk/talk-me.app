@@ -3,6 +3,64 @@
   "search_placeholder": "sök i guiden...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Bra nätverks- och konfigurationsrutiner",
+      "items": [
+        {
+          "title": "Implementeringsschema (steg för steg)",
+          "description": "Följ dessa professionella riktlinjer för att konfigurera den här infrastrukturen korrekt:",
+          "subitems": [
+            "1. Köra Master Server: Starta Talk-me servern på huvuddatorn (Master). Detta måste ha en aktiv licens.",
+            "2. Skaffa den lokala IP-adressen: Ta reda på serverns privata IP-adress (ex: 192.168.1.150).",
+            "3. Kabelansluten klientanslutning (Ethernet): Anslut supportdatorerna med en nätverkskabel (RJ45 Cat6 rekommenderas) till routern eller switchen. Åtkomst genom att öppna webbläsaren på https://192.168.1.150:3000.",
+            "4. Ansluta klienter via Wi-Fi (Mobiler/Surfplattor): Se till att telefoner och surfplattor är anslutna till Wi-Fi-nätverket som utfärdats av samma router. Öppna samma URL i din mobila enhets webbläsare."
+          ]
+        },
+        {
+          "title": "Säkerhetskrav för webbläsare (kamera och mikrofon)",
+          "description": "Moderna webbläsare begränsar åtkomsten till känsliga enheter som kameror och mikrofoner när anslutningen inte är säker.",
+          "important": "Av denna anledning måste åtkomst till systemet göras med HTTPS, och acceptera det självsignerade lokala SSL-certifikatet som genereras av servern under installationen."
+        },
+        {
+          "title": "Fullständig suveränitet och molnoberoende",
+          "description": "Talk-me har designats för att fungera 100 % autonomt inom din nätverksinfrastruktur. När den väl har installerats kräver den ingen permanent Internetanslutning eller tredje parts API:er. Om WAN (Internet)-åtkomst avbryts kommer intern campuskommunikation, översättning, lokal transkription och varningar att fortsätta att fungera utan avbrott."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Datasuveränitet och integritet",
+      "items": [
+        {
+          "title": "Infrastruktur under din kontroll",
+          "description": "All information som genereras av Talk-me finns kvar i din arbetsmiljö. Detta inkluderar:",
+          "subitems": [
+            "Databas.",
+            "Kommunikationshistoria.",
+            "Inställningar.",
+            "Artificiell intelligens modeller.",
+            "Tillhörande filer och resurser."
+          ]
+        },
+        {
+          "title": "Lokal bearbetning",
+          "description": "Analys-, transkriptions- och översättningsprocesser körs direkt på din hårdvara när du använder lokala modeller som stöds.",
+          "extra": "Informationen skickas inte till externa servrar för bearbetning."
+        },
+        {
+          "title": "Sekretess och säkerhet",
+          "description": "Talk-me har utvecklats utifrån en modell för teknisk suveränitet och full datakontroll som garanterar:",
+          "extra": "Dina samtal, inställningar och resurser lagras uteslutande på din lokala infrastruktur under absolut suveränitet.",
+          "subitems": [
+            "Systemtillgänglighet.",
+            "Informationens integritet.",
+            "Lagring av data.",
+            "Åtkomst och säkerhetshantering."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Ljudöverföringslägen",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Chattanpassning",
           "description": "Justerar textstorlek, teckensnittsvikt och övergripande läsbarhet för meddelanden på skärmen."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Bra nätverks- och konfigurationsrutiner",
-      "items": [
-        {
-          "title": "Implementeringsschema (steg för steg)",
-          "description": "Följ dessa professionella riktlinjer för att konfigurera den här infrastrukturen korrekt:",
-          "subitems": [
-            "1. Köra Master Server: Starta Talk-me servern på huvuddatorn (Master). Detta måste ha en aktiv licens.",
-            "2. Skaffa den lokala IP-adressen: Ta reda på serverns privata IP-adress (ex: 192.168.1.150).",
-            "3. Kabelansluten klientanslutning (Ethernet): Anslut supportdatorerna med en nätverkskabel (RJ45 Cat6 rekommenderas) till routern eller switchen. Åtkomst genom att öppna webbläsaren på https://192.168.1.150:3000.",
-            "4. Ansluta klienter via Wi-Fi (Mobiler/Surfplattor): Se till att telefoner och surfplattor är anslutna till Wi-Fi-nätverket som utfärdats av samma router. Öppna samma URL i din mobila enhets webbläsare."
-          ]
-        },
-        {
-          "title": "Säkerhetskrav för webbläsare (kamera och mikrofon)",
-          "description": "Moderna webbläsare begränsar åtkomsten till känsliga enheter som kameror och mikrofoner när anslutningen inte är säker.",
-          "important": "Av denna anledning måste åtkomst till systemet göras med HTTPS, och acceptera det självsignerade lokala SSL-certifikatet som genereras av servern under installationen."
-        },
-        {
-          "title": "Fullständig suveränitet och molnoberoende",
-          "description": "Talk-me har designats för att fungera 100 % autonomt inom din nätverksinfrastruktur. När den väl har installerats kräver den ingen permanent Internetanslutning eller tredje parts API:er. Om WAN (Internet)-åtkomst avbryts kommer intern campuskommunikation, översättning, lokal transkription och varningar att fortsätta att fungera utan avbrott."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Datasuveränitet och integritet",
-      "items": [
-        {
-          "title": "Infrastruktur under din kontroll",
-          "description": "All information som genereras av Talk-me finns kvar i din arbetsmiljö. Detta inkluderar:",
-          "subitems": [
-            "Databas.",
-            "Kommunikationshistoria.",
-            "Inställningar.",
-            "Artificiell intelligens modeller.",
-            "Tillhörande filer och resurser."
-          ]
-        },
-        {
-          "title": "Lokal bearbetning",
-          "description": "Analys-, transkriptions- och översättningsprocesser körs direkt på din hårdvara när du använder lokala modeller som stöds.",
-          "extra": "Informationen skickas inte till externa servrar för bearbetning."
-        },
-        {
-          "title": "Sekretess och säkerhet",
-          "description": "Talk-me har utvecklats utifrån en modell för teknisk suveränitet och full datakontroll som garanterar:",
-          "extra": "Dina samtal, inställningar och resurser lagras uteslutande på din lokala infrastruktur under absolut suveränitet.",
-          "subitems": [
-            "Systemtillgänglighet.",
-            "Informationens integritet.",
-            "Lagring av data.",
-            "Åtkomst och säkerhetshantering."
-          ]
         }
       ]
     }

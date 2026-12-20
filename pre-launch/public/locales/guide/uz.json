@@ -3,6 +3,64 @@
   "search_placeholder": "qoʻllanmadan qidirish...",
   "cards": [
     {
+      "id": "network_best_practices",
+      "title": "Yaxshi tarmoq va konfiguratsiya amaliyotlari",
+      "items": [
+        {
+          "title": "Joylashtirish sxemasi (bosqichma-bosqich)",
+          "description": "Ushbu infratuzilmani to'g'ri sozlash uchun quyidagi professional ko'rsatmalarga amal qiling:",
+          "subitems": [
+            "1. Asosiy serverni ishga tushirish: Asosiy kompyuterda Talk-me serverini ishga tushiring (Master). Bu faol litsenziyaga ega bo'lishi kerak.",
+            "2. Mahalliy IP-ni olish: Serverning shaxsiy IP-manzilini bilib oling (masalan: 192.168.1.150).",
+            "3. Simli mijoz ulanishi (Ethernet): Yo'riqnoma yoki kalitga tarmoq kabeli (RJ45 Cat6 tavsiya etiladi) yordamida qo'llab-quvvatlovchi kompyuterlarni ulang. Https://192.168.1.150:3000 manzilida brauzerni ochish orqali kiring.",
+            "4. Mijozlarni Wi-Fi (Mobil / Planshet) orqali ulash: Telefonlar va planshetlar bir xil router tomonidan chiqarilgan Wi-Fi tarmog'iga ulanganligiga ishonch hosil qiling. Mobil qurilmangiz brauzerida bir xil URL manzilini oching."
+          ]
+        },
+        {
+          "title": "Brauzer xavfsizligi talablari (kamera va mikrofon)",
+          "description": "Zamonaviy brauzerlar ulanish xavfsiz bo'lmaganda kameralar va mikrofonlar kabi nozik qurilmalarga kirishni cheklaydi.",
+          "important": "Shu sababli tizimga kirish HTTPS yordamida, o'rnatish vaqtida server tomonidan yaratilgan o'z-o'zidan imzolangan mahalliy SSL sertifikatini qabul qilgan holda amalga oshirilishi kerak."
+        },
+        {
+          "title": "To'liq suverenitet va bulutli mustaqillik",
+          "description": "Talk-me sizning tarmoq infratuzilmangiz doirasida 100% avtonom ishlashga moʻljallangan. O'rnatilgandan so'ng, u doimiy Internet ulanishini yoki uchinchi tomon API-larini talab qilmaydi. Agar WAN (Internet)ga kirish uzilib qolsa, kampus ichidagi aloqa, tarjima, mahalliy transkripsiya va ogohlantirishlar uzluksiz ishlashda davom etadi."
+        }
+      ]
+    },
+    {
+      "id": "data_sovereignty",
+      "title": "Ma'lumotlar suvereniteti va maxfiyligi",
+      "items": [
+        {
+          "title": "Infratuzilma sizning nazoratingiz ostida",
+          "description": "Talk-me tomonidan yaratilgan barcha ma'lumotlar sizning ish muhitingizda qoladi. Bunga quyidagilar kiradi:",
+          "subitems": [
+            "Ma'lumotlar bazasi.",
+            "Aloqa tarixi.",
+            "Sozlamalar.",
+            "Sun'iy intellekt modellari.",
+            "Bog'langan fayllar va manbalar."
+          ]
+        },
+        {
+          "title": "Mahalliy qayta ishlash",
+          "description": "Qo'llab-quvvatlanadigan mahalliy modellardan foydalanganda tahlil, transkripsiya va tarjima jarayonlari to'g'ridan-to'g'ri uskunangizda ishlaydi.",
+          "extra": "Ma'lumotlar qayta ishlash uchun tashqi serverlarga yuborilmaydi."
+        },
+        {
+          "title": "Maxfiylik va xavfsizlik",
+          "description": "Talk-me texnologik suverenitet va ma'lumotlarni to'liq nazorat qilish modeli asosida ishlab chiqilgan bo'lib, quyidagilarni kafolatlaydi:",
+          "extra": "Sizning barcha suhbatlaringiz, sozlamalaringiz va resurslaringiz to'liq suverenitet ostida faqat lokal infratuzilmangizda saqlanadi.",
+          "subitems": [
+            "Tizim mavjudligi.",
+            "Ma'lumotlarning maxfiyligi.",
+            "Ma'lumotlarni saqlash.",
+            "Kirish va xavfsizlikni boshqarish."
+          ]
+        }
+      ]
+    },
+    {
       "id": "audio_modes",
       "title": "Ovoz uzatish rejimlari",
       "items": [
@@ -433,64 +491,6 @@
         {
           "title": "Chatni moslashtirish",
           "description": "Ekrandagi xabarlarning matn o'lchamini, shrift og'irligini va umumiy o'qilishini sozlaydi."
-        }
-      ]
-    },
-    {
-      "id": "network_best_practices",
-      "title": "Yaxshi tarmoq va konfiguratsiya amaliyotlari",
-      "items": [
-        {
-          "title": "Joylashtirish sxemasi (bosqichma-bosqich)",
-          "description": "Ushbu infratuzilmani to'g'ri sozlash uchun quyidagi professional ko'rsatmalarga amal qiling:",
-          "subitems": [
-            "1. Asosiy serverni ishga tushirish: Asosiy kompyuterda Talk-me serverini ishga tushiring (Master). Bu faol litsenziyaga ega bo'lishi kerak.",
-            "2. Mahalliy IP-ni olish: Serverning shaxsiy IP-manzilini bilib oling (masalan: 192.168.1.150).",
-            "3. Simli mijoz ulanishi (Ethernet): Yo'riqnoma yoki kalitga tarmoq kabeli (RJ45 Cat6 tavsiya etiladi) yordamida qo'llab-quvvatlovchi kompyuterlarni ulang. Https://192.168.1.150:3000 manzilida brauzerni ochish orqali kiring.",
-            "4. Mijozlarni Wi-Fi (Mobil / Planshet) orqali ulash: Telefonlar va planshetlar bir xil router tomonidan chiqarilgan Wi-Fi tarmog'iga ulanganligiga ishonch hosil qiling. Mobil qurilmangiz brauzerida bir xil URL manzilini oching."
-          ]
-        },
-        {
-          "title": "Brauzer xavfsizligi talablari (kamera va mikrofon)",
-          "description": "Zamonaviy brauzerlar ulanish xavfsiz bo'lmaganda kameralar va mikrofonlar kabi nozik qurilmalarga kirishni cheklaydi.",
-          "important": "Shu sababli tizimga kirish HTTPS yordamida, o'rnatish vaqtida server tomonidan yaratilgan o'z-o'zidan imzolangan mahalliy SSL sertifikatini qabul qilgan holda amalga oshirilishi kerak."
-        },
-        {
-          "title": "To'liq suverenitet va bulutli mustaqillik",
-          "description": "Talk-me sizning tarmoq infratuzilmangiz doirasida 100% avtonom ishlashga moʻljallangan. O'rnatilgandan so'ng, u doimiy Internet ulanishini yoki uchinchi tomon API-larini talab qilmaydi. Agar WAN (Internet)ga kirish uzilib qolsa, kampus ichidagi aloqa, tarjima, mahalliy transkripsiya va ogohlantirishlar uzluksiz ishlashda davom etadi."
-        }
-      ]
-    },
-    {
-      "id": "data_sovereignty",
-      "title": "Ma'lumotlar suvereniteti va maxfiyligi",
-      "items": [
-        {
-          "title": "Infratuzilma sizning nazoratingiz ostida",
-          "description": "Talk-me tomonidan yaratilgan barcha ma'lumotlar sizning ish muhitingizda qoladi. Bunga quyidagilar kiradi:",
-          "subitems": [
-            "Ma'lumotlar bazasi.",
-            "Aloqa tarixi.",
-            "Sozlamalar.",
-            "Sun'iy intellekt modellari.",
-            "Bog'langan fayllar va manbalar."
-          ]
-        },
-        {
-          "title": "Mahalliy qayta ishlash",
-          "description": "Qo'llab-quvvatlanadigan mahalliy modellardan foydalanganda tahlil, transkripsiya va tarjima jarayonlari to'g'ridan-to'g'ri uskunangizda ishlaydi.",
-          "extra": "Ma'lumotlar qayta ishlash uchun tashqi serverlarga yuborilmaydi."
-        },
-        {
-          "title": "Maxfiylik va xavfsizlik",
-          "description": "Talk-me texnologik suverenitet va ma'lumotlarni to'liq nazorat qilish modeli asosida ishlab chiqilgan bo'lib, quyidagilarni kafolatlaydi:",
-          "extra": "Sizning barcha suhbatlaringiz, sozlamalaringiz va resurslaringiz to'liq suverenitet ostida faqat lokal infratuzilmangizda saqlanadi.",
-          "subitems": [
-            "Tizim mavjudligi.",
-            "Ma'lumotlarning maxfiyligi.",
-            "Ma'lumotlarni saqlash.",
-            "Kirish va xavfsizlikni boshqarish."
-          ]
         }
       ]
     }

@@ -84,7 +84,7 @@
     "size": "Storlek",
     "weight": "Tjocklek",
     "confirm_delete_subuser": "Radera underanvändare \"{name}\"?",
-    "confirm_kick_user": "Sparka ut \"{name}\" permanent från detta rum?",
+    "confirm_kick_user": "Ta bort \"{name}\" från det här rummet?",
     "confirm_title": "Bekräftelse",
     "btn_cancel": "Avbryt",
     "btn_accept": "Godkänn",
@@ -146,7 +146,9 @@
     "welcome_ready": "Välkommen %user%! Chatten är redo.",
     "new_message_alert": "✉️ Nytt meddelande från %user% i %category%",
     "status_trigger_out": "Trigger OUT: {name} {type}",
-    "status_translation_disabled": "Systemöversättning inaktiverad"
+    "status_translation_disabled": "Systemöversättning inaktiverad",
+    "status_beta_warning_gl": "El motor de Gallego está en fase experimental y puede tener menor precisión que en otros idiomas.",
+    "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
     "users": "ANSLUTNA ANVÄNDARE",
@@ -242,18 +244,20 @@
     "trigger_name_required": "Ange ett namn för triggern"
   },
   "terms": {
-    "title": "Användarvillkor",
+    "title": "Användarvillkor – Talk-me",
     "btn_accept": "Jag förstår och accepterar",
-    "p1_title": "1. Användning av Talk-me-plattformen",
-    "p1_text": "Talk-me är ett offlinekommunikationsverktyg, röstöverföring via bearbetat WebRTC-protokoll och nätverkstelemetri. Den är strikt designad för professionell användning i akustiska shower, liveproduktion och isolerade distributioner (\"Zero-Cloud\"). Dess drift under osäkra, WAN- eller öppna nätverk faller under nätverksadministratörens ensamma ansvar.",
-    "p2_title": "2. Intelligent röstbehandling (lokal AI)",
-    "p2_text": "Den artificiella intelligensmotorn (Vosk) exekverar 100 % lokala matematiska modeller för diktionsigenkänning på den centrala nodens CPU. Användaren samtycker till att deras röst fångas av mikrofonen (\"AudioWorklet Node\"), matematiskt omvandlas till lågfrekventa PCM-block (16kHz), och överförs till den primära servern för omedelbar bearbetning. All semantisk bearbetning sker inom intranätet.",
-    "p3_title": "3. Sekretess och frånvaro av externa databaser",
-    "p3_text": "Sekretess är hörnstenen i denna arkitektur genom design. Talk-me saknar kopplingar till tredjepartsmoln, kommersiella analytiska biometriska system eller beständiga molndatabaser. Ljudpaket (ArrayBuffer Blob PCM) eller kommandon (OSC) upphör att gälla när de tas emot. Semantiska ordböcker sparas lokalt.",
-    "p4_title": "4. Användning av webbläsar-API:er (\"Webbläsarinjektioner\")",
-    "p4_text": "Genom att acceptera den här tjänsten tillåter du Talk-me att anropa operativsystemaviseringar (`Notification API`), manipulera högtalarenheter eller aktivera lokala fysiska ställdon med ficklampa (`MediaTrackConstraints`) och haptiska vibrationsmotorer (`Navigator.Vibrate`) för att garantera röda varningar.",
-    "p5_title": "5. Friskrivningsklausul om hårdvarukontroll",
-    "p5_text": "\"Triggers\"-systemet tillåter direkt infogning av fysiska dubbelriktade kommandon till den inbyggda MIDI-bussen eller via binära OSC UDP-injektioner till tredjepartskonsoler. Utvecklaren ansvarar inte för sidoskador som härrör från felaktiga triggerkonfigurationer."
+    "p1_title": "1. Användning av plattformen",
+    "p1_text": "Talk-me är ett professionellt kommunikationsverktyg utformat för att fungera i privata nätverk och kontrollerade miljöer, särskilt vid föreställningar, liveproduktion och installationer utan beroende av externa molntjänster.\nAnvändaren ansvarar för konfiguration, administration och säkerhet i sin egen nätverksinfrastruktur. Användning av Talk-me i publika, öppna eller okontrollerade nätverk ska ske på användarens eget ansvar och med vidtagande av lämpliga säkerhetsåtgärder.",
+    "p2_title": "2. Röstbearbetning och lokal artificiell intelligens",
+    "p2_text": "Talk-me använder modeller för artificiell intelligens som bearbetar rösten lokalt, på CPU:n i installationens centrala enhet.\nSystemet kan fånga upp ljud via mikrofonen, omvandla det till informationsblock och överföra det till installationens huvudserver för bearbetning. Röstigenkänning och kommandobearbetning sker inom den lokala infrastrukturen, utan att anlita externa tjänster för artificiell intelligens.\nKunden ansvarar för att informera Användarna om användningen av mikrofonen och för att inhämta de tillstånd som kan krävas.",
+    "p3_title": "3. Integritet och databehandling",
+    "p3_text": "Talk-me är utformat för att skydda integriteten genom lokal bearbetning av kommunikationen.\nUtvecklaren får inte åtkomst till, läser, övervakar eller samlar in innehållet i konversationer, meddelanden eller kommandon som utbyts via plattformen. Detta innehåll överförs inte heller till Utvecklarens servrar och lagras inte i externa molnlagringstjänster.\nMeddelanden och tillfälliga data kopplade till kommunikationen bearbetas inom den lokala infrastrukturen och raderas när bearbetningen har slutförts. Ordlistor och semantiska konfigurationer behålls lokalt.\nOberoende av detta kan Talk-me upprätta kommunikation med Utvecklarens servrar för tekniska och administrativa funktioner, såsom kontohantering, licensvalidering, säkerhet och programvarudiagnostik. Denna kommunikation inkluderar inte innehållet i konversationerna.",
+    "p4_title": "4. Behörigheter och enhetens funktioner",
+    "p4_text": "Talk-me kan använda vissa funktioner i webbläsaren och enheten, såsom operativsystemets aviseringar, ljudutgång, ljussignaler eller haptisk vibration, förutsatt att hårdvaran och webbläsaren är kompatibla.\nAv säkerhetsskäl begränsar webbläsare som standard viss åtkomst till enhetens funktioner. Användningen kan kräva att applikationen körs i en säker kontext (HTTPS) och att Användaren uttryckligen beviljar de behörigheter som begärs av webbläsaren eller operativsystemet.\nAnvändaren måste godkänna nödvändig åtkomst för att kunna använda dessa funktioner. Tillgängligheten och beteendet beror på webbläsaren, operativsystemet, beviljade behörigheter och använd hårdvara.",
+    "p5_title": "5. Triggers och integrering med tredjepartssystem",
+    "p5_text": "Talk-me gör det möjligt att konfigurera Triggers för att skicka och ta emot kommandon samt interagera med extern utrustning, applikationer och system via olika industriella protokoll.\nUtvecklaren ansvarar för att Talk-me:s egna funktioner fungerar i enlighet med de egenskaper och specifikationer som erbjuds.\nKunden ansvarar för konfigurationen av varje Trigger, de kommandon som definieras, deras kompatibilitet med anslutna system samt för att verifiera de effekter som kan uppstå. Kunden ska även testa integrationerna innan de används i produktionsmiljöer eller kritiska situationer.\nUtvecklaren ansvarar inte för effekter, fel eller skador som uppstår till följd av felaktiga konfigurationer, kommandon definierade av Kunden eller beteende, programmering och funktion hos tredje parts applikationer, utrustning och system.",
+    "p6_title": "6. Ansvarsfull användning, skyldigheter och förbjudna aktiviteter",
+    "p6_text": "Talk-me är ett privat kommunikationsverktyg. Utvecklaren får inte åtkomst till, läser, övervakar eller kontrollerar innehållet i de konversationer eller meddelanden som utbyts mellan Användare och utför därför ingen aktiv moderering av sådan kommunikation.\nDenna integritet befriar varken Kunder eller Användare från att använda plattformen på ett ansvarsfullt sätt och i enlighet med tillämplig lagstiftning.\nDet är uttryckligen förbjudet att använda Talk-me för att:\n• Utföra, underlätta eller främja olagliga aktiviteter.\n• Hota, trakassera, skrämma eller avsiktligt skada andra personer.\n• Sprida olagligt innehåll eller kränka tredje parts rättigheter.\n• Utge sig för att vara någon annan, begå bedrägeri eller ägna sig åt vilseledande aktiviteter.\n• Äventyra säkerheten, tillgängligheten eller driften av Talk-me, dess Användare eller anslutna system.\n• Något annat ändamål som strider mot dessa villkor eller tillämpliga bestämmelser.\nKunden ansvarar för att administrera de användare som ges tillstånd att använda Talk-me och för att säkerställa att deras användning följer dessa villkor och gällande lagstiftning.\nNär Utvecklaren på lagligt sätt får kännedom om ett brott mot dessa villkor eller om en användning som kan äventyra plattformens säkerhet, får Utvecklaren vidta lämpliga och proportionerliga åtgärder, inklusive avstängning av konton eller licenser, i enlighet med dessa villkor och tillämplig lagstiftning.\nAvsaknaden av åtkomst till kommunikationens innehåll innebär inget godkännande, samtycke eller ansvar från Utvecklarens sida för de aktiviteter som Användarna utför via plattformen."
   },
   "control": {
     "room_pin": "Rums-PIN (Säkerhet)",
@@ -275,8 +279,11 @@
   },
   "kicked": {
     "title": "Åtkomst nekad",
-    "reason": "Du har blivit borttagen från rummet av Supreme Master.<br>Din session har återkallats permanent.",
-    "btn_retry": "Starta om session"
+    "reason": "Du har tagits bort från rummet.<br>Din session har återkallats.",
+    "btn_retry": "Starta om session",
+    "reload_btn": "Avsluta",
+    "kick_btn": "Ta bort",
+    "deny_access_title": "NEKA ÅTKOMST"
   },
   "subuser_modal": {
     "title": "Skapa / Redigera underanvändare",
@@ -358,7 +365,8 @@
     "title": "Säkerhet Uppdaterad",
     "reason": "Mästaren har ändrat tillträdes-PIN. Ange den nya koden för att validera din åtkomst.",
     "attempts_remaining": "Återstående försök: {attempts}",
-    "btn_verify": "Verifiera Tillträde"
+    "btn_verify": "Verifiera Tillträde",
+    "subtitle": "Ange koden för att validera din åtkomst."
   },
   "settings": {
     "translation_disabled": "Systemöversättning inaktiverad"
