@@ -3872,6 +3872,12 @@ async function pttDown() {
     // El hardware se calienta cuando el usuario presiona micrfono, no antes
     isPTTActive = true;
     updateMicButtonsUI(); // Feedback visual instantneo (Armed)
+    const tb = document.getElementById('transcriptionBox');
+    const tt = document.getElementById('transcriptionText');
+    const vw = document.getElementById('voiceWave');
+    if (tb) tb.classList.add('show');
+    if (tt && !tt.textContent.trim()) tt.textContent = (window.localesData?.chat?.status_listening || 'Escuchando...');
+    if (vw) vw.classList.add('active');
 
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const reenableIOSTrack = () => {
