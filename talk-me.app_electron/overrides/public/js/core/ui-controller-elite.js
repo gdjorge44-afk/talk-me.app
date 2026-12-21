@@ -6212,6 +6212,7 @@ function analyzeVolume() {
 
     // Actualizar barras de la onda de voz (Voice Wave)
     if (voiceWave && (isCapturingSpeech || voiceWave.classList.contains('active'))) {
+        if (voiceWave.children.length === 0) initVoiceWave();
         const bars = voiceWave.querySelectorAll('.bar');
         bars.forEach((bar, index) => {
             const factor = Math.sin((index / bars.length) * Math.PI);
