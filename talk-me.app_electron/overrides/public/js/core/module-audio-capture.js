@@ -501,7 +501,7 @@ class AudioCapture {
         if (box) box.classList.add('show');
         if (text) text.textContent = (window.localesData?.chat?.status_listening || 'Escuchando...');
 
-        const voiceWave = this.dom.get('audio', 'voiceWave');
+        const voiceWave = this.dom.get('audio', 'voiceWave') || document.getElementById('voiceWave');
         const waveContainer = this.dom.get('chat', 'waveContainer');
         if (voiceWave) voiceWave.classList.add('active');
         if (waveContainer) waveContainer.classList.add('active');
@@ -588,7 +588,7 @@ class AudioCapture {
             statusIndicator.classList.add('active');
         }
 
-        const voiceWave = this.dom.get('audio', 'voiceWave');
+        const voiceWave = this.dom.get('audio', 'voiceWave') || document.getElementById('voiceWave');
         const waveContainer = this.dom.get('chat', 'waveContainer');
         if (voiceWave) voiceWave.classList.remove('active');
         if (waveContainer) waveContainer.classList.remove('active');
