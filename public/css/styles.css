@@ -2795,7 +2795,7 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
 #userModal .modal-footer {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.28);
-    margin-top: 0;
+    margin-top: 0 !important;
     opacity: 1;
 }
 
