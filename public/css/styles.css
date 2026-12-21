@@ -4830,6 +4830,20 @@ body:has(#transcriptionBox.show) .sidebar {
     transition: filter 0.45s ease-out;
 }
 
+body:has(#transcriptionBox.show) .voice-wave {
+    opacity: 0.8;
+}
+
+body:has(#transcriptionBox.show) .text-input {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+body:has(#transcriptionBox.show) .text-input::placeholder {
+    color: transparent;
+}
+
 .transcription-text {
     font-size: 26px;
     color: var(--text-primary);

@@ -6158,7 +6158,8 @@ function updateMasterMeterUI(volPct, isOrange, useImportant = false) {
     }
 
     // Animar las barras de la onda de voz (Voice Wave) desde la fuente unificada (WebAudio + WASAPI nativo)
-    if (voiceWave && voiceWave.classList.contains('active')) {
+    const tb = document.getElementById('transcriptionBox');
+    if (voiceWave && (voiceWave.classList.contains('active') || tb?.classList.contains('show'))) {
         const bars = voiceWave.querySelectorAll('.bar');
         bars.forEach((bar, index) => {
             const factor = Math.sin((index / bars.length) * Math.PI);
