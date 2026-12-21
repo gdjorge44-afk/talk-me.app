@@ -2140,6 +2140,19 @@ body.canvas-disabled .user-modal:not(.from-settings) {
     margin-bottom: 18px;
 }
 
+#termsModal .terms-scroll-area ul {
+    list-style: disc;
+    padding-left: 20px;
+    margin-bottom: 18px;
+}
+
+#termsModal .terms-scroll-area li {
+    font-size: 13.5px;
+    line-height: 1.70;
+    color: rgba(255, 255, 255, 0.55);
+    margin-bottom: 6px;
+}
+
 /* TÃƒÂ­tulos de secciÃƒÂ³n */
 #termsModal .terms-scroll-area p strong {
     display: block;
