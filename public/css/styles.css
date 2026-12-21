@@ -4834,6 +4834,7 @@ body:has(#transcriptionBox.show) .voice-wave {
     opacity: 0.8;
 }
 
+body:has(#transcriptionBox.show) .input-container,
 body:has(#transcriptionBox.show) .text-input {
     border-color: transparent;
     background: transparent;
