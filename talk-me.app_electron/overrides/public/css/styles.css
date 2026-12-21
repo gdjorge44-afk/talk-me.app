@@ -4816,7 +4816,18 @@ body.modal-active .custom-alert-overlay {
 
 .transcription-box.show {
     display: block;
-    animation: slideIn 0.3s ease-out;
+    animation: slideIn 0.14s ease-out;
+}
+
+#messagesContainer,
+.sidebar {
+    transition: filter 0.15s ease-in;
+}
+
+body:has(#transcriptionBox.show) #messagesContainer,
+body:has(#transcriptionBox.show) .sidebar {
+    filter: blur(3px) brightness(0.62);
+    transition: filter 0.45s ease-out;
 }
 
 .transcription-text {

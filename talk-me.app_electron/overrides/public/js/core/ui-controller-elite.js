@@ -6211,7 +6211,7 @@ function analyzeVolume() {
     updateMasterMeterUI(smoothedVolume, isOrange, false);
 
     // Actualizar barras de la onda de voz (Voice Wave)
-    if (voiceWave && isCapturingSpeech) {
+    if (voiceWave && (isCapturingSpeech || voiceWave.classList.contains('active'))) {
         const bars = voiceWave.querySelectorAll('.bar');
         bars.forEach((bar, index) => {
             const factor = Math.sin((index / bars.length) * Math.PI);
