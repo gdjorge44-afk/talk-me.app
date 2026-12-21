@@ -473,6 +473,7 @@ body.canvas-disabled .user-modal:not(.from-settings) {
     #pinResetOverlay .modal-content {
         padding: 28px 20px;
     }
+
     #pinResetOverlay #pinResetReason {
         white-space: normal;
     }
@@ -4713,7 +4714,7 @@ body.modal-active .global-toast {
     z-index: 3000 !important;
 }
 
-body.modal-active .global-toast > * {
+body.modal-active .global-toast>* {
     background: #0b0f19 !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
 }
@@ -4834,11 +4835,15 @@ body:has(#transcriptionBox.show) .voice-wave {
     opacity: 0.8;
 }
 
-body:has(#transcriptionBox.show) .input-container,
+body:has(#transcriptionBox.show) .input-wave-container,
 body:has(#transcriptionBox.show) .text-input {
     border-color: transparent;
     background: transparent;
     box-shadow: none;
+}
+
+body:has(#transcriptionBox.show) .input-wave-container::before {
+    opacity: 0;
 }
 
 body:has(#transcriptionBox.show) .text-input::placeholder {
@@ -11146,5 +11151,3 @@ body:has(#userModal:not(.hidden)) .qr-access-modal {
     height: 14px;
     stroke: currentColor;
 }
-
-
