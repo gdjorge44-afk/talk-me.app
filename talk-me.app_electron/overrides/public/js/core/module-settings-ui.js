@@ -2079,26 +2079,22 @@ export class SettingsUI {
                 // For network best practices, inject diagram right after the first item
                 if (card.id === 'network_best_practices' && itemIdx === 0) {
                     const diagDiv = document.createElement('div');
-                    diagDiv.innerHTML = `<div class="network-diagram-container" style="width: 100%; background: var(--input-bg, rgba(0,0,0,0.25)); border-radius: 8px; padding: 15px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--accent-primary) 15%, transparent); margin: 8px 0;">
+                    diagDiv.innerHTML = `<div class="network-diagram-container" style="width: 100%; background: transparent; padding: 15px; box-sizing: border-box; border: none; margin: 8px 0;">
                         <svg viewBox="0 0 940 440" width="100%" xmlns="http://www.w3.org/2000/svg" style="display: block; overflow: visible; height: auto;">
                             <defs>
-                                <!-- Degradados -->
+                                <!-- Colores planos sin degradado -->
                                 <linearGradient id="gradMaster" x1="0%" y1="0%" x2="100%" y2="100%">
                                     <stop offset="0%" stop-color="var(--accent-secondary, #FF6B35)" />
-                                    <stop offset="100%" stop-color="#FF9E79" />
+                                    <stop offset="100%" stop-color="var(--accent-secondary, #FF6B35)" />
                                 </linearGradient>
                                 <linearGradient id="gradRouter" x1="0%" y1="0%" x2="100%" y2="100%">
                                     <stop offset="0%" stop-color="var(--accent-primary, #7B68EE)" />
-                                    <stop offset="100%" stop-color="#B2A8FF" />
+                                    <stop offset="100%" stop-color="var(--accent-primary, #7B68EE)" />
                                 </linearGradient>
                                 <linearGradient id="gradClients" x1="0%" y1="0%" x2="100%" y2="100%">
                                     <stop offset="0%" stop-color="#4F5D75" />
-                                    <stop offset="100%" stop-color="#8D99AE" />
+                                    <stop offset="100%" stop-color="#4F5D75" />
                                 </linearGradient>
-                                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                                    <feGaussianBlur stdDeviation="6" result="blur" />
-                                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                                </filter>
                             </defs>
 
                             <!-- Fondo de Cuadrícula Tecnológica -->
@@ -2114,14 +2110,14 @@ export class SettingsUI {
                             <!-- Nube / Internet WAN (Más grande con texto más grande y OPCIONAL debajo) -->
                             <g transform="translate(255, -5)">
                                 <!-- Icono de Nube SVG Simplificado y Elegante (Grande y Naranja) -->
-                                <path d="M 15 60 a 25 25 0 0 1 30 -25 a 35 35 0 0 1 65 5 a 25 25 0 0 1 20 40 l -115 0 a 20 20 0 0 1 0 -20 z" fill="rgba(110, 110, 122, 0.15)" stroke="#7E7E8A" stroke-width="2.5" filter="url(#glow)" />
+                                <path d="M 15 60 a 25 25 0 0 1 30 -25 a 35 35 0 0 1 65 5 a 25 25 0 0 1 20 40 l -115 0 a 20 20 0 0 1 0 -20 z" fill="rgba(110, 110, 122, 0.15)" stroke="#7E7E8A" stroke-width="2.5" />
                                 <text x="72" y="58" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.internet || 'INTERNET'}</text>
                                 <text x="72" y="74" fill="var(--text-secondary)" font-size="12" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.optional || 'OPCIONAL'}</text>
                             </g>
 
                             <!-- Servidor Master -> Router (Ethernet) -->
                             <path d="M 140 190 L 310 190" stroke="var(--accent-secondary)" stroke-width="3" stroke-dasharray="0" />
-                            <circle cx="225" cy="190" r="4" fill="var(--text-primary)" filter="url(#glow)" />
+                            <circle cx="225" cy="190" r="4" fill="var(--text-primary)" />
                             <text x="225" y="174" fill="var(--text-secondary)" font-size="12" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.ethernet_cable || 'ETHERNET CABLE RJ45'}</text>
 
                             <!-- Router -> Clientes Cable (PCs) - Salida limpia por la derecha evitando la nube -->
@@ -2132,7 +2128,7 @@ export class SettingsUI {
                             <text x="490" y="103" fill="var(--accent-primary)" font-size="12" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.ethernet_red || 'Red Ethernet / Cable LAN'}</text>
 
                             <!-- Único texto identificador de la zona WIFI/WLAN en el aire -->
-                            <text x="470" y="245" fill="var(--accent-primary)" font-size="14" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle" filter="url(#glow)">${net.wifi_label || 'WIFI / WLAN'}</text>
+                            <text x="470" y="245" fill="var(--accent-primary)" font-size="14" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.wifi_label || 'WIFI / WLAN'}</text>
 
                             <!-- Ondas Wi-Fi decorativas de propagación en el aire -->
                             <path d="M 435 90 A 80 80 0 0 1 435 250" stroke="var(--accent-primary)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-dasharray="4,4" opacity="0.35" />
@@ -2164,12 +2160,12 @@ export class SettingsUI {
                             <!-- 1. Servidor Master (PC Licenciado) -->
                             <g transform="translate(30, 120)">
                                 <!-- Caja / CPU -->
-                                <rect x="10" y="10" width="100" height="120" rx="8" fill="url(#gradMaster)" filter="url(#glow)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                                <rect x="10" y="10" width="100" height="120" rx="8" fill="url(#gradMaster)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
                                 <!-- Líneas decorativas servidor -->
                                 <line x1="25" y1="35" x2="95" y2="35" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
                                 <line x1="25" y1="55" x2="95" y2="55" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
                                 <line x1="25" y1="75" x2="95" y2="75" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
-                                <circle cx="85" cy="105" r="6" fill="#00ff88" filter="url(#glow)" /> <!-- Led de Estado Activo -->
+                                <circle cx="85" cy="105" r="6" fill="#00ff88" /> <!-- Led de Estado Activo -->
                                 <circle cx="65" cy="105" r="4" fill="#ffffff" opacity="0.8" />
                                 <text x="60" y="154" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold" text-anchor="middle">${net.master_server || 'SERVIDOR MASTER'}</text>
                                 <text x="60" y="174" fill="var(--accent-secondary)" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle">192.168.1.150:3000</text>
@@ -2180,7 +2176,7 @@ export class SettingsUI {
                             <!-- 2. Router / Punto de Acceso Central -->
                             <g transform="translate(300, 140)">
                                 <!-- Cuerpo Router -->
-                                <rect x="10" y="30" width="70" height="40" rx="6" fill="url(#gradRouter)" filter="url(#glow)" />
+                                <rect x="10" y="30" width="70" height="40" rx="6" fill="url(#gradRouter)" />
                                 <!-- Puertos RJ45 traseros -->
                                 <rect x="74" y="36" width="6" height="8" rx="1" fill="#111" stroke="var(--accent-primary)" stroke-width="1.5" />
                                 <rect x="74" y="48" width="6" height="8" rx="1" fill="#111" stroke="var(--accent-primary)" stroke-width="1.5" />
