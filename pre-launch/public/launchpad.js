@@ -4078,9 +4078,8 @@ async function checkSpeechModels() {
                     window.preflightPollTimer = setTimeout(checkSpeechModels, 2500);
                 } else {
                     if (window.preflightPollTimer) clearTimeout(window.preflightPollTimer);
-                    const storedTranslate = localStorage.getItem('talkme_translate_enabled');
-                    const chkEl = document.getElementById('chkPrelaunchTranslate');
-                    const translateActive = storedTranslate !== null ? storedTranslate === 'true' : !!chkEl?.checked;
+                    const isTranslateInstalled = !!m['translate'];
+                    const translateActive = isTranslationEnabled() && isTranslateInstalled;
                     const sig = currentLang + '|' + (translateActive ? '1' : '0') + '|' + installedModels.map(m => m.code).join(',');
                     if (tbody.dataset.renderedSig === sig) return;
                     tbody.dataset.renderedSig = sig;
@@ -6801,6 +6800,7 @@ async function updatePrelaunchTranslateTab() {
             btnToggle.className = `trigger-toggle ${isToggleOn ? 'tgl-on' : 'tgl-off'}`;
             btnToggle.innerText = isToggleOn ? 'ON' : 'OFF';
         }
+        checkSpeechModels();
 
         if (actionArea) {
             if (isInstalled) {
