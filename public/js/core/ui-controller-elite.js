@@ -6156,6 +6156,17 @@ function updateMasterMeterUI(volPct, isOrange, useImportant = false) {
         }
         el.style.boxShadow = shadow;
     }
+
+    // Animar las barras de la onda de voz (Voice Wave) desde la fuente unificada (WebAudio + WASAPI nativo)
+    if (voiceWave && voiceWave.classList.contains('active')) {
+        const bars = voiceWave.querySelectorAll('.bar');
+        bars.forEach((bar, index) => {
+            const factor = Math.sin((index / bars.length) * Math.PI);
+            const random = 0.5 + Math.random() * 0.5;
+            const height = Math.min(70, Math.max(3, (volPct * 2.0) * factor * random));
+            bar.style.height = height + 'px';
+        });
+    }
 }
 
 window.handleNativeMasterRms = (d) => {
@@ -6209,18 +6220,6 @@ function analyzeVolume() {
         isOrange = currentRecording;
     }
     updateMasterMeterUI(smoothedVolume, isOrange, false);
-
-    // Actualizar barras de la onda de voz (Voice Wave)
-    if (voiceWave && (isCapturingSpeech || voiceWave.classList.contains('active'))) {
-        if (voiceWave.children.length === 0) initVoiceWave();
-        const bars = voiceWave.querySelectorAll('.bar');
-        bars.forEach((bar, index) => {
-            const factor = Math.sin((index / bars.length) * Math.PI);
-            const random = 0.5 + Math.random() * 0.5;
-            const height = Math.min(70, Math.max(3, (smoothedVolume * 2.0) * factor * random));
-            bar.style.height = height + 'px';
-        });
-    }
 
     // [v60.PHASE1] El VAD ahora reside en module-audio-capture.js (Pipeline directo)
     // No procesamos timeouts aqu para evitar condiciones de carrera.
