@@ -1969,14 +1969,76 @@ function logStatus(msg, statusType = 'success') {
     panel.innerHTML = entryHtml + panel.innerHTML;
 }
 
-function showRegister(show) {
-    document.getElementById('sec-login').style.display = show ? 'none' : 'block';
-    document.getElementById('sec-register').style.display = show ? 'block' : 'none';
-    // Ocultar la consola solo en la pantalla de registrarse, y mostrarla en la de iniciar sesión
-    const panel = document.getElementById('status-panel');
-    if (panel) {
-        panel.style.display = show ? 'none' : 'block';
+let _validationSeq = 0;
+let _isValidationInFlight = false;
+let _validateRetryTimer = null;
+let _validateRedirectTimer = null;
+let _lastValidationErrorCode = '';
+
+function cancelPendingValidationTimers() {
+    if (_validateRetryTimer) {
+        clearTimeout(_validateRetryTimer);
+        _validateRetryTimer = null;
     }
+    if (_validateRedirectTimer) {
+        clearTimeout(_validateRedirectTimer);
+        _validateRedirectTimer = null;
+    }
+}
+
+function switchLauncherSection(targetId, options = {}) {
+    if (typeof hideAllLauncherSections === 'function') {
+        hideAllLauncherSections();
+    } else {
+        ['sec-login', 'sec-register', 'sec-validate', 'sec-stripe', 'sec-start-server', 'sec-rto-renewal'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        });
+    }
+
+    const dash = document.querySelector('.dashboard');
+    if (dash && targetId !== 'sec-rto-renewal') {
+        dash.classList.remove('has-rto-renewal');
+    }
+
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    if (targetEl) {
+        targetEl.style.display = 'block';
+    }
+
+    if (options.manageStatusPanel) {
+        const panel = document.getElementById('status-panel');
+        if (panel) {
+            panel.style.display = (targetId === 'sec-register') ? 'none' : 'block';
+        }
+    }
+
+    if (targetId === 'sec-start-server' || options.closeModals) {
+        const customAlert = document.getElementById('customAlertModal');
+        if (customAlert) {
+            customAlert.classList.add('hidden');
+            customAlert.style.display = 'none';
+        }
+        const settingsModal = document.getElementById('prelaunchSettingsModal');
+        if (settingsModal && !settingsModal.classList.contains('hidden')) {
+            settingsModal.classList.add('hidden');
+            settingsModal.style.display = 'none';
+            if (dash) {
+                dash.style.filter = 'none';
+                dash.style.opacity = '1';
+                dash.style.pointerEvents = 'auto';
+            }
+        }
+    }
+}
+
+function showRegister(show) {
+    if (typeof stopPaymentPolling === 'function') {
+        stopPaymentPolling();
+    }
+    cancelPendingValidationTimers();
+    _validationSeq++;
+    switchLauncherSection(show ? 'sec-register' : 'sec-login', { manageStatusPanel: true });
 }
 
 window.onload = async () => {
@@ -2384,14 +2446,7 @@ window.onload = async () => {
     }
 
     // Asegurar que la pantalla por defecto sea Login salvo que haya una sesión activa confirmada
-    document.getElementById('sec-login').style.display = 'block';
-    document.getElementById('sec-stripe').style.display = 'none';
-    document.getElementById('sec-validate').style.display = 'none';
-    document.getElementById('sec-start-server').style.display = 'none';
-    const secRtoInit = document.getElementById('sec-rto-renewal');
-    if (secRtoInit) secRtoInit.style.display = 'none';
-    const dashInit = document.querySelector('.dashboard');
-    if (dashInit) dashInit.classList.remove('has-rto-renewal');
+    switchLauncherSection('sec-login');
 
     // Ensure settings button is hidden by default until valid session is proven
     const btnInitialSettings = document.getElementById('btnOpenPrelaunchSettings');
@@ -2402,9 +2457,7 @@ window.onload = async () => {
     // FAST PATH: session already validated — show UI instantly, validate online silently in background
     if (sessionActive && cachedEmail && cachedLicense) {
         document.getElementById('val-license').value = cachedLicense;
-        document.getElementById('sec-login').style.display = 'none';
-        document.getElementById('sec-validate').style.display = 'none';
-        document.getElementById('sec-start-server').style.display = 'block';
+        switchLauncherSection('sec-start-server');
         const headerActions = document.getElementById('globalLangSwitcher');
         if (headerActions) {
             headerActions.style.display = 'flex';
@@ -2438,8 +2491,7 @@ window.onload = async () => {
                 localStorage.setItem('talkme_session_active', 'false');
                 const btnKey = document.getElementById('btnOpenPrelaunchSettings');
                 if (btnKey) btnKey.style.display = 'none';
-                document.getElementById('sec-login').style.display = 'block';
-                document.getElementById('sec-start-server').style.display = 'none';
+                switchLauncherSection('sec-login');
             }
         }).catch(() => { });
         return;
@@ -2448,7 +2500,7 @@ window.onload = async () => {
     // SLOW PATH: no active session — validate synchronously and show login if needed
     if (cachedEmail && cachedLicense) {
         document.getElementById('val-license').value = cachedLicense;
-        document.getElementById('sec-login').style.display = 'none';
+        hideAllLauncherSections();
         const success = await performAutomaticValidation(cachedLicense, cachedEmail);
         if (success === true) {
             localStorage.setItem('talkme_session_active', 'true');
@@ -2468,7 +2520,11 @@ window.onload = async () => {
             localStorage.setItem('talkme_session_active', 'false');
             localStorage.removeItem('talkme_license');
         } else {
-            document.getElementById('sec-login').style.display = 'block';
+            // Solo volver a Login si el usuario no abrió manualmente el panel de Registro durante la espera
+            const secReg = document.getElementById('sec-register');
+            if (!secReg || secReg.style.display !== 'block') {
+                switchLauncherSection('sec-login');
+            }
             localStorage.setItem('talkme_session_active', 'false');
             const btnKey = document.getElementById('btnOpenPrelaunchSettings');
             if (btnKey) btnKey.style.display = 'none';
@@ -2484,23 +2540,21 @@ async function processStripeSuccess(sessionId, userId) {
         userId = localStorage.getItem('talkme_user_id') || 0;
     }
     logStatus(translations[currentLang].log_stripe_success || "✅ Pago de Stripe capturado. Generando licencia...", 'warning');
-    document.getElementById('sec-login').style.display = 'none';
-    document.getElementById('sec-stripe').style.display = 'block';
+    switchLauncherSection('sec-stripe');
 
     try {
         const res = await fetch('/api/stripe-success', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: sessionId, user_id: userId })
+            body: JSON.stringify({ session_id: sessionId, user_id: userId, only_paid: true })
         });
 
         const data = await res.json();
-        if (data.success) {
+        if (data.success && data.license_key) {
             currentLicenseKey = data.license_key;
             localStorage.setItem('talkme_license', currentLicenseKey);
 
-            document.getElementById('sec-stripe').style.display = 'none';
-            document.getElementById('sec-validate').style.display = 'block';
+            switchLauncherSection('sec-validate');
             document.getElementById('user-license-key').innerText = currentLicenseKey;
             document.getElementById('val-license').value = currentLicenseKey;
 
@@ -2514,6 +2568,7 @@ async function processStripeSuccess(sessionId, userId) {
 }
 
 async function performAutomaticValidation(licenseKey, email) {
+    const seqAtStart = _validationSeq;
     try {
         const res = await fetch('/api/validate-system', {
             method: 'POST',
@@ -2522,10 +2577,16 @@ async function performAutomaticValidation(licenseKey, email) {
         });
         const data = await res.json();
 
+        // Si el usuario cambió manualmente a Registro o disparó otra validación mientras esperaba, abortar mutación UI
+        const secReg = document.getElementById('sec-register');
+        if (seqAtStart !== _validationSeq || (secReg && secReg.style.display === 'block')) {
+            return false;
+        }
+
         if (data.success) {
-            document.getElementById('sec-login').style.display = 'none';
-            document.getElementById('sec-validate').style.display = 'none';
-            document.getElementById('sec-start-server').style.display = 'block';
+            const effectiveKey = data.license_key || licenseKey;
+            currentLicenseKey = effectiveKey;
+            switchLauncherSection('sec-start-server', { closeModals: true });
             const headerActions = document.getElementById('globalLangSwitcher');
             if (headerActions) {
                 headerActions.style.display = 'flex';
@@ -2542,7 +2603,12 @@ async function performAutomaticValidation(licenseKey, email) {
             downloadModel(currentLang);
 
             localStorage.setItem('talkme_email', email);
-            localStorage.setItem('talkme_license', licenseKey);
+            localStorage.setItem('talkme_license', effectiveKey);
+            const valInput = document.getElementById('val-license');
+            if (valInput) valInput.value = effectiveKey;
+            const userKeyLabel = document.getElementById('user-license-key');
+            if (userKeyLabel) userKeyLabel.innerText = effectiveKey;
+
             // Only save expiry if we actually have a real date
             if (data.expiration_date) {
                 localStorage.setItem('talkme_license_expiry', data.expiration_date);
@@ -2559,18 +2625,24 @@ async function performAutomaticValidation(licenseKey, email) {
                 localStorage.setItem('talkme_trial_initial_days', data.trial_duration_days.toString());
             }
             localStorage.setItem('talkme_session_active', 'true');
+            _lastValidationErrorCode = '';
             if (data.plan_type) localStorage.setItem('talkme_plan_type', data.plan_type);
             if (data.device_limit) localStorage.setItem('talkme_device_limit', data.device_limit);
             if (data.active_bindings) localStorage.setItem('talkme_active_bindings', data.active_bindings);
             if (data.payment_mode) localStorage.setItem('talkme_payment_mode', data.payment_mode);
             if (data.total_price !== undefined) localStorage.setItem('talkme_total_price', data.total_price);
             if (data.total_paid !== undefined) localStorage.setItem('talkme_total_paid', data.total_paid);
+            if (data.rto_payments_count !== undefined) localStorage.setItem('talkme_rto_payments_count', data.rto_payments_count);
+            if (data.subscription_status) localStorage.setItem('talkme_subscription_status', data.subscription_status);
 
-            // [MURPHY SHIELD]: Si proviene de un primer registro, desplegar la fiesta de bienvenida
-            // y posponer la comprobación de descarga pesada hasta que el usuario pulse "Ingresar".
-            if (localStorage.getItem('talkme_pending_trial_welcome') === 'true') {
+            // [MURPHY SHIELD]: Mostrar bienvenida SOLO si la licencia validada es realmente 'trial'
+            const isActualTrial = String(data.license_status || '').toLowerCase() === 'trial';
+            if (isActualTrial && localStorage.getItem('talkme_pending_trial_welcome') === 'true') {
                 showTrialWelcomeModal(data);
             } else {
+                if (!isActualTrial) {
+                    localStorage.removeItem('talkme_pending_trial_welcome');
+                }
                 checkAndPromptTranslateDownload();
             }
             if (data.version_channel) {
@@ -2595,6 +2667,9 @@ async function performAutomaticValidation(licenseKey, email) {
             }
             return true;
         } else {
+            _lastValidationErrorCode = data.error_code || '';
+            localStorage.removeItem('talkme_pending_trial_welcome');
+            localStorage.setItem('talkme_session_active', 'false');
             // [MURPHY SHIELD]: Si requiere regularizar RTO o venció cuota, mostrar directamente la pantalla RTO
             if (data.error_code === 'RTO_PAYMENT_REQUIRED') {
                 const t = translations[currentLang] || translations['es'] || {};
@@ -2734,6 +2809,9 @@ async function register() {
         return;
     }
 
+    stopPaymentPolling();
+    cancelPendingValidationTimers();
+
     try {
         const res = await fetch('/api/register', {
             method: 'POST',
@@ -2746,12 +2824,15 @@ async function register() {
 
             const userId = data.user_id || (data.user && data.user.id) || 0;
             currentUser = data.user || { id: userId, email: email };
+            currentLicenseKey = data.license_key || null;
 
             localStorage.setItem('talkme_email', email);
             if (userId) {
                 localStorage.setItem('talkme_user_id', userId);
             }
-            localStorage.setItem('talkme_license', data.license_key);
+            if (data.license_key) {
+                localStorage.setItem('talkme_license', data.license_key);
+            }
             localStorage.setItem('talkme_license_expiry', data.expires_at || '');
             if (data.expires_at) {
                 localStorage.setItem('talkme_license_expiry_raw', data.expires_at);
@@ -2760,19 +2841,28 @@ async function register() {
             localStorage.setItem('talkme_payment_mode', 'one_time');
             localStorage.setItem('talkme_total_price', '169.23');
             localStorage.setItem('talkme_total_paid', '0.00');
+            localStorage.setItem('talkme_rto_payments_count', '0');
+            localStorage.setItem('talkme_subscription_status', 'active');
             localStorage.setItem('talkme_plan_type', 'freelance');
             localStorage.setItem('talkme_device_limit', '1');
-            localStorage.setItem('talkme_active_bindings', '1');
+            localStorage.setItem('talkme_active_bindings', '0');
+            localStorage.setItem('talkme_session_active', 'false');
 
-            // [MURPHY SHIELD]: Activar bandera de bienvenida exclusiva para el primer registro
-            const trialDaysReceived = data.trial_duration_days || 30;
-            localStorage.setItem('talkme_pending_trial_welcome', 'true');
-            localStorage.setItem('talkme_trial_initial_days', trialDaysReceived.toString());
+            // [MURPHY SHIELD]: Activar bandera de bienvenida solo si el registro concedió trial inicialmente;
+            // quedará supeditada además a que validateLicense() confirme elegibilidad real en tm_hw_trials.
+            const trialDaysReceived = Number(data.trial_duration_days || 0);
+            if (data.trial_granted !== false && trialDaysReceived > 0) {
+                localStorage.setItem('talkme_pending_trial_welcome', 'true');
+                localStorage.setItem('talkme_trial_initial_days', trialDaysReceived.toString());
+            } else {
+                localStorage.removeItem('talkme_pending_trial_welcome');
+            }
 
-            // Auto-rellenar y validar
-            document.getElementById('val-license').value = data.license_key;
-            document.getElementById('sec-register').style.display = 'none';
-            document.getElementById('sec-validate').style.display = 'block';
+            // Auto-rellenar y validar con transición limpia de secciones
+            document.getElementById('val-license').value = data.license_key || '';
+            const userKeyLabel = document.getElementById('user-license-key');
+            if (userKeyLabel && data.license_key) userKeyLabel.innerText = data.license_key;
+            switchLauncherSection('sec-validate', { manageStatusPanel: true });
 
             // Forzar validación asíncrona
             await validateLicense();
@@ -2787,6 +2877,10 @@ async function register() {
 async function login() {
     const email = document.getElementById('log-email').value;
     const password = document.getElementById('log-pass').value;
+
+    stopPaymentPolling();
+    cancelPendingValidationTimers();
+    localStorage.removeItem('talkme_pending_trial_welcome');
 
     try {
         const res = await fetch('/api/login', {
@@ -2809,25 +2903,22 @@ async function login() {
             currentUser = data.user;
             localStorage.setItem('talkme_email', email);
             localStorage.setItem('talkme_user_id', data.user.id);
+            localStorage.setItem('talkme_session_active', 'false');
 
-            document.getElementById('sec-login').style.display = 'none';
             document.getElementById('logged-email').innerText = email;
 
             if (data.license_key) {
                 currentLicenseKey = data.license_key;
                 localStorage.setItem('talkme_license', currentLicenseKey);
 
-                document.getElementById('sec-login').style.display = 'none';
-                document.getElementById('sec-validate').style.display = 'block';
+                switchLauncherSection('sec-validate');
                 document.getElementById('user-license-key').innerText = currentLicenseKey;
                 document.getElementById('val-license').value = currentLicenseKey;
 
                 // [INGENIERÍA DEFENSIVA]: Validación automática inmediata tras login exitoso.
-                // Si la licencia tiene RTO pendiente, saltará limpiamente a la pantalla de cuota
-                // o al panel principal sin obligar al usuario a hacer clic manual en el botón de verificar.
                 await validateLicense();
             } else {
-                document.getElementById('sec-stripe').style.display = 'block';
+                switchLauncherSection('sec-stripe');
             }
         } else {
             logStatus((translations[currentLang].log_login_error || "Error en login: {error}").replace('{error}', getLocalizedApiError(data.error, data.error_code)), 'error');
@@ -2838,67 +2929,359 @@ async function login() {
 }
 
 let paymentPollingInterval = null;
+let paymentPollingInitTimer = null;
+let paymentPollingExpiryTimer = null;
+let _paymentFocusHandler = null;
+let _paymentPollingSessionSeq = 0;
+let _isCheckingPayment = false;
+let _paymentBaseline = null;
+let _paymentBaselineReady = false;
+let _paymentCheckoutContext = null;
+let _lastRejectedPaymentSig = '';
 
-function checkPaymentStatus(safeUserId, safeEmail) {
-    fetch('/api/stripe-success', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: safeUserId, email: safeEmail })
-    })
-        .then(res => res.json())
-        .then(async data => {
-            if (data.success && data.license_key) {
-                if (paymentPollingInterval) {
-                    clearInterval(paymentPollingInterval);
-                    paymentPollingInterval = null;
-                }
-                logStatus((translations[currentLang] && translations[currentLang].log_stripe_confirmed) || "✅ ¡Pago confirmado por Stripe! Procesando activación...");
-
-                currentLicenseKey = data.license_key;
-                localStorage.setItem('talkme_license', currentLicenseKey);
-                localStorage.setItem('talkme_session_active', 'true');
-
-                document.getElementById('val-license').value = currentLicenseKey;
-                document.getElementById('sec-stripe').style.display = 'none';
-                document.getElementById('sec-login').style.display = 'none';
-                document.getElementById('sec-validate').style.display = 'block';
-
-                await validateLicense(true);
-            }
-        })
-        .catch(e => console.error("Error comprobando pago:", e));
-}
-
-function startPaymentPolling(userId = 0, userEmail = '') {
+function stopPaymentPolling() {
+    _paymentPollingSessionSeq++;
+    if (paymentPollingInitTimer) {
+        clearTimeout(paymentPollingInitTimer);
+        paymentPollingInitTimer = null;
+    }
     if (paymentPollingInterval) {
         clearInterval(paymentPollingInterval);
+        paymentPollingInterval = null;
     }
+    if (paymentPollingExpiryTimer) {
+        clearTimeout(paymentPollingExpiryTimer);
+        paymentPollingExpiryTimer = null;
+    }
+    if (_paymentFocusHandler) {
+        window.removeEventListener('focus', _paymentFocusHandler);
+        _paymentFocusHandler = null;
+    }
+    if (window.onfocus) {
+        window.onfocus = null;
+    }
+    _isCheckingPayment = false;
+    _paymentBaseline = null;
+    _paymentBaselineReady = false;
+    _paymentCheckoutContext = null;
+    _lastRejectedPaymentSig = '';
+}
+
+function normalizePaymentSnapshot(raw, source = 'server', startedAtTs = null) {
+    if (!raw || typeof raw !== 'object') return null;
+    let expiresTs = (raw.expires_ts !== undefined && raw.expires_ts !== null) ? Number(raw.expires_ts) : null;
+    if ((expiresTs === null || isNaN(expiresTs)) && raw.expires_at) {
+        const parsed = Date.parse(raw.expires_at);
+        if (!isNaN(parsed)) expiresTs = Math.floor(parsed / 1000);
+    }
+    let updatesTs = (raw.updates_ts !== undefined && raw.updates_ts !== null) ? Number(raw.updates_ts) : null;
+    if ((updatesTs === null || isNaN(updatesTs)) && raw.updates_until) {
+        const parsedUpd = Date.parse(raw.updates_until);
+        if (!isNaN(parsedUpd)) updatesTs = Math.floor(parsedUpd / 1000);
+    }
+    return {
+        source: source,
+        started_at_ts: startedAtTs || Math.floor(Date.now() / 1000),
+        license_key: raw.license_key ? String(raw.license_key).trim() : '',
+        license_status: raw.license_status ? String(raw.license_status).toLowerCase() : '',
+        subscription_status: raw.subscription_status ? String(raw.subscription_status).toLowerCase() : '',
+        payment_mode: raw.payment_mode ? String(raw.payment_mode).toLowerCase() : '',
+        total_paid: Math.max(Number(raw.total_paid) || 0, Number(raw.amount_paid) || 0),
+        rto_payments_count: Number(raw.rto_payments_count) || 0,
+        device_limit: Math.max(1, Number(raw.device_limit) || 1),
+        active_bindings: (raw.active_bindings !== undefined && raw.active_bindings !== null) ? Number(raw.active_bindings) : null,
+        is_hw_bound: Boolean(raw.is_hw_bound),
+        expires_ts: expiresTs,
+        updates_ts: updatesTs,
+        max_allowed_version: Math.max(1, Number(raw.max_allowed_version) || 1)
+    };
+}
+
+function buildLocalBaselineSeed(reason = '') {
+    const startedAtTs = Math.floor(Date.now() / 1000);
+    if (_currentRtoDetails && _currentRtoDetails.license_key) {
+        const rawExp = localStorage.getItem('talkme_license_expiry_raw') || '';
+        const expParsed = rawExp ? Date.parse(rawExp) : NaN;
+        return {
+            source: 'local_fallback',
+            started_at_ts: startedAtTs,
+            license_key: String(_currentRtoDetails.license_key).trim(),
+            license_status: 'active',
+            subscription_status: 'active',
+            payment_mode: 'rent_to_own',
+            total_paid: Number(_currentRtoDetails.total_paid) || 0,
+            rto_payments_count: Number(_currentRtoDetails.paid_count) || 0,
+            device_limit: (_currentRtoDetails.plan_type === 'enterprise') ? 5 : 1,
+            active_bindings: Number(localStorage.getItem('talkme_active_bindings') || 1),
+            is_hw_bound: true,
+            expires_ts: !isNaN(expParsed) ? Math.floor(expParsed / 1000) : (startedAtTs - 60),
+            updates_ts: null,
+            max_allowed_version: 1
+        };
+    }
+
+    const storedKey = currentLicenseKey || localStorage.getItem('talkme_license') || '';
+    const storedStatus = (localStorage.getItem('talkme_license_status') || (reason === 'TRIAL_ALREADY_USED' ? 'trial' : '')).toLowerCase();
+    const rawExp = localStorage.getItem('talkme_license_expiry_raw') || '';
+    const expParsed = rawExp ? Date.parse(rawExp) : NaN;
+    const devLimit = Math.max(1, parseInt(localStorage.getItem('talkme_device_limit') || '1', 10));
+    const actBind = localStorage.getItem('talkme_active_bindings') !== null
+        ? parseInt(localStorage.getItem('talkme_active_bindings'), 10)
+        : (reason === 'DEVICE_LIMIT_REACHED' ? devLimit : null);
+
+    return {
+        source: 'local_fallback',
+        started_at_ts: startedAtTs,
+        license_key: String(storedKey).trim(),
+        license_status: storedStatus,
+        subscription_status: (localStorage.getItem('talkme_subscription_status') || '').toLowerCase(),
+        payment_mode: (localStorage.getItem('talkme_payment_mode') || '').toLowerCase(),
+        total_paid: parseFloat(localStorage.getItem('talkme_total_paid') || '0') || 0,
+        rto_payments_count: parseInt(localStorage.getItem('talkme_rto_payments_count') || '0', 10) || 0,
+        device_limit: devLimit,
+        active_bindings: actBind,
+        is_hw_bound: reason !== 'DEVICE_LIMIT_REACHED' && reason !== 'TRIAL_ALREADY_USED',
+        expires_ts: !isNaN(expParsed) ? Math.floor(expParsed / 1000) : null,
+        updates_ts: null,
+        max_allowed_version: 1
+    };
+}
+
+async function fetchServerBaselineSnapshot(safeUserId, safeEmail, timeoutMs = 3500) {
+    const startedAtTs = Math.floor(Date.now() / 1000);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const res = await fetch('/api/stripe-success', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: safeUserId, email: safeEmail, only_paid: false }),
+            signal: controller.signal
+        });
+        const data = await res.json();
+        if (data && data.success && data.license_key) {
+            return normalizePaymentSnapshot(data, 'server', startedAtTs);
+        }
+        if (data && data.success === false && !data.network_error) {
+            // Confirmado por el servidor que el usuario aún no posee ninguna fila de licencia
+            return {
+                source: 'server_empty',
+                started_at_ts: startedAtTs,
+                license_key: '',
+                license_status: '',
+                subscription_status: '',
+                payment_mode: '',
+                total_paid: 0,
+                rto_payments_count: 0,
+                device_limit: 1,
+                active_bindings: 0,
+                is_hw_bound: false,
+                expires_ts: null,
+                updates_ts: null,
+                max_allowed_version: 1
+            };
+        }
+        return null;
+    } catch (err) {
+        console.warn('⚠️ [PAYMENT-BASELINE] Lectura inicial excedió timeout o falló; usando semilla local defensiva:', err.message);
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function getPaymentSnapshotSignature(snap) {
+    if (!snap) return '';
+    return [
+        snap.license_key,
+        snap.license_status,
+        snap.subscription_status,
+        Number(snap.total_paid || 0).toFixed(2),
+        snap.rto_payments_count,
+        snap.device_limit,
+        snap.active_bindings,
+        snap.expires_ts
+    ].join('|');
+}
+
+function hasEntitlementAdvanced(baseline, currentRaw, context = {}) {
+    if (!currentRaw || !currentRaw.success || !currentRaw.license_key) return false;
+
+    const current = normalizePaymentSnapshot(currentRaw, 'poll');
+    if (!current) return false;
+
+    // 1. Condición incondicional: la licencia candidata DEBE ser comercial activa, pagada y vigente
+    if (current.license_status && current.license_status !== 'active') return false;
+    if (currentRaw.total_paid !== undefined && current.total_paid <= 0 && current.subscription_status !== 'complete') {
+        return false;
+    }
+    const nowSec = Number(currentRaw.server_now_ts) || Math.floor(Date.now() / 1000);
+    if (current.expires_ts !== null && current.expires_ts <= nowSec) {
+        return false;
+    }
+
+    const sig = getPaymentSnapshotSignature(current);
+    if (_lastRejectedPaymentSig && sig === _lastRejectedPaymentSig) {
+        return false;
+    }
+
+    const reason = (context && context.reason) || '';
+
+    // 2. Promoción Perezosa (Lazy Promotion) si la lectura inicial falló por red (local_fallback)
+    if (baseline && baseline.source === 'local_fallback') {
+        if (reason === 'DEVICE_LIMIT_REACHED' && current.active_bindings !== null && !current.is_hw_bound && current.active_bindings >= current.device_limit) {
+            _paymentBaseline = { ...current, source: 'server_promoted', started_at_ts: baseline.started_at_ts };
+            return false;
+        }
+        const activeBlockReasons = ['DEVICE_LIMIT_REACHED', 'UPGRADE_REQUIRED', 'VERSION_OUT_OF_COVERAGE', 'RTO_BLOCKED_3_STRIKES', 'RTO_BLOCKED_PAYMENT_REQUIRED', 'SETTINGS_UPGRADE'];
+        if (!baseline.license_key && activeBlockReasons.includes(reason) && (Math.floor(Date.now() / 1000) - baseline.started_at_ts) < 6) {
+            _paymentBaseline = { ...current, source: 'server_promoted', started_at_ts: baseline.started_at_ts };
+            return false;
+        }
+    }
+
+    // 3. Si el usuario no tenía ninguna licencia previa o su licencia previa NO era 'active' (ej. 'trial' o 'expired'),
+    // el paso a una licencia 'active' pagada y vigente es una activación comercial genuina.
+    if (!baseline || !baseline.license_key || (baseline.license_status && baseline.license_status !== 'active')) {
+        return true;
+    }
+
+    const isNewKey = current.license_key.toUpperCase() !== baseline.license_key.toUpperCase();
+
+    // 4. Regla específica para DEVICE_LIMIT_REACHED: exigir habilitación efectiva de capacidad para este servidor
+    if (reason === 'DEVICE_LIMIT_REACHED') {
+        if (isNewKey) return true;
+        if (current.device_limit > baseline.device_limit) return true;
+        if (current.is_hw_bound) return true;
+        if (current.active_bindings !== null && current.active_bindings < current.device_limit) return true;
+        return false;
+    }
+
+    // 5. Mutación comercial/temporal estricta respecto a baseline 'active' (Caso 4 RTO vencida, Buyout, Upgrade en Ajustes, etc.)
+    if (isNewKey) return true;
+    if (current.rto_payments_count > baseline.rto_payments_count) return true;
+    if (current.total_paid > baseline.total_paid + 0.01) return true;
+    if (baseline.subscription_status !== 'complete' && current.subscription_status === 'complete') return true;
+    if (baseline.expires_ts !== null && current.expires_ts === null) return true;
+    if (current.expires_ts !== null && current.expires_ts > (baseline.expires_ts || 0) + 60) return true;
+    if (current.device_limit > baseline.device_limit) return true;
+    if (current.max_allowed_version > baseline.max_allowed_version) return true;
+    if (current.updates_ts !== null && baseline.updates_ts !== null && current.updates_ts > baseline.updates_ts + 60) return true;
+
+    return false;
+}
+
+async function checkPaymentStatus(safeUserId, safeEmail, expectedSeq) {
+    if (expectedSeq !== undefined && expectedSeq !== _paymentPollingSessionSeq) return;
+    if (!_paymentBaselineReady || _isCheckingPayment || _isValidationInFlight) return;
+
+    _isCheckingPayment = true;
+    try {
+        const res = await fetch('/api/stripe-success', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: safeUserId, email: safeEmail, only_paid: true })
+        });
+        const data = await res.json();
+
+        if (expectedSeq !== undefined && expectedSeq !== _paymentPollingSessionSeq) return;
+
+        if (hasEntitlementAdvanced(_paymentBaseline, data, _paymentCheckoutContext || {})) {
+            const candidateSnap = normalizePaymentSnapshot(data, 'poll');
+            const candidateSig = getPaymentSnapshotSignature(candidateSnap);
+
+            logStatus((translations[currentLang] && translations[currentLang].log_stripe_confirmed) || "✅ ¡Pago confirmado por Stripe! Procesando activación...");
+
+            currentLicenseKey = data.license_key;
+            localStorage.setItem('talkme_license', currentLicenseKey);
+            localStorage.removeItem('talkme_pending_trial_welcome');
+
+            const valInput = document.getElementById('val-license');
+            if (valInput) valInput.value = currentLicenseKey;
+            const userKeyLabel = document.getElementById('user-license-key');
+            if (userKeyLabel) userKeyLabel.innerText = currentLicenseKey;
+
+            switchLauncherSection('sec-validate');
+
+            const ok = await validateLicense(true);
+            if (!ok && candidateSig) {
+                _lastRejectedPaymentSig = candidateSig;
+            }
+        }
+    } catch (e) {
+        console.error("Error comprobando pago:", e);
+    } finally {
+        _isCheckingPayment = false;
+    }
+}
+
+function startPaymentPolling(userId = 0, userEmail = '', checkoutContext = {}) {
+    stopPaymentPolling();
+    const pollSeq = _paymentPollingSessionSeq;
+
     const safeUserId = userId || (currentUser && currentUser.id) || localStorage.getItem('talkme_user_id') || 0;
     const safeEmail = userEmail || (currentUser && currentUser.email) || localStorage.getItem('talkme_email') || '';
+    const settingsModal = document.getElementById('prelaunchSettingsModal');
+    const isFromSettings = Boolean(settingsModal && !settingsModal.classList.contains('hidden'));
+    const inferredReason = checkoutContext.reason || _lastValidationErrorCode || (isFromSettings ? 'SETTINGS_UPGRADE' : '');
+
+    _paymentCheckoutContext = { ...checkoutContext, reason: inferredReason };
+    _paymentBaseline = buildLocalBaselineSeed(inferredReason);
+    _paymentBaselineReady = false;
 
     logStatus((translations[currentLang] && translations[currentLang].log_waiting_stripe) || "💳 Esperando confirmación de pago de Stripe. No cierres esta ventana...");
 
-    // Verificación inmediata inicial
-    checkPaymentStatus(safeUserId, safeEmail);
+    // Captura asíncrona acotada (timeout 3.5s con fallback garantizado a localSeedBaseline)
+    (async () => {
+        const serverSnap = await fetchServerBaselineSnapshot(safeUserId, safeEmail, 3500);
+        if (pollSeq !== _paymentPollingSessionSeq) return;
+        if (serverSnap) {
+            _paymentBaseline = serverSnap;
+        }
+        _paymentBaselineReady = true;
+    })();
 
-    // Escuchador al enfocar la ventana de Electron
-    window.onfocus = () => {
-        checkPaymentStatus(safeUserId, safeEmail);
+    // Escuchador nombrado al enfocar la ventana (limpiado deterministamente por stopPaymentPolling)
+    _paymentFocusHandler = () => {
+        if (pollSeq === _paymentPollingSessionSeq) {
+            checkPaymentStatus(safeUserId, safeEmail, pollSeq);
+        }
     };
+    window.addEventListener('focus', _paymentFocusHandler);
 
-    // Sondeo de alta frecuencia a 2000ms
+    // Primera comprobación diferida tras margen inicial prudente
+    paymentPollingInitTimer = setTimeout(() => {
+        if (pollSeq === _paymentPollingSessionSeq) {
+            checkPaymentStatus(safeUserId, safeEmail, pollSeq);
+        }
+    }, 3000);
+
+    // Sondeo periódico cada 2000ms
     paymentPollingInterval = setInterval(() => {
-        checkPaymentStatus(safeUserId, safeEmail);
+        if (pollSeq === _paymentPollingSessionSeq) {
+            checkPaymentStatus(safeUserId, safeEmail, pollSeq);
+        }
     }, 2000);
+
+    // Caducidad máxima defensiva (30 minutos) para evitar sondeos huérfanos eternos si se abandona la pestaña
+    paymentPollingExpiryTimer = setTimeout(() => {
+        if (pollSeq === _paymentPollingSessionSeq) {
+            stopPaymentPolling();
+        }
+    }, 30 * 60 * 1000);
 }
 
 async function buyLicense(planType = 'freelance', paymentMode = 'one_time') {
     if (currentLang) {
         localStorage.setItem('talkme_lang', currentLang);
     }
+    cancelPendingValidationTimers();
+    localStorage.removeItem('talkme_pending_trial_welcome');
+
     logStatus(translations[currentLang].log_redirecting_stripe || "Redirigiendo a la pasarela segura de Stripe...");
     const email = localStorage.getItem('talkme_email') || (currentUser && currentUser.email) || '';
     const userId = (currentUser && currentUser.id) || localStorage.getItem('talkme_user_id') || 0;
+    const reason = _lastValidationErrorCode || '';
     try {
         const res = await fetch('/api/create-checkout-session', {
             method: 'POST',
@@ -2907,15 +3290,12 @@ async function buyLicense(planType = 'freelance', paymentMode = 'one_time') {
         });
         const data = await res.json();
         if (data.url) {
-            // [INGENIERÍA DEFENSIVA]: Abrir mediante window.open() para que:
-            // 1. En navegador (pre-launch) sea una ventana creada por script y window.close() pueda cerrarla automáticamente.
-            // 2. En Electron (setWindowOpenHandler) se abra limpiamente en el navegador externo sin navegar la ventana principal.
+            // Iniciar baseline y sondeo seguro antes/junto a la apertura externa
+            startPaymentPolling(userId, email, { reason: reason, planType: planType, paymentMode: paymentMode });
             const popup = window.open(data.url, '_blank');
             if (!popup) {
                 window.location.href = data.url;
             }
-            // Iniciar sondeo de confirmación de pago
-            startPaymentPolling(userId, email);
         } else {
             logStatus((translations[currentLang].log_stripe_init_error || "Error iniciando Stripe: {error}").replace('{error}', data.error), 'error');
         }
@@ -2924,15 +3304,18 @@ async function buyLicense(planType = 'freelance', paymentMode = 'one_time') {
     }
 }
 
-async function validateLicense(isFromPayment = false, retryCount = 0) {
-    if (paymentPollingInterval) {
-        clearInterval(paymentPollingInterval);
-        paymentPollingInterval = null;
-    }
+async function validateLicense(isFromPayment = false, retryCount = 0, inheritedSeq = null) {
+    cancelPendingValidationTimers();
+    const mySeq = (inheritedSeq !== null) ? inheritedSeq : (++_validationSeq);
+    _isValidationInFlight = true;
+
     const btnValidate = document.getElementById('btn-validate-license');
-    if (!btnValidate) return;
+    if (!btnValidate) {
+        _isValidationInFlight = false;
+        return false;
+    }
+    const defaultBtnLabel = (translations[currentLang] && translations[currentLang].btn_validate) || "Verificar Licencia y Hardware";
     btnValidate.disabled = true;
-    const originalText = btnValidate.innerText;
     const verifyingText = (translations[currentLang] && translations[currentLang].verifying) || "Validando...";
     btnValidate.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 6px; animation: spin 2s linear infinite;"><path d="M5 2h14M5 22h14M19 2v4a7 7 0 0 1-7 7 7 7 0 0 1-7-7V2M19 22v-4a7 7 0 0 0-7-7 7 7 0 0 0-7 7v4"></path></svg> <span style="vertical-align: middle;">${verifyingText}</span>`;
     try {
@@ -2946,7 +3329,17 @@ async function validateLicense(isFromPayment = false, retryCount = 0) {
         });
         const data = await res.json();
 
+        // Descartar silenciosamente si esta petición quedó obsoleta frente a otra acción o validación más reciente
+        if (mySeq !== _validationSeq) {
+            return false;
+        }
+
         if (data.success) {
+            stopPaymentPolling();
+            _lastValidationErrorCode = '';
+            const effectiveKey = data.license_key || licenseKey;
+            currentLicenseKey = effectiveKey;
+
             // INTERCEPTOR DE SEGURIDAD OFFLINE (Surgical Fix)
             if (data.mode === 'OFFLINE' && data.warningCode) {
                 const lang = currentLang || 'es';
@@ -2957,7 +3350,11 @@ async function validateLicense(isFromPayment = false, retryCount = 0) {
                 const finalText = `${mainMessage}\n\n${strikesLabel} ${strikesRemaining}/3`;
                 showCustomAlert(title, finalText, false);
             }
-            localStorage.setItem('talkme_license', licenseKey);
+            localStorage.setItem('talkme_license', effectiveKey);
+            document.getElementById('val-license').value = effectiveKey;
+            const userKeyLabel = document.getElementById('user-license-key');
+            if (userKeyLabel) userKeyLabel.innerText = effectiveKey;
+
             localStorage.setItem('talkme_license_expiry', data.expiration_date || '');
             if (data.license_status) {
                 localStorage.setItem('talkme_license_status', data.license_status);
@@ -2977,13 +3374,13 @@ async function validateLicense(isFromPayment = false, retryCount = 0) {
             if (data.active_bindings) localStorage.setItem('talkme_active_bindings', data.active_bindings);
             if (data.total_price !== undefined) localStorage.setItem('talkme_total_price', data.total_price);
             if (data.total_paid !== undefined) localStorage.setItem('talkme_total_paid', data.total_paid);
+            if (data.rto_payments_count !== undefined) localStorage.setItem('talkme_rto_payments_count', data.rto_payments_count);
+            if (data.subscription_status) localStorage.setItem('talkme_subscription_status', data.subscription_status);
             if (data.version_channel) {
-                // Solo una validación ONLINE confirma conectividad real; la respuesta OFFLINE también trae version_channel
                 const isOnlineValidation = (data.mode !== 'OFFLINE');
                 _talkmeRealOnline = isOnlineValidation;
                 let channelToUse = data.version_channel;
                 if (!isOnlineValidation) {
-                    // Priorizar el último canal real recibido online (conserva days_remaining y cobertura exactos)
                     try {
                         const stored = JSON.parse(localStorage.getItem('talkme_version_channel') || 'null');
                         if (stored && stored.status) channelToUse = stored;
@@ -2997,13 +3394,11 @@ async function validateLicense(isFromPayment = false, retryCount = 0) {
                 }
                 renderVersionUpdatesChannel(currentLang);
             }
-            document.getElementById('sec-validate').style.display = 'none';
-            document.getElementById('sec-stripe').style.display = 'none';
-            const secRtoOk = document.getElementById('sec-rto-renewal');
-            if (secRtoOk) secRtoOk.style.display = 'none';
-            const dashOk = document.querySelector('.dashboard');
-            if (dashOk) dashOk.classList.remove('has-rto-renewal');
-            document.getElementById('sec-start-server').style.display = 'block';
+
+            btnValidate.disabled = false;
+            btnValidate.innerText = defaultBtnLabel;
+
+            switchLauncherSection('sec-start-server', { closeModals: !data.warningCode });
             document.getElementById('motor-status').innerText = translations[currentLang].btn_validate_active;
             document.getElementById('motor-status').style.color = '#00ff88';
             const headerActions = document.getElementById('globalLangSwitcher');
@@ -3023,70 +3418,80 @@ async function validateLicense(isFromPayment = false, retryCount = 0) {
             }
             downloadModel(currentLang);
 
-            // [MURPHY SHIELD]: Si proviene de un primer registro, desplegar la fiesta de bienvenida
-            // y posponer la comprobación de descarga pesada hasta que el usuario pulse "Ingresar".
-            if (localStorage.getItem('talkme_pending_trial_welcome') === 'true') {
+            // [MURPHY SHIELD]: Mostrar bienvenida gratuita EXCLUSIVAMENTE cuando la licencia activa sea 'trial'
+            const isActualTrial = String(data.license_status || '').toLowerCase() === 'trial';
+            if (isActualTrial && localStorage.getItem('talkme_pending_trial_welcome') === 'true') {
                 showTrialWelcomeModal(data);
             } else {
+                if (!isActualTrial) {
+                    localStorage.removeItem('talkme_pending_trial_welcome');
+                }
                 checkAndPromptTranslateDownload();
             }
+            _isValidationInFlight = false;
+            return true;
         } else {
-            // Reintento silencioso si la llamada proviene inmediatamente de una confirmación de pago
+            // Reintento silencioso si la llamada proviene inmediatamente de una confirmación de pago real
             if (isFromPayment && retryCount < 3) {
                 logStatus((translations[currentLang] && translations[currentLang].log_syncing_payment) || "⌛ Sincronizando activación de pago con el servidor central...", 'warning');
-                setTimeout(() => {
-                    validateLicense(true, retryCount + 1);
+                _validateRetryTimer = setTimeout(() => {
+                    if (mySeq === _validationSeq) {
+                        validateLicense(true, retryCount + 1, mySeq);
+                    }
                 }, 1500);
-                return;
+                return false;
             }
 
-            logStatus((translations[currentLang].log_validation_error || "Error Soberanía: {error}").replace('{error}', getLocalizedApiError(data.error, data.error_code)), 'error');
+            _isValidationInFlight = false;
+            _lastValidationErrorCode = data.error_code || '';
+            localStorage.removeItem('talkme_pending_trial_welcome');
+            localStorage.setItem('talkme_session_active', 'false');
+            btnValidate.disabled = false;
+            btnValidate.innerText = defaultBtnLabel;
+
+            const errText = String(data.error || '');
+            logStatus((translations[currentLang].log_validation_error || "Error Soberanía: {error}").replace('{error}', getLocalizedApiError(errText, data.error_code)), 'error');
 
             // [MURPHY SHIELD]: Intercepción quirúrgica si se requiere renovación de cuota Rent-to-Own
             if (data.error_code === 'RTO_PAYMENT_REQUIRED') {
                 showRtoRenewalScreen(data.rto_details || {});
-                return;
+                return false;
             }
 
-            // Si el error es por expiración, bloqueo por versión no cubierta, abuso de prueba o impagos de suscripción
             const blockedCodes = ['LICENSE_EXPIRED', 'UPGRADE_REQUIRED', 'VERSION_OUT_OF_COVERAGE', 'TRIAL_ALREADY_USED', 'RTO_BLOCKED_PAYMENT_REQUIRED', 'RTO_BLOCKED_3_STRIKES'];
-            if (blockedCodes.includes(data.error_code) || data.error.includes("expirado") || data.error.includes("bloqueada") || data.error.includes("consumido") || data.error.includes("adquiera una licencia") || data.error.includes("actualización")) {
-
-                // Alertas estilizadas y redirección directa con mapeo de traducción local
-                const localizedError = getLocalizedApiError(data.error, data.error_code);
+            if (blockedCodes.includes(data.error_code) || errText.includes("expirado") || errText.includes("bloqueada") || errText.includes("consumido") || errText.includes("adquiera una licencia") || errText.includes("actualización")) {
+                const localizedError = getLocalizedApiError(errText, data.error_code);
                 showCustomAlert(translations[currentLang].alert_emergency_title || "Aviso de Licencia", localizedError, false);
 
-                setTimeout(() => {
-                    // Ocultamos la pantalla de verificación
-                    document.getElementById('sec-validate').style.display = 'none';
-                    // Mostramos directamente el panel de Stripe con las opciones de adquisición
-                    document.getElementById('sec-stripe').style.display = 'block';
-
-                    // Rellenamos el email autenticado en el banner de Stripe
-                    const email = localStorage.getItem('talkme_email') || '';
-                    document.getElementById('logged-email').innerText = email;
+                _validateRedirectTimer = setTimeout(() => {
+                    if (mySeq !== _validationSeq) return;
+                    switchLauncherSection('sec-stripe');
+                    const emailStored = localStorage.getItem('talkme_email') || '';
+                    document.getElementById('logged-email').innerText = emailStored;
                     const btnKey = document.getElementById('btnOpenPrelaunchSettings');
                     if (btnKey) btnKey.style.display = 'none';
                 }, 3000);
-
             } else {
-                const localizedError = getLocalizedApiError(data.error, data.error_code);
+                const localizedError = getLocalizedApiError(errText, data.error_code);
                 showCustomAlert(translations[currentLang].alert_emergency_title || "Aviso de Licencia", localizedError, false);
 
-                setTimeout(() => {
-                    document.getElementById('sec-validate').style.display = 'none';
-                    document.getElementById('sec-login').style.display = 'block';
-                    btnValidate.disabled = false;
-                    btnValidate.innerText = originalText;
+                _validateRedirectTimer = setTimeout(() => {
+                    if (mySeq !== _validationSeq) return;
+                    switchLauncherSection('sec-login');
                     const btnKey = document.getElementById('btnOpenPrelaunchSettings');
                     if (btnKey) btnKey.style.display = 'none';
                 }, 3000);
             }
+            return false;
         }
     } catch (e) {
-        logStatus(translations[currentLang].log_net_error_validation || "Error de red validando la licencia.", 'error');
-        btnValidate.disabled = false;
-        btnValidate.innerText = originalText;
+        if (mySeq === _validationSeq) {
+            _isValidationInFlight = false;
+            logStatus(translations[currentLang].log_net_error_validation || "Error de red validando la licencia.", 'error');
+            btnValidate.disabled = false;
+            btnValidate.innerText = defaultBtnLabel;
+        }
+        return false;
     }
 }
 
@@ -3992,6 +4397,12 @@ function closeDeregisterConfirm() {
 }
 
 function clearLocalSessionState() {
+    stopPaymentPolling();
+    cancelPendingValidationTimers();
+    _validationSeq++;
+    _isValidationInFlight = false;
+    _lastValidationErrorCode = '';
+
     const keysToRemove = [
         'talkme_email',
         'talkme_user_id',
@@ -4005,7 +4416,10 @@ function clearLocalSessionState() {
         'talkme_active_bindings',
         'talkme_total_price',
         'talkme_total_paid',
+        'talkme_rto_payments_count',
+        'talkme_subscription_status',
         'talkme_pending_trial_welcome',
+        'talkme_trial_initial_days',
         'talkme_version_channel'
     ];
     keysToRemove.forEach(k => localStorage.removeItem(k));
@@ -4082,6 +4496,8 @@ function executeLogout() {
     closeLogoutWarning();
     document.getElementById('prelaunchSettingsModal').classList.add('hidden');
     document.getElementById('prelaunchSettingsModal').style.display = 'none';
+    const trialModal = document.getElementById('modalTrialWelcome');
+    if (trialModal) trialModal.style.display = 'none';
 
     const dashboard = document.querySelector('.dashboard');
     if (dashboard) {
@@ -4091,11 +4507,7 @@ function executeLogout() {
     }
 
     document.getElementById('btnOpenPrelaunchSettings').style.display = 'none';
-    document.getElementById('sec-login').style.display = 'block';
-    document.getElementById('sec-register').style.display = 'none';
-    document.getElementById('sec-stripe').style.display = 'none';
-    document.getElementById('sec-validate').style.display = 'none';
-    document.getElementById('sec-start-server').style.display = 'none';
+    switchLauncherSection('sec-login', { manageStatusPanel: true, closeModals: true });
     document.getElementById('log-email').value = '';
     document.getElementById('log-pass').value = '';
     document.getElementById('val-license').value = '';
@@ -6693,6 +7105,7 @@ async function pollTranslateDownloadProgress() {
 function showTrialWelcomeModal(validateData) {
     if (typeof validateData === 'number') {
         validateData = {
+            license_status: 'trial',
             trial_duration_days: validateData,
             expires_raw: new Date(Date.now() + validateData * 86400000).toISOString(),
             license_key: localStorage.getItem('talkme_license') || 'TLKM-TRIAL-2026'
@@ -6703,6 +7116,17 @@ function showTrialWelcomeModal(validateData) {
     } else if (window._currentTrialWelcomeData) {
         validateData = window._currentTrialWelcomeData;
     }
+
+    // Defensa en profundidad: jamás mostrar el certificado de evaluación gratuita sobre una licencia comercial pagada
+    const effectiveStatus = String((validateData && validateData.license_status) || localStorage.getItem('talkme_license_status') || '').toLowerCase();
+    if (effectiveStatus && effectiveStatus !== 'trial') {
+        localStorage.removeItem('talkme_pending_trial_welcome');
+        if (typeof checkAndPromptTranslateDownload === 'function') {
+            checkAndPromptTranslateDownload();
+        }
+        return;
+    }
+
     const modal = document.getElementById('modalTrialWelcome');
     if (!modal) return;
 
@@ -6928,6 +7352,7 @@ function showRtoRenewalScreen(details) {
 async function executeRtoMonthlyPayment() {
     const licenseKey = (_currentRtoDetails && _currentRtoDetails.license_key) || localStorage.getItem('talkme_license') || '';
     const lang = currentLang || 'es';
+    localStorage.removeItem('talkme_pending_trial_welcome');
     logStatus(translations[lang].log_redirecting_stripe || "Redirigiendo a la pasarela segura de Stripe...");
 
     try {
@@ -6943,13 +7368,13 @@ async function executeRtoMonthlyPayment() {
         });
         const data = await res.json();
         if (data.success && data.url) {
+            const email = (_currentRtoDetails && _currentRtoDetails.email) || localStorage.getItem('talkme_email') || '';
+            const userId = (_currentRtoDetails && _currentRtoDetails.user_id) || localStorage.getItem('talkme_user_id') || 0;
+            startPaymentPolling(userId, email, { reason: 'RTO_PAYMENT_REQUIRED', type: 'monthly' });
             const popup = window.open(data.url, '_blank');
             if (!popup) {
                 window.location.href = data.url;
             }
-            const email = (_currentRtoDetails && _currentRtoDetails.email) || localStorage.getItem('talkme_email') || '';
-            const userId = (_currentRtoDetails && _currentRtoDetails.user_id) || localStorage.getItem('talkme_user_id') || 0;
-            startPaymentPolling(userId, email);
         } else {
             const plan = (_currentRtoDetails && _currentRtoDetails.plan_type) || 'freelance';
             buyLicense(plan, 'rent_to_own');
@@ -6967,6 +7392,7 @@ async function executeRtoMonthlyPayment() {
 async function executeRtoBuyoutPayment() {
     const licenseKey = (_currentRtoDetails && _currentRtoDetails.license_key) || localStorage.getItem('talkme_license') || '';
     const lang = currentLang || 'es';
+    localStorage.removeItem('talkme_pending_trial_welcome');
     logStatus(translations[lang].log_redirecting_stripe || "Redirigiendo a la pasarela segura de Stripe...");
 
     try {
@@ -6982,13 +7408,13 @@ async function executeRtoBuyoutPayment() {
         });
         const data = await res.json();
         if (data.success && data.url) {
+            const email = (_currentRtoDetails && _currentRtoDetails.email) || localStorage.getItem('talkme_email') || '';
+            const userId = (_currentRtoDetails && _currentRtoDetails.user_id) || localStorage.getItem('talkme_user_id') || 0;
+            startPaymentPolling(userId, email, { reason: 'RTO_PAYMENT_REQUIRED', type: 'buyout' });
             const popup = window.open(data.url, '_blank');
             if (!popup) {
                 window.location.href = data.url;
             }
-            const email = (_currentRtoDetails && _currentRtoDetails.email) || localStorage.getItem('talkme_email') || '';
-            const userId = (_currentRtoDetails && _currentRtoDetails.user_id) || localStorage.getItem('talkme_user_id') || 0;
-            startPaymentPolling(userId, email);
         } else {
             const plan = (_currentRtoDetails && _currentRtoDetails.plan_type) || 'freelance';
             buyLicense(plan, 'one_time');

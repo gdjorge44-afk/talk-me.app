@@ -330,28 +330,94 @@ app.post('/api/register', async (req, res) => {
     }
 });
 
-// Endpoint de Stripe Success para capturar y asociar la última licencia activa
+// Endpoint de Stripe Success para capturar y asociar la última licencia activa (o baseline pre-pago)
 app.post('/api/stripe-success', async (req, res) => {
-    const { session_id, user_id, email } = req.body;
+    const { session_id, user_id, email, only_paid } = req.body || {};
+    const wantOnlyPaid = Boolean(only_paid);
+    const hwId = generateHardwareFingerprint() || '';
     try {
-        console.log(`💳 [STRIPE SUCCESS] Solicitando licencia para sesión ${session_id}, usuario ${user_id}, email ${email}`);
+        console.log(`💳 [STRIPE SUCCESS] Consultando licencia (only_paid=${wantOnlyPaid}) para sesión ${session_id || 'poll'}, usuario ${user_id || 0}, email ${email || ''}`);
 
-        // Consultar a la API central para buscar la última licencia activa o trial para este usuario
         const response = await axios.post(`${API_URL}?action=get_latest_license`, {
             user_id: user_id,
-            email: email
+            email: email,
+            hw_id: hwId,
+            only_paid: wantOnlyPaid
         }, axiosConfig);
 
-        if (response.data.success) {
-            res.json({
-                success: true,
-                license_key: response.data.license_key
-            });
-        } else {
-            res.status(400).json({ success: false, error: response.data.error || "No se encontró licencia activa." });
+        const apiData = response.data || {};
+
+        // Defensa en profundidad (Ley de Murphy): si el cliente exige only_paid y la API remota aún devolviera un estado no activo (ej. 'trial' o 'expired'), bloquear falso positivo
+        if (wantOnlyPaid && apiData.success) {
+            const st = String(apiData.license_status || '').toLowerCase();
+            if (st && st !== 'active') {
+                return res.status(200).json({
+                    success: false,
+                    pending: true,
+                    user_id: apiData.user_id || user_id || 0,
+                    license_status: apiData.license_status,
+                    error: "Esperando confirmación de licencia comercial activa."
+                });
+            }
+            if (apiData.total_paid !== undefined && apiData.amount_paid !== undefined) {
+                const paidVal = Math.max(parseFloat(apiData.total_paid) || 0, parseFloat(apiData.amount_paid) || 0);
+                const subSt = String(apiData.subscription_status || '').toLowerCase();
+                if (paidVal <= 0 && subSt !== 'complete') {
+                    return res.status(200).json({
+                        success: false,
+                        pending: true,
+                        user_id: apiData.user_id || user_id || 0,
+                        license_status: apiData.license_status,
+                        error: "Esperando confirmación de cobro en Stripe."
+                    });
+                }
+            }
+            if (apiData.expires_ts !== undefined && apiData.expires_ts !== null) {
+                const nowSec = Number(apiData.server_now_ts) || Math.floor(Date.now() / 1000);
+                if (Number(apiData.expires_ts) <= nowSec) {
+                    return res.status(200).json({
+                        success: false,
+                        pending: true,
+                        user_id: apiData.user_id || user_id || 0,
+                        license_status: apiData.license_status,
+                        error: "La licencia previa sigue vencida; esperando renovación."
+                    });
+                }
+            }
         }
+
+        if (apiData.success && apiData.license_key) {
+            return res.json({
+                ...apiData,
+                success: true,
+                license_key: apiData.license_key
+            });
+        }
+
+        if (wantOnlyPaid) {
+            return res.status(200).json({
+                success: false,
+                pending: true,
+                user_id: apiData.user_id || user_id || 0,
+                error: apiData.error || "Esperando confirmación de licencia activa."
+            });
+        }
+
+        return res.status(400).json({
+            success: false,
+            user_id: apiData.user_id || user_id || 0,
+            error: apiData.error || "No se encontró licencia activa."
+        });
     } catch (error) {
         console.error("❌ Error verificando compra en Stripe:", error.message);
+        if (wantOnlyPaid) {
+            return res.status(200).json({
+                success: false,
+                pending: true,
+                network_error: true,
+                error: "Error temporal de red comprobando activación."
+            });
+        }
         res.status(500).json({ success: false, error: "Error de red buscando licencia activa." });
     }
 });
@@ -360,11 +426,11 @@ app.post('/api/stripe-success', async (req, res) => {
 app.post('/api/login', async (req, res) => {
     try {
         const { email, password } = req.body;
+        const currentHwId = generateHardwareFingerprint() || '';
         console.log(`🌐 [API REAL] Login de usuario: ${email}`);
-        const response = await axios.post(`${API_URL}?action=login`, { email, password }, axiosConfig);
+        const response = await axios.post(`${API_URL}?action=login`, { email, password, hw_id: currentHwId }, axiosConfig);
 
         if (response.data.success) {
-            const currentHwId = generateHardwareFingerprint();
             syncTelemetryQueue(currentHwId, API_URL, API_SECRET_KEY);
         }
 
@@ -705,10 +771,11 @@ app.post('/api/validate-system', async (req, res) => {
             const deviceLimit = response.data.device_limit || 1;
             const activeBindings = response.data.active_bindings || 1;
             const planType = response.data.plan_type || (deviceLimit >= 5 ? 'enterprise' : 'freelance');
+            const effectiveLicenseKey = response.data.license_key || licenseKey;
 
             generateOfflineToken(
                 hwId,
-                licenseKey,
+                effectiveLicenseKey,
                 response.data.email,
                 response.data.user_id,
                 expirationDateISO,
@@ -732,7 +799,8 @@ app.post('/api/validate-system', async (req, res) => {
                 message: response.data.message,
                 hw_id: hwId,
                 mode: 'ONLINE',
-                license_key: licenseKey,
+                license_key: effectiveLicenseKey,
+                failover_from: response.data.failover_from || undefined,
                 expiration_date: expirationDateFormated,
                 expires_raw: expirationDateISO,
                 trial_duration_days: response.data.trial_duration_days || undefined,
@@ -742,6 +810,8 @@ app.post('/api/validate-system', async (req, res) => {
                 payment_mode: response.data.payment_mode,
                 total_price: response.data.total_price,
                 total_paid: response.data.total_paid,
+                rto_payments_count: response.data.rto_payments_count,
+                subscription_status: response.data.subscription_status,
                 license_status: response.data.license_status || 'active',
                 version_channel: response.data.version_channel || null
             });

@@ -1,0 +1,5 @@
+php -S localhost:8080 -t "F:\Talk-me\Octubre\Talk.me_v60_22-07-26  - edit - copia 09-09-2026-21-10-26\web_infrastructure\translation-studio"
+
+
+
+ENTRAR EN: http://localhost:8080/translation_studio.html
