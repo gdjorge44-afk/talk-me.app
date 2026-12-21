@@ -3292,10 +3292,7 @@ async function buyLicense(planType = 'freelance', paymentMode = 'one_time') {
         if (data.url) {
             // Iniciar baseline y sondeo seguro antes/junto a la apertura externa
             startPaymentPolling(userId, email, { reason: reason, planType: planType, paymentMode: paymentMode });
-            const popup = window.open(data.url, '_blank');
-            if (!popup) {
-                window.location.href = data.url;
-            }
+            openExternalCheckout(data.url);
         } else {
             logStatus((translations[currentLang].log_stripe_init_error || "Error iniciando Stripe: {error}").replace('{error}', data.error), 'error');
         }
@@ -7347,6 +7344,20 @@ function showRtoRenewalScreen(details) {
 }
 
 /**
+ * Abre la pasarela de pago Stripe en una única ventana externa.
+ * En Electron, setWindowOpenHandler ya invoca shell.openExternal(url) y devuelve
+ * { action: 'deny' } (haciendo que window.open retorne null), por lo que no debe
+ * ejecutarse el fallback a window.location.href (que dispararía will-navigate y abriría una 2ª ventana).
+ */
+function openExternalCheckout(url) {
+    const isElectron = typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron');
+    const popup = window.open(url, '_blank');
+    if (!popup && !isElectron) {
+        window.location.href = url;
+    }
+}
+
+/**
  * Ejecuta el pago de la cuota mensual ordinaria RTO a través de la pasarela Stripe exacta.
  */
 async function executeRtoMonthlyPayment() {
@@ -7371,10 +7382,7 @@ async function executeRtoMonthlyPayment() {
             const email = (_currentRtoDetails && _currentRtoDetails.email) || localStorage.getItem('talkme_email') || '';
             const userId = (_currentRtoDetails && _currentRtoDetails.user_id) || localStorage.getItem('talkme_user_id') || 0;
             startPaymentPolling(userId, email, { reason: 'RTO_PAYMENT_REQUIRED', type: 'monthly' });
-            const popup = window.open(data.url, '_blank');
-            if (!popup) {
-                window.location.href = data.url;
-            }
+            openExternalCheckout(data.url);
         } else {
             const plan = (_currentRtoDetails && _currentRtoDetails.plan_type) || 'freelance';
             buyLicense(plan, 'rent_to_own');
@@ -7411,10 +7419,7 @@ async function executeRtoBuyoutPayment() {
             const email = (_currentRtoDetails && _currentRtoDetails.email) || localStorage.getItem('talkme_email') || '';
             const userId = (_currentRtoDetails && _currentRtoDetails.user_id) || localStorage.getItem('talkme_user_id') || 0;
             startPaymentPolling(userId, email, { reason: 'RTO_PAYMENT_REQUIRED', type: 'buyout' });
-            const popup = window.open(data.url, '_blank');
-            if (!popup) {
-                window.location.href = data.url;
-            }
+            openExternalCheckout(data.url);
         } else {
             const plan = (_currentRtoDetails && _currentRtoDetails.plan_type) || 'freelance';
             buyLicense(plan, 'one_time');
