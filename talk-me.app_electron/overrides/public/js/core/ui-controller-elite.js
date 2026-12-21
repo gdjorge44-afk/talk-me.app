@@ -3876,7 +3876,7 @@ async function pttDown() {
     const tt = document.getElementById('transcriptionText');
     const vw = document.getElementById('voiceWave');
     if (tb) tb.classList.add('show');
-    if (tt && !tt.textContent.trim()) tt.textContent = (window.localesData?.chat?.status_listening || 'Escuchando...');
+    if (tt) tt.textContent = (window.localesData?.chat?.status_listening || 'Escuchando...');
     if (vw) vw.classList.add('active');
 
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -3930,6 +3930,10 @@ async function pttDown() {
 
 function pttUp() {
     isPTTActive = false;
+    const vw = document.getElementById('voiceWave');
+    if (vw) vw.classList.remove('active');
+    const tb = document.getElementById('transcriptionBox');
+    if (tb) tb.classList.remove('show');
     const currentMasterDeviceId = (typeof audioDeviceSelect !== 'undefined' && audioDeviceSelect && audioDeviceSelect.value) || localStorage.getItem('talkme_preferred_audio_input') || localStorage.getItem('talkme_deviceId') || '';
     const isNativeMaster = typeof window.isNativeDeviceId === 'function' && window.isNativeDeviceId(currentMasterDeviceId);
     if (isNativeMaster) {
