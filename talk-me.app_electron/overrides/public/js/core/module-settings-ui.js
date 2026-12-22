@@ -2168,7 +2168,7 @@ export class SettingsUI {
                                 <circle cx="85" cy="105" r="6" fill="#00ff88" /> <!-- Led de Estado Activo -->
                                 <circle cx="65" cy="105" r="4" fill="#ffffff" opacity="0.8" />
                                 <text x="60" y="154" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold" text-anchor="middle">${net.master_server || 'SERVIDOR MASTER'}</text>
-                                <text x="60" y="174" fill="var(--accent-secondary)" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle">192.168.1.150:3000</text>
+                                <text x="60" y="179" fill="var(--accent-secondary)" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle">192.168.1.150:3000</text>
                                 <rect x="15" y="3" width="90" height="22" rx="4" fill="#111" stroke="var(--accent-secondary)" stroke-width="1.5" />
                                 <text x="60" y="18" fill="var(--accent-secondary)" font-size="12" font-family="'Outfit', sans-serif" font-weight="bold" text-anchor="middle">★ ${net.licensed || 'LICENCIADO'}</text>
                             </g>
@@ -2201,7 +2201,7 @@ export class SettingsUI {
                                 <rect x="13" y="8" width="39" height="20" fill="#0c0c0e" />
                                 <text x="32" y="21" fill="#00ff88" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                                 <text x="70" y="24" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device1 || 'Dispositivo 1: PC Principal (Cable)'}</text>
-                                <text x="70" y="43" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                                <text x="70" y="48" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                             </g>
 
                             <!-- 4. PC Cliente 2 (Cable) -> Dispositivo 2 -->
@@ -2211,7 +2211,7 @@ export class SettingsUI {
                                 <rect x="13" y="8" width="39" height="20" fill="#0c0c0e" />
                                 <text x="32" y="21" fill="#00ff88" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                                 <text x="70" y="24" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device2 || 'Dispositivo 2: PC Apoyo (Cable)'}</text>
-                                <text x="70" y="43" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                                <text x="70" y="48" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                             </g>
 
                             <!-- 5. Laptop Cliente 3 (Wi-Fi) -> Dispositivo 3 -->
@@ -2221,7 +2221,7 @@ export class SettingsUI {
                                 <line x1="2" y1="31" x2="58" y2="31" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
                                 <text x="30" y="21" fill="#00ff88" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                                 <text x="70" y="20" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device3 || 'Dispositivo 3: Portátil (Wi-Fi)'}</text>
-                                <text x="70" y="38" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                                <text x="70" y="43" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                             </g>
 
                             <!-- 6. Tablet Cliente 4 (Wi-Fi) -> Dispositivo 4 -->
@@ -2231,7 +2231,7 @@ export class SettingsUI {
                                 <circle cx="24" cy="38" r="2" fill="#ffffff" />
                                 <text x="24" y="24" fill="#00ff88" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                                 <text x="60" y="22" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device4 || 'Dispositivo 4: Tablet (Wi-Fi)'}</text>
-                                <text x="60" y="40" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                                <text x="60" y="45" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                             </g>
 
                             <!-- 7. Móvil Cliente 5 (Wi-Fi) -> Dispositivo 5 -->
@@ -2241,7 +2241,7 @@ export class SettingsUI {
                                 <circle cx="20" cy="35" r="1.5" fill="#ffffff" />
                                 <text x="20" y="21" fill="#00ff88" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                                 <text x="55" y="20" fill="var(--text-primary)" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device5 || 'Dispositivo 5: Teléfono Móvil (Wi-Fi)'}</text>
-                                <text x="55" y="38" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                                <text x="55" y="43" fill="var(--accent-secondary)" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                             </g>
                         </svg>
                     </div>`;

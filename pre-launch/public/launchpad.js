@@ -5837,25 +5837,21 @@ function renderPrelaunchGuide(guideData, container, lang) {
             // Network best practices diagram injection
             if (card.id === 'network_best_practices' && itemIdx === 0) {
                 const diagDiv = document.createElement('div');
-                diagDiv.innerHTML = `<div class="network-diagram-container" style="width: 100%; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 15px; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.05); margin: 8px 0;">
+                diagDiv.innerHTML = `<div class="network-diagram-container" style="width: 100%; background: transparent; padding: 15px; box-sizing: border-box; border: none; margin: 8px 0;">
                     <svg viewBox="0 0 940 440" width="100%" xmlns="http://www.w3.org/2000/svg" style="display: block; overflow: visible; height: auto;">
                         <defs>
                             <linearGradient id="gradMaster" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stop-color="#FF6B35" />
-                                <stop offset="100%" stop-color="#FF9E79" />
+                                <stop offset="100%" stop-color="#FF6B35" />
                             </linearGradient>
                             <linearGradient id="gradRouter" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stop-color="#7B68EE" />
-                                <stop offset="100%" stop-color="#B2A8FF" />
+                                <stop offset="100%" stop-color="#7B68EE" />
                             </linearGradient>
                             <linearGradient id="gradClients" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stop-color="#4F5D75" />
-                                <stop offset="100%" stop-color="#8D99AE" />
+                                <stop offset="100%" stop-color="#4F5D75" />
                             </linearGradient>
-                            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                                <feGaussianBlur stdDeviation="6" result="blur" />
-                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                            </filter>
                         </defs>
                         <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
                             <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255, 255, 255, 0.02)" stroke-width="1" />
@@ -5865,13 +5861,13 @@ function renderPrelaunchGuide(guideData, container, lang) {
                         <path d="M 327 80 L 327 170" stroke="#7E7E8A" stroke-width="2" stroke-dasharray="4,4" />
 
                         <g transform="translate(255, -5)">
-                            <path d="M 15 60 a 25 25 0 0 1 30 -25 a 35 35 0 0 1 65 5 a 25 25 0 0 1 20 40 l -115 0 a 20 20 0 0 1 0 -20 z" fill="rgba(110, 110, 122, 0.15)" stroke="#7E7E8A" stroke-width="2.5" filter="url(#glow)" />
+                            <path d="M 15 60 a 25 25 0 0 1 30 -25 a 35 35 0 0 1 65 5 a 25 25 0 0 1 20 40 l -115 0 a 20 20 0 0 1 0 -20 z" fill="rgba(110, 110, 122, 0.15)" stroke="#7E7E8A" stroke-width="2.5" />
                             <text x="72" y="58" fill="#ffffff" font-size="15" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.internet || 'INTERNET'}</text>
                             <text x="72" y="74" fill="#7E7E8A" font-size="12" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.optional || 'OPCIONAL'}</text>
                         </g>
 
                         <path d="M 140 190 L 310 190" stroke="#FF6B35" stroke-width="3" stroke-dasharray="0" />
-                        <circle cx="225" cy="190" r="4" fill="#ffffff" filter="url(#glow)" />
+                        <circle cx="225" cy="190" r="4" fill="#ffffff" />
                         <text x="225" y="174" fill="#7E7E8A" font-size="12" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.ethernet_cable || 'ETHERNET CABLE RJ45'}</text>
 
                         <path d="M 380 180 L 410 180 L 410 38 L 570 38" stroke="#7B68EE" stroke-width="2.5" fill="none" />
@@ -5880,7 +5876,7 @@ function renderPrelaunchGuide(guideData, container, lang) {
                         <path d="M 380 192 L 430 192 L 430 113 L 570 113" stroke="#7B68EE" stroke-width="2.5" fill="none" />
                         <text x="490" y="103" fill="#7B68EE" font-size="12" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.ethernet_red || 'Red Ethernet / Cable LAN'}</text>
 
-                        <text x="470" y="245" fill="#7B68EE" font-size="14" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle" filter="url(#glow)">${net.wifi_label || 'WIFI / WLAN'}</text>
+                        <text x="470" y="245" fill="#7B68EE" font-size="14" font-family="'Outfit', sans-serif" font-weight="extrabold" text-anchor="middle">${net.wifi_label || 'WIFI / WLAN'}</text>
 
                         <path d="M 435 90 A 80 80 0 0 1 435 250" stroke="#7B68EE" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-dasharray="4,4" opacity="0.25" />
                         <path d="M 470 50 A 130 130 0 0 1 470 300" stroke="#7B68EE" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-dasharray="4,4" opacity="0.15" />
@@ -5901,20 +5897,20 @@ function renderPrelaunchGuide(guideData, container, lang) {
                         <path d="M 370 190 L 595 350" stroke="#7B68EE" stroke-width="1.5" stroke-dasharray="3,3" opacity="0.5" />
 
                         <g transform="translate(30, 120)">
-                            <rect x="10" y="10" width="100" height="120" rx="8" fill="url(#gradMaster)" filter="url(#glow)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                            <rect x="10" y="10" width="100" height="120" rx="8" fill="url(#gradMaster)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
                             <line x1="25" y1="35" x2="95" y2="35" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
                             <line x1="25" y1="55" x2="95" y2="55" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
                             <line x1="25" y1="75" x2="95" y2="75" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
-                            <circle cx="85" cy="105" r="6" fill="#00ff88" filter="url(#glow)" />
+                            <circle cx="85" cy="105" r="6" fill="#00ff88" />
                             <circle cx="65" cy="105" r="4" fill="#ffffff" opacity="0.8" />
                             <text x="60" y="154" fill="#ffffff" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold" text-anchor="middle">${net.master_server || 'SERVIDOR MASTER'}</text>
-                            <text x="60" y="174" fill="#FF6B35" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle">192.168.1.150:3000</text>
+                            <text x="60" y="179" fill="#FF6B35" font-size="14" font-family="monospace" font-weight="bold" text-anchor="middle">192.168.1.150:3000</text>
                             <rect x="15" y="3" width="90" height="22" rx="4" fill="#111" stroke="#FF6B35" stroke-width="1.5" />
                             <text x="60" y="18" fill="#FF6B35" font-size="12" font-family="'Outfit', sans-serif" font-weight="bold" text-anchor="middle">★ ${net.licensed || 'LICENCIADO'}</text>
                         </g>
 
                         <g transform="translate(300, 140)">
-                            <rect x="10" y="30" width="70" height="40" rx="6" fill="url(#gradRouter)" filter="url(#glow)" />
+                            <rect x="10" y="30" width="70" height="40" rx="6" fill="url(#gradRouter)" />
                             <rect x="74" y="36" width="6" height="8" rx="1" fill="#111" stroke="#7B68EE" stroke-width="1.5" />
                             <rect x="74" y="48" width="6" height="8" rx="1" fill="#111" stroke="#7B68EE" stroke-width="1.5" />
                             <line x1="25" y1="30" x2="15" y2="10" stroke="#7B68EE" stroke-width="3" stroke-linecap="round" />
@@ -5934,7 +5930,7 @@ function renderPrelaunchGuide(guideData, container, lang) {
                             <rect x="13" y="8" width="39" height="20" fill="#0c0c0e" />
                             <text x="32" y="21" fill="#00ff88" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                             <text x="70" y="24" fill="#ffffff" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device1 || 'Dispositivo 1: PC Principal (Cable)'}</text>
-                            <text x="70" y="43" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                            <text x="70" y="48" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                         </g>
 
                         <g transform="translate(560, 95)">
@@ -5943,7 +5939,7 @@ function renderPrelaunchGuide(guideData, container, lang) {
                             <rect x="13" y="8" width="39" height="20" fill="#0c0c0e" />
                             <text x="32" y="21" fill="#00ff88" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                             <text x="70" y="24" fill="#ffffff" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device2 || 'Dispositivo 2: PC Apoyo (Cable)'}</text>
-                            <text x="70" y="43" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                            <text x="70" y="48" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                         </g>
 
                         <g transform="translate(580, 175)">
@@ -5952,7 +5948,7 @@ function renderPrelaunchGuide(guideData, container, lang) {
                             <line x1="2" y1="31" x2="58" y2="31" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
                             <text x="30" y="21" fill="#00ff88" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                             <text x="70" y="20" fill="#ffffff" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device3 || 'Dispositivo 3: Portátil (Wi-Fi)'}</text>
-                            <text x="70" y="38" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                            <text x="70" y="43" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                         </g>
 
                         <g transform="translate(590, 255)">
@@ -5961,7 +5957,7 @@ function renderPrelaunchGuide(guideData, container, lang) {
                             <circle cx="24" cy="38" r="2" fill="#ffffff" />
                             <text x="24" y="24" fill="#00ff88" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                             <text x="60" y="22" fill="#ffffff" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device4 || 'Dispositivo 4: Tablet (Wi-Fi)'}</text>
-                            <text x="60" y="40" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                            <text x="60" y="45" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                         </g>
 
                         <g transform="translate(595, 335)">
@@ -5970,7 +5966,7 @@ function renderPrelaunchGuide(guideData, container, lang) {
                             <circle cx="20" cy="35" r="1.5" fill="#ffffff" />
                             <text x="20" y="21" fill="#00ff88" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">HTTPS</text>
                             <text x="55" y="20" fill="#ffffff" font-size="15" font-family="'Outfit', sans-serif" font-weight="bold">${net.device5 || 'Dispositivo 5: Teléfono Móvil (Wi-Fi)'}</text>
-                            <text x="55" y="38" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
+                            <text x="55" y="43" fill="#FF6B35" font-size="13" font-family="monospace" font-weight="bold">${net.https_url || 'https://192.168.1.150:3000'}</text>
                         </g>
                     </svg>
                 </div>`;
