@@ -26,6 +26,14 @@
 }
 
 /* Iconos de Títulos de Editores de Alertas (CSS Mask con var(--accent-primary)) */
+#alertEditorPantallaModal .modal-title,
+#alertEditorLinternaModal .modal-title,
+#alertEditorVibracionModal .modal-title {
+    text-align: center !important;
+    justify-content: center !important;
+    width: 100%;
+}
+
 #lblEditorTitlePantalla,
 #lblEditorTitleLinterna,
 #lblEditorTitleVibracion {

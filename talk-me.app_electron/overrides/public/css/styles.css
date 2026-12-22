@@ -440,13 +440,14 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 
 #pinResetOverlay .pin-input-wrapper {
     position: relative;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
 }
 
 #pinResetOverlay #inputPinReset {
     width: 100%;
     padding-right: 44px;
     text-align: center;
+    margin: 0 !important;
 }
 
 #pinResetOverlay .btn-eye-pin {
@@ -769,8 +770,8 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 #pinResetAttemptsLabel {
     color: #ff5252;
     font-size: 12px;
-    margin-bottom: 20px;
-    visibility: hidden;
+    margin-bottom: 12px;
+    display: none;
 }
 
 #btnVerifyPinReset {
