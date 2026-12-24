@@ -474,6 +474,7 @@ body.canvas-disabled .user-modal:not(.from-settings) {
     #pinResetOverlay .modal-content {
         padding: 28px 20px;
     }
+
     #pinResetOverlay #pinResetReason {
         white-space: normal;
     }
@@ -3320,7 +3321,7 @@ body.modal-active .global-toast,
 
 /* Cuando tiene título activo debajo, se sube para dar espacio y aire al interlineado general */
 .chat-header-timecode.has-title {
-    bottom: 24px;
+    bottom: 21px;
 }
 
 .chat-header-timecode:hover {
@@ -3461,7 +3462,7 @@ body.modal-active .global-toast,
 /* ─── TÍTULO DEL TEMA CENTRADO EXACTAMENTE DEBAJO DEL TIMECODE (v60) ─── */
 .chat-header-trigger-title {
     position: absolute;
-    top: calc(100% + 5px);
+    top: calc(100% + 4px);
     /* Interlineado general con más aire */
     left: 50%;
     transform: translateX(-50%);
@@ -4714,7 +4715,7 @@ body.modal-active .global-toast {
     z-index: 3000 !important;
 }
 
-body.modal-active .global-toast > * {
+body.modal-active .global-toast>* {
     background: #0b0f19 !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
 }
@@ -11151,5 +11152,3 @@ body:has(#userModal:not(.hidden)) .qr-access-modal {
     height: 14px;
     stroke: currentColor;
 }
-
-

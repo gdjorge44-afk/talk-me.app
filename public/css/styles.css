@@ -3321,7 +3321,7 @@ body.modal-active .global-toast,
 
 /* Cuando tiene título activo debajo, se sube para dar espacio y aire al interlineado general */
 .chat-header-timecode.has-title {
-    bottom: 24px;
+    bottom: 21px;
 }
 
 .chat-header-timecode:hover {
@@ -3462,7 +3462,7 @@ body.modal-active .global-toast,
 /* ─── TÍTULO DEL TEMA CENTRADO EXACTAMENTE DEBAJO DEL TIMECODE (v60) ─── */
 .chat-header-trigger-title {
     position: absolute;
-    top: calc(100% + 5px);
+    top: calc(100% + 4px);
     /* Interlineado general con más aire */
     left: 50%;
     transform: translateX(-50%);
