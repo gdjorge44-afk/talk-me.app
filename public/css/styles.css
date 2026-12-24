@@ -5285,7 +5285,7 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
 
     .chat-area {
         height: 100%;
-        padding: 50px 10px 12px 10px;
+        padding: 62px 10px 12px 10px;
     }
 
     .messages-container {
