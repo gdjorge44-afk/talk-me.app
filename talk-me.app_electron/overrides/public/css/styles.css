@@ -292,6 +292,7 @@ body {
     height: 28px;
     width: auto;
     display: block;
+    margin-top: 6px;
 }
 
 .modal-title .talkme-logo-svg {
@@ -337,6 +338,7 @@ body {
     height: 28px;
     width: auto;
     display: block;
+    margin-top: 6px;
 }
 
 .modal-title .talkme-logo-svg {
@@ -2273,6 +2275,7 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
     height: 28px;
     width: auto;
     display: block;
+    margin-top: 6px;
 }
 
 .modal-title .talkme-logo-svg {
