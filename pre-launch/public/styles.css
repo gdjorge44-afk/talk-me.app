@@ -143,6 +143,13 @@ header h1 {
     color: #ffffffd4 !important;
 }
 
+header h1 .talkme-logo-svg {
+    height: 38px;
+    width: auto;
+    display: inline-block;
+    vertical-align: middle;
+}
+
 .logo-sep {
     color: var(--accent-primary);
     margin: 0 var(--logo-sep-margin);

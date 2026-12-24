@@ -288,6 +288,19 @@ body {
     align-items: baseline;
 }
 
+.main-logo .talkme-logo-svg {
+    height: 28px;
+    width: auto;
+    display: block;
+}
+
+.modal-title .talkme-logo-svg {
+    height: 36px;
+    width: auto;
+    display: inline-block;
+    vertical-align: middle;
+}
+
 .logo-talk {
     color: var(--logo-talk);
 }
@@ -318,6 +331,19 @@ body {
     /* El zoom se maneja por transform */
     touch-action: none;
     /* Previene el scroll del body al hacer pinch */
+}
+
+.main-logo .talkme-logo-svg {
+    height: 28px;
+    width: auto;
+    display: block;
+}
+
+.modal-title .talkme-logo-svg {
+    height: 36px;
+    width: auto;
+    display: inline-block;
+    vertical-align: middle;
 }
 
 .logo-talk {
@@ -2243,7 +2269,20 @@ body.canvas-disabled .user-modal:not(.from-settings) {
 
 /* Forzar que el logotipo principal de login sea siempre blanco SOLO en la pantalla de login */
 body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
-#userModal .logo-talk {
+#userModal .main-logo .talkme-logo-svg {
+    height: 28px;
+    width: auto;
+    display: block;
+}
+
+.modal-title .talkme-logo-svg {
+    height: 36px;
+    width: auto;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.logo-talk {
     color: #ffffffd4 !important;
 }
 
@@ -3770,13 +3809,28 @@ body.modal-active .global-toast,
     font-family: 'Roboto Mono', monospace !important;
     font-size: 11px !important;
     font-weight: 700 !important;
-    letter-spacing: 1px !important;
+    letter-spacing: 0.4px !important;
     color: #00ff88 !important;
-    background: rgba(0, 255, 136, 0.08) !important;
-    border: 1px solid rgba(0, 255, 136, 0.35) !important;
-    padding: 1px 6px !important;
-    border-radius: 4px !important;
-    box-shadow: 0 0 6px rgba(0, 255, 136, 0.15);
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+    gap: 3px;
+}
+
+@media (max-width: 600px) {
+    .message-sender-left {
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .protocol-badge.protocol-smpte {
+        font-size: 10px !important;
+        letter-spacing: 0.1px !important;
+        margin-left: 2px !important;
+    }
 }
 
 .protocol-badge.protocol-smpte svg {
@@ -5044,6 +5098,10 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
         left: 30px;
     }
 
+    .main-logo .talkme-logo-svg {
+        height: 20px;
+    }
+
     .chat-area {
         padding: 45px 15px 10px 15px;
     }
@@ -5132,6 +5190,10 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
         top: 10px;
         left: 10px;
         font-size: 30px;
+    }
+
+    .main-logo .talkme-logo-svg {
+        height: 24px;
     }
 
     .container {
