@@ -6100,15 +6100,19 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
     background: var(--trigger-item-bg);
     border: 1px solid var(--border-color);
     border-radius: 10px;
-    border-left: 3px solid var(--accent-blue);
+    border-left: 3px solid var(--border-color);
     transition: all 0.18s ease;
     cursor: pointer;
     margin-bottom: 10px;
 }
 
+.trigger-item:hover,
+.trigger-item:has(.tgl-on) {
+    border-left: 3px solid var(--accent-blue);
+}
+
 .trigger-item:hover {
     background: var(--trigger-item-bg-hover);
-    border-color: var(--border-color);
     transform: translateX(2px);
 }
 
