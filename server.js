@@ -4741,9 +4741,19 @@ async function initServer() {
       socket.emit('triggers-data', triggersCache);
     });
 
-    // [v60.Elite] Abrir carpeta física de archivos de triggers intercambiables en el sistema operativo
+    // [v60.Elite] Abrir carpeta física de archivos de triggers intercambiables en el sistema operativo (solo Host/Master local)
     socket.on('open-triggers-folder', (data, callback) => {
       const cb = (typeof data === 'function') ? data : callback;
+      const payload = (data && typeof data === 'object') ? data : null;
+      const isHost = isSocketHostMachine(socket, payload);
+      const isMasterSocket = !categoriesData.masterId || socket.id === categoriesData.masterId;
+      if (!isHost || !isMasterSocket) {
+        console.warn(`🛑 [SECURITY] Intento remoto/no autorizado de open-triggers-folder bloqueado desde ${getCleanIp(socket)} (socket: ${socket.id})`);
+        if (typeof cb === 'function') {
+          cb({ success: false, error: 'Solo el equipo anfitrión (Master) puede abrir la carpeta de triggers.' });
+        }
+        return;
+      }
       try {
         triggerFileSync.openTriggersFolder(cb);
       } catch (e) {

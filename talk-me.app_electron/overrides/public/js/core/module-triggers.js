@@ -3044,6 +3044,14 @@ class TriggersModule {
 
             const currentQuery = (this.state.currentTab === 'IN' ? this.state.searchQueryIn : this.state.searchQueryOut) || '';
 
+            let hostToken = undefined;
+            try { hostToken = sessionStorage.getItem('talkme_host_token') || undefined; } catch (_) { }
+            const isLocalHostClient = Boolean(window.electronAPI) ||
+                window.location.hostname === 'localhost' ||
+                window.location.hostname === '127.0.0.1' ||
+                Boolean(hostToken);
+            const canOpenTriggersFolder = isLocalHostClient && Boolean(window.isMaster || window.isMasterCandidate || window.electronAPI);
+
             countSpan.innerHTML = `
                 <div class="bulk-actions-mini-toggles">
                     <div class="master-toggle-flat ${anyEnabled ? 'is-on' : ''}" title="Alternar todos">
@@ -3067,22 +3075,25 @@ class TriggersModule {
                         </svg>
                     </button>
                 </div>
+                ${canOpenTriggersFolder ? `
                 <svg class="btn-open-triggers-folder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" 
                     stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-blue); flex-shrink: 0; margin-left: 4px; cursor: pointer;">
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                </svg>
-                <span class="triggers-count-text" style="margin-left: 4px; cursor: pointer;">${triggersLabel} (<span class="visible-triggers-count">${triggers.length}</span>)</span>
+                </svg>` : ''}
+                <span class="triggers-count-text" style="margin-left: 4px; cursor: ${canOpenTriggersFolder ? 'pointer' : 'default'};">${triggersLabel} (<span class="visible-triggers-count">${triggers.length}</span>)</span>
             `;
 
-            // [v60.Elite] Abrir carpeta física de triggers al hacer clic en "Triggers guardados (Nº)" o su icono
-            const folderIcon = countSpan.querySelector('.btn-open-triggers-folder-icon');
-            const folderText = countSpan.querySelector('.triggers-count-text');
-            const handleOpenTriggersFolder = (e) => {
-                e.stopPropagation();
-                this.safeEmit('open-triggers-folder');
-            };
-            if (folderIcon) folderIcon.onclick = handleOpenTriggersFolder;
-            if (folderText) folderText.onclick = handleOpenTriggersFolder;
+            // [v60.Elite] Abrir carpeta física de triggers solo para el Host/Master local
+            if (canOpenTriggersFolder) {
+                const folderIcon = countSpan.querySelector('.btn-open-triggers-folder-icon');
+                const folderText = countSpan.querySelector('.triggers-count-text');
+                const handleOpenTriggersFolder = (e) => {
+                    e.stopPropagation();
+                    this.safeEmit('open-triggers-folder', hostToken ? { hostToken } : {});
+                };
+                if (folderIcon) folderIcon.onclick = handleOpenTriggersFolder;
+                if (folderText) folderText.onclick = handleOpenTriggersFolder;
+            }
 
             // Lógica de Alternancia Masiva
             const masterToggle = countSpan.querySelector('.master-toggle-flat');
