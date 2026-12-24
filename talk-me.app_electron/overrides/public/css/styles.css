@@ -6044,8 +6044,8 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
     transform: translateX(2px);
 }
 
-.trigger-item.disabled {
-    opacity: 0.4;
+.trigger-item.disabled > :not(.trigger-toggle) {
+    opacity: 0.45;
     filter: saturate(0.5);
 }
 
