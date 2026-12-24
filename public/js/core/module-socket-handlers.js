@@ -1535,6 +1535,7 @@ class SocketHandlers {
                     window.safeEmit('send-message', {
                         text: subUserText,
                         category: messageCategory,
+                        streamId: (data && data.streamId) || null,
                         subUserId: data.subUserId, isVoice: true, convertNumbers: Boolean(window.convertNumbersEnabled)
                     });
                 }
@@ -1656,8 +1657,9 @@ class SocketHandlers {
         finalText = finalText.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]|[\u001b\u009b]\[[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g, '');
 
         // sendAudio y pendingAudioBlob ya resueltos reactivamente en la Promise Barrier
+        const resolvedStreamId = (data && data.streamId) || this.audio.get('activeStreamingIdForVosk') || null;
 
-        console.log(`📡 [SocketHandlers] Decisión de envío: sendAudio=${sendAudio}, hasBlob=${!!pendingAudioBlob}, streamId=${this.audio.get('activeStreamingIdForVosk')}`);
+        console.log(`📡 [SocketHandlers] Decisión de envío: sendAudio=${sendAudio}, hasBlob=${!!pendingAudioBlob}, streamId=${resolvedStreamId}`);
 
         if (sendAudio && pendingAudioBlob && typeof window.sendFinalMessageWithBlob === 'function') {
             console.log('🚀 [SocketHandlers] DISPARANDO: Audio + Texto');
@@ -1666,7 +1668,7 @@ class SocketHandlers {
                 pendingAudioBlob,
                 pendingMimeType,
                 finalText,
-                this.audio.get('activeStreamingIdForVosk'),
+                resolvedStreamId,
                 pendingBlobUrl || this.audio.get('pendingAudioBlobUrl')
             );
         } else if (finalText) {
@@ -1677,7 +1679,7 @@ class SocketHandlers {
                 window.safeEmit('send-message', {
                     text: finalText,
                     category: messageCategory,
-                    streamId: this.audio.get('activeStreamingIdForVosk'), isVoice: true, convertNumbers: Boolean(window.convertNumbersEnabled)
+                    streamId: resolvedStreamId, isVoice: true, convertNumbers: Boolean(window.convertNumbersEnabled)
                 });
             }
             if (typeof window.triggerVibration === 'function') window.triggerVibration(40);
