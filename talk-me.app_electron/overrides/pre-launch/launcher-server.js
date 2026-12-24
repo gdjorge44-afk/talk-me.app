@@ -5,7 +5,7 @@ const fs = require('fs');
 const axios = require('axios');
 
 const { generateHardwareFingerprint } = require('./mac-fingerprint');
-const { generateOfflineToken, validateOfflineToken } = require('./license-manager');
+const { generateOfflineToken, validateOfflineToken, encrypt, decrypt } = require('./license-manager');
 const { logTelemetry, syncTelemetryQueue } = require('./telemetry-manager');
 const https = require('https');
 const http = require('http');
@@ -63,7 +63,18 @@ const MODELS_CONFIG = {
     'translate': { type: 'zip', folder: 'translate/madlad400-3b-int8', url: `${BASE_MODELS_URL}/madlad400-3b-int8.zip`, fallbackUrl: 'http://talk-me.app/models/v1/madlad400-3b-int8.zip', size: '2.75 GB' }
 };
 
-app.use(cors());
+const PORT = Number(process.env.PORT) || 3000;
+const ALLOWED_LOCAL_ORIGINS = new Set([
+    `http://localhost:${PORT}`,
+    `http://127.0.0.1:${PORT}`
+]);
+
+app.use(cors({
+    origin: (origin, cb) => {
+        if (!origin || ALLOWED_LOCAL_ORIGINS.has(origin)) return cb(null, true);
+        return cb(new Error('Origen no permitido por política local de Pre-Launch'));
+    }
+}));
 app.use(express.json());
 
 // Servir la nueva página launch.html como ruta principal
@@ -85,17 +96,67 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
 }));
 
-// Configuración de la API
+// Configuración de la API (autenticación por token individual de usuario sin clave maestra fija en el cliente)
 const API_URL = 'https://www.talk-me.app/talkme_api.php';
-const API_SECRET_KEY = 'HERMES_CADUCEUS_V70_ELITE_PRO';
+const LEGACY_ENV_API_KEY = (process.env.TALKME_API_KEY || '').trim();
+const SESSION_TOKEN_PATH = resolvePrelaunchWritablePath('session.tok');
+let activeUserSessionToken = '';
 
-const axiosConfig = {
-    headers: {
-        'X-API-KEY': API_SECRET_KEY,
-        'Content-Type': 'application/json'
-    },
-    timeout: 8000
-};
+function loadPersistedSessionToken() {
+    if (activeUserSessionToken) return activeUserSessionToken;
+    try {
+        if (fs.existsSync(SESSION_TOKEN_PATH)) {
+            const raw = fs.readFileSync(SESSION_TOKEN_PATH, 'utf8').trim();
+            if (raw) {
+                const decrypted = raw.includes(':') ? decrypt(raw) : null;
+                if (decrypted && decrypted.trim()) {
+                    activeUserSessionToken = decrypted.trim();
+                    return activeUserSessionToken;
+                }
+            }
+        }
+    } catch (_) { }
+    return '';
+}
+
+function persistSessionToken(token) {
+    if (!token || typeof token !== 'string') return;
+    const clean = token.trim();
+    if (!clean) return;
+    activeUserSessionToken = clean;
+    try {
+        fs.writeFileSync(SESSION_TOKEN_PATH, encrypt(clean), { encoding: 'utf8', mode: 0o600 });
+    } catch (_) { }
+}
+
+function clearPersistedSessionToken() {
+    activeUserSessionToken = '';
+    try {
+        if (fs.existsSync(SESSION_TOKEN_PATH)) fs.unlinkSync(SESSION_TOKEN_PATH);
+    } catch (_) { }
+}
+
+function getAxiosConfig(extra = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    const userToken = loadPersistedSessionToken();
+    if (userToken) {
+        headers['Authorization'] = `Bearer ${userToken}`;
+    }
+    if (LEGACY_ENV_API_KEY) {
+        headers['X-API-KEY'] = LEGACY_ENV_API_KEY;
+    }
+    return {
+        timeout: 8000,
+        ...extra,
+        headers: { ...headers, ...(extra.headers || {}) }
+    };
+}
+
+function getTelemetryAuthCredentials() {
+    const userToken = loadPersistedSessionToken();
+    if (userToken) return { bearerToken: userToken, apiKey: LEGACY_ENV_API_KEY || '' };
+    return { bearerToken: '', apiKey: LEGACY_ENV_API_KEY || '' };
+}
 
 // --- CONFIGURACIÓN DE VERSIÓN DEL CLIENTE ---
 const CLIENT_VERSION = 1;
@@ -233,10 +294,7 @@ const DEFAULT_PRICING_PAYLOAD = {
 
 app.get('/api/pricing-channel', async (req, res) => {
     try {
-        const response = await axios.get(`${API_URL}?action=get_pricing`, {
-            ...axiosConfig,
-            timeout: 3500
-        });
+        const response = await axios.get(`${API_URL}?action=get_pricing`, getAxiosConfig({ timeout: 3500 }));
 
         if (response.data && response.data.success) {
             try {
@@ -308,7 +366,7 @@ app.post('/api/send-verification-code', async (req, res) => {
         console.log(`📧 [API REAL] Solicitando código de verificación para: ${email} (${lang})`);
         const response = await axios.post(`${API_URL}?action=send_verification_code`, {
             email, lang
-        }, axiosConfig);
+        }, getAxiosConfig());
         res.status(response.data.success ? 200 : 400).json(response.data);
     } catch (error) {
         console.error("❌ Error enviando código de verificación:", error.message);
@@ -320,10 +378,13 @@ app.post('/api/send-verification-code', async (req, res) => {
 app.post('/api/register', async (req, res) => {
     try {
         const { first_name, last_name, company_name, email, password, verification_code, lang } = req.body;
-        console.log(`🌐 [API REAL] Registrando usuario: ${email} con código OTP: ${verification_code} e idioma: ${lang}`);
+        console.log(`🌐 [API REAL] Registrando usuario: ${email} (idioma: ${lang})`);
         const response = await axios.post(`${API_URL}?action=register`, {
             first_name, last_name, company_name, email, password, verification_code, lang
-        }, axiosConfig);
+        }, getAxiosConfig());
+        if (response.data && response.data.success && response.data.session_token) {
+            persistSessionToken(response.data.session_token);
+        }
         res.status(response.data.success ? 200 : 400).json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Error conectando con Aruba MySQL." });
@@ -343,7 +404,7 @@ app.post('/api/stripe-success', async (req, res) => {
             email: email,
             hw_id: hwId,
             only_paid: wantOnlyPaid
-        }, axiosConfig);
+        }, getAxiosConfig());
 
         const apiData = response.data || {};
 
@@ -428,10 +489,13 @@ app.post('/api/login', async (req, res) => {
         const { email, password } = req.body;
         const currentHwId = generateHardwareFingerprint() || '';
         console.log(`🌐 [API REAL] Login de usuario: ${email}`);
-        const response = await axios.post(`${API_URL}?action=login`, { email, password, hw_id: currentHwId }, axiosConfig);
+        const response = await axios.post(`${API_URL}?action=login`, { email, password, hw_id: currentHwId }, getAxiosConfig());
 
         if (response.data.success) {
-            syncTelemetryQueue(currentHwId, API_URL, API_SECRET_KEY);
+            if (response.data.session_token) {
+                persistSessionToken(response.data.session_token);
+            }
+            syncTelemetryQueue(currentHwId, API_URL, getTelemetryAuthCredentials());
         }
 
         res.status(response.data.success ? 200 : 401).json(response.data);
@@ -483,7 +547,7 @@ app.post('/api/create-rto-session', async (req, res) => {
             type: type || 'monthly',
             lang: lang || 'es',
             origin: origin || 'https://www.talk-me.app'
-        }, axiosConfig);
+        }, getAxiosConfig());
 
         res.json(response.data || {});
     } catch (error) {
@@ -505,7 +569,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
     try {
         if (!userId && userEmail) {
             try {
-                const response = await axios.post(`${API_URL}?action=get_latest_license`, { email: userEmail }, axiosConfig);
+                const response = await axios.post(`${API_URL}?action=get_latest_license`, { email: userEmail }, getAxiosConfig());
                 if (response.data && response.data.user_id) {
                     userId = response.data.user_id;
                     lastPendingCheckout.userId = userId;
@@ -541,7 +605,7 @@ app.post('/api/verify-checkout-session', async (req, res) => {
             session_id: session_id,
             user_id: user_id,
             email: email
-        }, axiosConfig);
+        }, getAxiosConfig());
 
         const resData = response.data || {};
         if (lastPendingCheckout && lastPendingCheckout.lang) {
@@ -672,7 +736,7 @@ async function forceReleaseHardwareSlotOnAruba(hwId) {
     if (!hwId) return;
     try {
         console.log(`🔄 [MURPHY-HW-RELEASE] Solicitud de liberación atómica de slot para este equipo (${hwId})...`);
-        await axios.post(`${API_URL}?action=release_hw_slot`, { hw_id: hwId }, { ...axiosConfig, timeout: 8000 });
+        await axios.post(`${API_URL}?action=release_hw_slot`, { hw_id: hwId }, getAxiosConfig({ timeout: 8000 }));
     } catch (e) {
         console.warn("⚠️ [MURPHY-HW-RELEASE] No se pudo liberar slot residual automáticamente:", e.message);
     }
@@ -694,13 +758,13 @@ app.post('/api/validate-system', async (req, res) => {
             app_version: CLIENT_VERSION_NAME,
             platform: (process.platform === 'win32' ? 'windows' : (process.platform === 'darwin' ? 'mac' : 'linux'))
         };
-        let response = await axios.post(`${API_URL}?action=validate`, validatePayload, axiosConfig);
+        let response = await axios.post(`${API_URL}?action=validate`, validatePayload, getAxiosConfig());
 
         // Si el servidor central rechaza porque este mismo PC tenía vinculada otra cuenta anterior sin liberar, liberamos el slot de este PC y reintentamos
         if (!response.data.success && String(response.data.error || '').includes('ya está vinculado a otra licencia')) {
             console.log(`🔄 [MURPHY-AUTO-MIGRATE] El equipo ${hwId} tenía una sesión previa vinculada. Migrando hardware a la licencia entrante ${licenseKey}...`);
             await forceReleaseHardwareSlotOnAruba(hwId);
-            response = await axios.post(`${API_URL}?action=validate`, validatePayload, axiosConfig);
+            response = await axios.post(`${API_URL}?action=validate`, validatePayload, getAxiosConfig());
         }
 
         if (response.data.success) {
@@ -790,8 +854,11 @@ app.post('/api/validate-system', async (req, res) => {
                 subStatus,
                 response.data.signed_entitlement || null
             );
+            if (response.data.session_token) {
+                persistSessionToken(response.data.session_token);
+            }
             runtimeLicenseLockedReason = null;
-            syncTelemetryQueue(hwId, API_URL, API_SECRET_KEY);
+            syncTelemetryQueue(hwId, API_URL, getTelemetryAuthCredentials());
 
 
             res.json({
@@ -971,7 +1038,7 @@ app.post('/api/deregister-license', async (req, res) => {
         const deregRes = await axios.post(`${API_URL}?action=deregister`, {
             license_key: licenseKey,
             hw_id: hwId
-        }, { ...axiosConfig, timeout: 8000 });
+        }, getAxiosConfig({ timeout: 8000 }));
 
         // [MURPHY SHIELD]: Si la API central devolvió success:false por límite de desvinculaciones pero el usuario pide liberar este servidor local, forzamos la liberación limpia del slot
         if (deregRes.data && deregRes.data.success === false) {
@@ -987,6 +1054,7 @@ app.post('/api/deregister-license', async (req, res) => {
             const tokenKey = offlineCheck.licenseKey ? String(offlineCheck.licenseKey).toUpperCase().trim() : '';
             if (!offlineCheck.success || reqKey === tokenKey) {
                 fs.unlinkSync(TOKEN_PATH);
+                clearPersistedSessionToken();
             }
         }
 
@@ -1006,6 +1074,7 @@ app.post('/api/deregister-license', async (req, res) => {
             const tokenKey = offlineCheck.licenseKey ? String(offlineCheck.licenseKey).toUpperCase().trim() : '';
             if (!offlineCheck.success || reqKey === tokenKey) {
                 fs.unlinkSync(TOKEN_PATH);
+                clearPersistedSessionToken();
             }
         }
 
@@ -1320,9 +1389,18 @@ app.post('/api/select-folder', requireActiveLicense, (req, res) => {
         const osaScript = `POSIX path of (choose folder with prompt "Selecciona la carpeta para guardar los modelos" default location (POSIX file "${osaEscaped}"))`;
         execFile('osascript', ['-e', osaScript], { timeout: 60000 }, handleDialogResult);
     } else {
-        const shEscaped = targetDefault.replace(/"/g, '\\"');
-        const cmd = `zenity --file-selection --directory --title="Selecciona la carpeta para guardar los modelos" --filename="${shEscaped}/" 2>/dev/null || kdialog --getexistingdirectory "${shEscaped}" 2>/dev/null`;
-        exec(cmd, { timeout: 60000 }, handleDialogResult);
+        execFile('zenity', [
+            '--file-selection',
+            '--directory',
+            '--title=Selecciona la carpeta para guardar los modelos',
+            `--filename=${targetDefault}/`
+        ], { timeout: 60000 }, (err, stdout, stderr) => {
+            if (err && err.code === 'ENOENT') {
+                execFile('kdialog', ['--getexistingdirectory', targetDefault], { timeout: 60000 }, handleDialogResult);
+                return;
+            }
+            handleDialogResult(err, stdout, stderr);
+        });
     }
 });
 
@@ -1407,7 +1485,7 @@ app.get('/api/license-info', async (req, res) => {
         const response = await axios.post(`${API_URL}?action=validate`, {
             license_key: key,
             hw_id: hwId
-        }, { ...axiosConfig, timeout: 8000 });
+        }, getAxiosConfig({ timeout: 8000 }));
 
         if (response.data.success) {
             const isOneTime = response.data.payment_mode === 'one_time';
@@ -1558,49 +1636,7 @@ app.post('/api/start-main-server', requireActiveLicense, async (req, res) => {
             console.log("📡 Notificando a Electron main process (IPC) para despegue silencioso...");
             process.send({ event: 'license-validated', lang: userLang });
         } else {
-            const rootDir = path.join(__dirname, '..');
-            if (process.platform === 'win32') {
-                exec('start "Talk-me Server v60" cmd /k "timeout /t 2 /nobreak && node server.js"', {
-                    cwd: rootDir
-                }, (err) => {
-                    if (err) {
-                        console.error("❌ Fallo al lanzar el servidor principal en ventana nueva:", err.message);
-                    }
-                });
-            } else if (process.platform === 'darwin') {
-                // macOS: Soporte obligatorio para Vosk en Apple Silicon (arm64) bajo emulación Rosetta x86_64
-                const isMacArm = (process.arch === 'arm64');
-                const nodeBinary = isMacArm ? 'arch -x86_64 node' : 'node';
-                const appleScript = `tell application "Terminal" to do script "cd \\"${rootDir}\\" && ${nodeBinary} server.js"`;
-                exec(`osascript -e '${appleScript}'`, (err) => {
-                    if (err) {
-                        console.warn("⚠️ osascript falló, iniciando proceso node directamente con spawn:", err.message);
-                        const { spawn } = require('child_process');
-                        const spawnCmd = isMacArm ? 'arch' : (process.execPath || 'node');
-                        const spawnArgs = isMacArm ? ['-x86_64', process.execPath || 'node', 'server.js'] : ['server.js'];
-                        const child = spawn(spawnCmd, spawnArgs, {
-                            cwd: rootDir,
-                            detached: true,
-                            stdio: 'inherit'
-                        });
-                        child.unref();
-                    }
-                });
-            } else {
-                // Linux / Fallback
-                const { spawn } = require('child_process');
-                const child = spawn(process.execPath || 'node', ['server.js'], {
-                    cwd: rootDir,
-                    detached: true,
-                    stdio: 'inherit'
-                });
-                child.unref();
-            }
-
-            setTimeout(() => {
-                console.log("👋 Handoff completo. Saliendo del proceso de Pre-Launch...");
-                process.exit(0);
-            }, 800);
+            console.error("🚫 [SECURITY] Arranque directo de server.js fuera de Electron bloqueado.");
         }
     }, 500);
 });
@@ -2057,7 +2093,8 @@ app.get('/api/session-history', (req, res) => {
         const offlineCheck = validateOfflineToken(hwId);
         const activeEmail = (offlineCheck.success && offlineCheck.email) ? offlineCheck.email.toLowerCase().trim() : null;
 
-        const historyPath = path.join(__dirname, '..', 'storage', 'telemetry-queue.json');
+        const storage = require('../storage/storage');
+        const historyPath = storage.resolveWritablePath(path.join(__dirname, '..', 'storage', 'telemetry-queue.json'));
         if (fs.existsSync(historyPath)) {
             const raw = fs.readFileSync(historyPath, 'utf8');
             let data = [];
@@ -2103,7 +2140,7 @@ app.post('/api/recover-password', async (req, res) => {
     try {
         const { email, lang } = req.body;
         console.log(`🌐 [API REAL] Solicitud de recuperación de contraseña para: ${email} (Idioma: ${lang || 'es'})`);
-        const response = await axios.post(`${API_URL}?action=recover_password`, { email, lang }, axiosConfig);
+        const response = await axios.post(`${API_URL}?action=recover_password`, { email, lang }, getAxiosConfig());
         res.status(response.data.success ? 200 : 400).json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Error de conexión con Aruba MySQL." });
@@ -2115,7 +2152,7 @@ app.post('/api/change-password', async (req, res) => {
     try {
         const { email, oldPassword, newPassword } = req.body;
         console.log(`🌐 [API REAL] Cambio de contraseña para: ${email}`);
-        const response = await axios.post(`${API_URL}?action=change_password`, { email, old_password: oldPassword, new_password: newPassword }, axiosConfig);
+        const response = await axios.post(`${API_URL}?action=change_password`, { email, old_password: oldPassword, new_password: newPassword }, getAxiosConfig());
         res.status(response.data.success ? 200 : 400).json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Error de conexión con Aruba MySQL." });
@@ -2127,7 +2164,10 @@ app.post('/api/delete-account', async (req, res) => {
     try {
         const { email, password } = req.body;
         console.log(`🌐 [API REAL] Eliminación de cuenta para: ${email}`);
-        const response = await axios.post(`${API_URL}?action=delete_account`, { email, password }, axiosConfig);
+        const response = await axios.post(`${API_URL}?action=delete_account`, { email, password }, getAxiosConfig());
+        if (response.data && response.data.success) {
+            clearPersistedSessionToken();
+        }
         res.status(response.data.success ? 200 : 400).json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Error de conexión con Aruba MySQL." });
@@ -2145,7 +2185,7 @@ app.get('/api/license-expiry', async (req, res) => {
             const apiRes = await axios.post(
                 'https://www.talk-me.app/talkme_api.php?action=get_license_expiry',
                 { license_key: licenseKey },
-                { headers: { 'X-API-KEY': API_SECRET_KEY }, timeout: 5000 }
+                getAxiosConfig({ timeout: 5000 })
             );
             if (apiRes.data && apiRes.data.success && apiRes.data.expires_at) {
                 rawExpiry = apiRes.data.expires_at;
@@ -2180,9 +2220,8 @@ app.get('/api/license-expiry', async (req, res) => {
 });
 
 
-const PORT = process.env.PORT || 3000;
-const serverInstance = app.listen(PORT, '0.0.0.0', async () => {
-    console.log(`🚀 Servidor de Launchpad independiente en http://localhost:${PORT}`);
+const serverInstance = app.listen(PORT, '127.0.0.1', async () => {
+    console.log(`🚀 Servidor de Launchpad independiente en http://127.0.0.1:${PORT}`);
     // Cargar cache/manifiesto remoto de modelos sin bloquear el arranque
     syncRemoteModelsManifest().catch(() => { });
     try {

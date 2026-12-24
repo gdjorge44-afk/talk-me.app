@@ -30,6 +30,27 @@ storage/recordings/
 *.log
 process_logs.txt
 .env
+.env.*
+
+# Secretos, certificados generados localmente, licencias y datos de desarrollo/usuario
+server.key
+server.cert
+config/data/ca/
+config/data/ssl/
+config/data/cert_ips.json
+config/data/wifi-config.json
+config/data/invoice-config.json
+config/data/models-path.json
+config/data/alerts_*.json
+pre-launch/local_license.tok
+pre-launch/session.tok
+pre-launch/cache_licenses_master.json
+pre-launch/iniciar_servidor_nativo_test.bat
+pre-launch/iniciar_prueba_lan_fase1.bat
+pre-launch/iniciar_servidor_prelaunch.bat
+pre-launch/iniciar_servidor_prelaunch.sh
+pre-launch/iniciar_servidor_prelaunch.command
+storage/telemetry-queue.json
 
 # Archivos temporales, volcados y scripts auxiliares
 ._*

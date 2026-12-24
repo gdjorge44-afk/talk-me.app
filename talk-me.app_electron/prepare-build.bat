@@ -26,8 +26,6 @@ copy /y ..\wifi-detector.js app_build\
 copy /y ..\cert-manager.js app_build\
 copy /y ..\package.json app_build\
 copy /y ..\package-lock.json app_build\
-copy /y ..\server.key app_build\
-copy /y ..\server.cert app_build\
 if exist ..\vosk-model-small-es-0.42 xcopy /s /e /y /r ..\vosk-model-small-es-0.42 app_build\vosk-model-small-es-0.42\
 if exist ..\vosk-model-small-en-us-0.15 xcopy /s /e /y /r ..\vosk-model-small-en-us-0.15 app_build\vosk-model-small-en-us-0.15\
 if exist ..\bin\translate xcopy /s /e /y /r ..\bin\translate app_build\bin\translate\
@@ -50,10 +48,12 @@ del /s /q app_build\bin\*.ipdb 2>NUL
 
 echo [4/6] Aplicando overrides de escritorio...
 if exist overrides (
-    xcopy /s /e /y /r overrides app_build\
+    xcopy /s /e /y /r /exclude:exclude-list.txt overrides app_build\
 )
 copy /y main.js app_build\
 copy /y preload.js app_build\
+echo [4.5/6] Purgando scripts dev, claves privadas y archivos prohibidos de app_build...
+node -e "const fs=require('fs'),path=require('path');const audit=require('./scripts/after-pack-security-audit.js');const base=path.resolve('app_build');const found=audit.scanAppDirectory(base);for(const v of found){try{fs.unlinkSync(path.join(base,v.file));console.log('  [PURGE]',v.file);}catch(_){}}for(const d of ['config/data/ca','config/data/ssl','config/backups']){const p=path.join(base,d);if(fs.existsSync(p))fs.rmSync(p,{recursive:true,force:true});}"
 node -e "const fs=require('fs');const p1=JSON.parse(fs.readFileSync('./app_build/package.json','utf8'));const p2=JSON.parse(fs.readFileSync('./app_build/pre-launch/package.json','utf8'));p1.dependencies={...p1.dependencies,...p2.dependencies};p1.main='main.js';fs.writeFileSync('./app_build/package.json',JSON.stringify(p1,null,2),'utf8');"
 
 echo [5/6] Instalando dependencias limpias de produccion en staging...

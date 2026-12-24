@@ -150,6 +150,39 @@ if (!fs.existsSync(rootMadladDaemon) || !fs.existsSync(overrideMadladDaemon) || 
     }
 }
 
+// 7. Auditoría de Seguridad Pre-Empaquetado (prohibir scripts dev, .env, claves privadas y datos personales en app_build)
+try {
+    const securityAudit = require('./scripts/after-pack-security-audit.js');
+    const appBuildDir = path.join(__dirname, 'app_build');
+    const secViolations = securityAudit.scanAppDirectory(appBuildDir);
+    if (secViolations.length > 0) {
+        console.error(`❌ [ERROR SEGURIDAD] Se detectaron ${secViolations.length} archivo(s) prohibido(s) en app_build:`);
+        for (const v of secViolations) {
+            console.error(`   - ${v.file} (${v.reason})`);
+        }
+        hasErrors = true;
+    } else {
+        console.log('✔️ [OK] Auditoría de seguridad pre-empaquetado superada (0 archivos prohibidos en app_build).');
+    }
+
+    const requiredAssets = [
+        'config/euskera_lexicon.json',
+        'config/data/dictionaries',
+        'config/data/global-settings.json',
+        'config/data/categories.json',
+        'config/data/triggers.json'
+    ];
+    for (const rel of requiredAssets) {
+        if (!fs.existsSync(path.join(appBuildDir, rel))) {
+            console.error(`❌ [ERROR] Recurso obligatorio ausente en app_build: ${rel}`);
+            hasErrors = true;
+        }
+    }
+} catch (secErr) {
+    console.error('❌ [ERROR SEGURIDAD] Fallo ejecutando auditoría de seguridad:', secErr.message);
+    hasErrors = true;
+}
+
 if (hasErrors) {
     console.error('🚨 [FALLO] Auditoría de integridad fallida. Abortando compilación para prevenir artefacto corrupto.');
     process.exit(1);

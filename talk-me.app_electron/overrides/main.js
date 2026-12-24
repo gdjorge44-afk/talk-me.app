@@ -1,8 +1,9 @@
-const { app, BrowserWindow, session, ipcMain, dialog, Menu, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, session, ipcMain, dialog, Menu, shell, systemPreferences, powerSaveBlocker } = require('electron');
 const { spawn, fork } = require('child_process');
 const path = require('path');
 const net = require('net');
 const fs = require('fs');
+const crypto = require('crypto');
 
 // Habilitar los atajos de teclado estándar de edición (copiar, pegar, etc.) de forma limpia
 const template = [
@@ -34,7 +35,8 @@ let launcherProcess = null;
 let serverProcess = null;
 let mainWindow = null;
 let allocatedPort = 3000; // Se escaneará dinámicamente
-const electronHostToken = 'talkme_desktop_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+let powerSaveBlockerId = null;
+const electronHostToken = 'talkme_desktop_' + crypto.randomBytes(32).toString('hex');
 const portableDir = process.env.PORTABLE_EXECUTABLE_DIR || (process.env.PORTABLE_DIR || '');
 
 app.on('second-instance', (event, commandLine, workingDirectory) => {
@@ -190,10 +192,12 @@ function startLauncher() {
             ...process.env,
             NODE_PATH: existingNodePath,
             ELECTRON_RUN_AS_NODE: '1',
+            TALKME_NATIVE_AUDIO: process.env.TALKME_NATIVE_AUDIO || '1',
             IS_ELECTRON_FALLBACK: isElectronFallback ? '1' : '0',
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,
+            TALKME_PACKAGED: app.isPackaged ? '1' : '0',
             PORTABLE_DIR: portableDir,
             PORTABLE_EXECUTABLE_DIR: portableDir
         },
@@ -210,6 +214,21 @@ function startLauncher() {
  
     launcherProcess.on('message', (msg) => {
         if (msg && msg.event === 'license-validated') {
+            // Verificación independiente de sello offline ECDSA-v2 antes de autorizar el arranque del servidor principal
+            try {
+                process.env.USER_DATA_PATH = app.getPath('userData');
+                const { validateOfflineToken } = require('./pre-launch/license-manager');
+                const { generateHardwareFingerprint } = require('./pre-launch/mac-fingerprint');
+                const hwId = generateHardwareFingerprint();
+                const offlineCheck = validateOfflineToken(hwId);
+                if (!offlineCheck || !offlineCheck.success) {
+                    logStream.write(`❌ [SECURITY] Arranque de server.js denegado en main.js: ${(offlineCheck && offlineCheck.error) || 'Licencia no válida'}\n`);
+                    return;
+                }
+            } catch (secErr) {
+                logStream.write(`❌ [SECURITY] Error validando licencia en main.js: ${secErr.message}\n`);
+                return;
+            }
             logStream.write('✅ Licencia validada. Deteniendo Launcher y levantando Chat Server...\n');
             cleanupSubprocesses(); // Saneamiento total antes de levantar el nuevo
             const targetLang = (msg && msg.lang) ? msg.lang : '';
@@ -245,21 +264,39 @@ function startChatServer(targetLang = '') {
     let spawnArgs = [path.join(__dirname, 'server.js')];
     const appNodeModules = path.join(__dirname, 'node_modules');
     const existingNodePath = process.env.NODE_PATH ? (appNodeModules + path.delimiter + process.env.NODE_PATH) : appNodeModules;
+    const launchAuthToken = crypto.randomBytes(32).toString('hex');
 
     serverProcess = spawn(spawnBin, spawnArgs, {
         env: {
             ...process.env,
             NODE_PATH: existingNodePath,
             ELECTRON_RUN_AS_NODE: '1',
+            TALKME_NATIVE_AUDIO: process.env.TALKME_NATIVE_AUDIO || '1',
             IS_ELECTRON_FALLBACK: isElectronFallback ? '1' : '0',
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,
+            TALKME_LAUNCH_TOKEN: launchAuthToken,
+            TALKME_PACKAGED: app.isPackaged ? '1' : '0',
             PORTABLE_DIR: portableDir,
             PORTABLE_EXECUTABLE_DIR: portableDir
         },
         stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
         windowsHide: true
+    });
+
+    const currentServerProc = serverProcess;
+    currentServerProc.on('message', (msg) => {
+        if (msg && msg.event === 'launch-handshake-challenge' && typeof msg.nonce === 'string' && msg.nonce.length >= 16) {
+            try {
+                const proof = crypto.createHmac('sha256', launchAuthToken).update(msg.nonce).digest('hex');
+                if (currentServerProc && currentServerProc.connected) {
+                    currentServerProc.send({ event: 'launch-handshake-response', nonce: msg.nonce, proof });
+                }
+            } catch (hsErr) {
+                logStream.write(`[SECURITY] Error en handshake IPC con server.js: ${hsErr.message}\n`);
+            }
+        }
     });
 
     serverProcess.stdout.on('data', (data) => {
@@ -268,7 +305,6 @@ function startChatServer(targetLang = '') {
     serverProcess.stderr.on('data', (data) => {
         logStream.write(`[SERVER ERR] ${data}`);
     });
-    const currentServerProc = serverProcess;
     currentServerProc.on('exit', (code, signal) => {
         logStream.write(`[SERVER EXITED] code: ${code}, signal: ${signal}\n`);
         console.error(`⚠️ [ELECTRON] El proceso server.js finalizó (code: ${code}, signal: ${signal})`);
@@ -313,7 +349,9 @@ function createWindow() {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
             nodeIntegration: false,
-            autoplayPolicy: 'no-user-gesture-required'
+            sandbox: true,
+            autoplayPolicy: 'no-user-gesture-required',
+            backgroundThrottling: false
         }
     });
 
@@ -325,6 +363,11 @@ function createWindow() {
             `http://127.0.0.1:${allocatedPort}`
         ];
         return prefixes.some(prefix => url.startsWith(prefix));
+    };
+
+    const isTrustedSender = (event) => {
+        const senderUrl = event && event.senderFrame ? event.senderFrame.url : '';
+        return typeof senderUrl === 'string' && isLocalUrl(senderUrl);
     };
 
     // Interceptar apertura de nuevas ventanas (links con target="_blank" o Stripe checkout)
@@ -386,10 +429,12 @@ function createWindow() {
     });
 
     // Registro de listeners de la cabecera personalizada de ventana (IPC)
-    ipcMain.on('window-minimize', () => {
+    ipcMain.on('window-minimize', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) mainWindow.minimize();
     });
-    ipcMain.on('window-maximize-cycle', () => {
+    ipcMain.on('window-maximize-cycle', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) {
             if (isWindowFullScreen(mainWindow)) {
                 setWindowFullScreen(mainWindow, false);
@@ -401,15 +446,18 @@ function createWindow() {
             }
         }
     });
-    ipcMain.on('window-fullscreen', () => {
+    ipcMain.on('window-fullscreen', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) {
             setWindowFullScreen(mainWindow, !isWindowFullScreen(mainWindow));
         }
     });
-    ipcMain.on('window-close', () => {
+    ipcMain.on('window-close', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) mainWindow.close();
     });
     ipcMain.on('copy-clipboard', (event, text) => {
+        if (!isTrustedSender(event) || typeof text !== 'string') return;
         require('electron').clipboard.writeText(text);
     });
 
@@ -426,14 +474,17 @@ function createWindow() {
 
     // Sincronización nativa del silenciado de audio en Chromium
     ipcMain.on('set-audio-muted', (event, isMuted) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow && mainWindow.webContents) {
-            mainWindow.webContents.setAudioMuted(isMuted);
-            console.log(`🔇 [ELECTRON] Silenciado de audio cambiado a: ${isMuted}`);
+            const mutedFlag = Boolean(isMuted);
+            mainWindow.webContents.setAudioMuted(mutedFlag);
+            console.log(`🔇 [ELECTRON] Silenciado de audio cambiado a: ${mutedFlag}`);
         }
     });
 
 
-    ipcMain.handle('get-license-key', async () => {
+    ipcMain.handle('get-license-key', async (event) => {
+        if (!isTrustedSender(event)) return '';
         try {
             const { validateOfflineToken } = require('./pre-launch/license-manager');
             const { generateHardwareFingerprint } = require('./pre-launch/mac-fingerprint');
@@ -446,7 +497,8 @@ function createWindow() {
         }
     });
 
-    ipcMain.handle('select-folder-dialog', async (_event, requestedDefaultPath) => {
+    ipcMain.handle('select-folder-dialog', async (event, requestedDefaultPath) => {
+        if (!isTrustedSender(event)) return null;
         try {
             let resolvedDefault = '';
             if (requestedDefaultPath && typeof requestedDefaultPath === 'string') {
@@ -499,13 +551,27 @@ function createWindow() {
         }
     });
 
-    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-        const allowed = ['media', 'midi', 'midiSysex', 'notifications', 'pointerLock'];
-        if (allowed.includes(permission)) return callback(true);
-        callback(true);
+    session.defaultSession.setCertificateVerifyProc((request, callback) => {
+        if (request && (request.hostname === 'localhost' || request.hostname === '127.0.0.1')) {
+            return callback(0); // Aceptar certificado local auto-firmado en todos los subrecursos (AudioWorklet, Worker, WS)
+        }
+        return callback(-3); // Verificación estándar de Chromium para hosts externos
     });
 
-    session.defaultSession.setPermissionCheckHandler(() => true);
+    const allowedPermissions = ['media', 'midi', 'midiSysex', 'notifications', 'pointerLock'];
+
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+        const wcUrl = webContents ? webContents.getURL() : '';
+        if (allowedPermissions.includes(permission) && isLocalUrl(wcUrl)) {
+            return callback(true);
+        }
+        return callback(false);
+    });
+
+    session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+        const originToCheck = requestingOrigin || (webContents ? webContents.getURL() : '');
+        return allowedPermissions.includes(permission) && isLocalUrl(originToCheck);
+    });
 
     // Escaneo dinámico de puertos antes de levantar el Launcher
     findFreePort(3000, (freePort) => {
@@ -519,12 +585,28 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+    // Fijar USER_DATA_PATH una sola vez antes de cualquier require de license-manager / storage
+    process.env.USER_DATA_PATH = app.getPath('userData');
+    // [v60.MAC-APPNAP] Evitar que macOS App Nap congele timers de audio, SMPTE o triggers OSC en segundo plano
+    try {
+        if (powerSaveBlocker && typeof powerSaveBlocker.start === 'function') {
+            powerSaveBlockerId = powerSaveBlocker.start('prevent-app-suspension');
+        }
+    } catch (_) { }
     // [v60.MAC-MIC] Solicitar permiso de micrófono a nivel de SO (TCC) en macOS
     if (process.platform === 'darwin' && systemPreferences && typeof systemPreferences.askForMediaAccess === 'function') {
         try {
             await systemPreferences.askForMediaAccess('microphone');
         } catch (_) { }
     }
+    try {
+        // [v60.HSTS-HEAL] Purgar estado HSTS persistido para evitar que Chromium fuerce HTTPS sobre el Launcher HTTP (localhost)
+        const hstsFile = path.join(app.getPath('userData'), 'TransportSecurity');
+        if (fs.existsSync(hstsFile)) {
+            fs.unlinkSync(hstsFile);
+            console.log('🧹 [ELECTRON] Archivo TransportSecurity (HSTS) purgado al arrancar.');
+        }
+    } catch (_) { }
     try {
         await session.defaultSession.clearCache();
         console.log('🧹 [ELECTRON] Caché HTTP de Chromium purgada al arrancar.');

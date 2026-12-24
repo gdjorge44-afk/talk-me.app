@@ -29,8 +29,9 @@ function logTelemetry(hwId, sessionId, stats) {
 
     let queue = [];
     
-    // Ensure storage directory exists
-    const dir = path.dirname(TELEMETRY_PATH);
+    // Ensure storage directory exists in resolved writable path (USER_DATA_PATH in Electron)
+    const resolvedTelemetryPath = storage.resolveWritablePath(TELEMETRY_PATH);
+    const dir = path.dirname(resolvedTelemetryPath);
     if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
     }
@@ -100,8 +101,9 @@ function logTelemetry(hwId, sessionId, stats) {
 /**
  * Intenta subir todos los datos encolados cuando hay conexión.
  */
-async function syncTelemetryQueue(hwId, apiUrl, apiSecretKey) {
-    if (!fs.existsSync(TELEMETRY_PATH)) return;
+async function syncTelemetryQueue(hwId, apiUrl, apiAuth) {
+    const resolvedTelemetryPath = storage.resolveWritablePath(TELEMETRY_PATH);
+    if (!fs.existsSync(resolvedTelemetryPath)) return;
 
     let queue = storage.readJSON(TELEMETRY_PATH);
     if (!Array.isArray(queue)) return;
@@ -120,11 +122,16 @@ async function syncTelemetryQueue(hwId, apiUrl, apiSecretKey) {
         // Silencioso por política de telemetría en segundo plano
     }
 
+    const headers = { 'Content-Type': 'application/json' };
+    if (typeof apiAuth === 'string' && apiAuth.trim()) {
+        headers['X-API-KEY'] = apiAuth.trim();
+    } else if (apiAuth && typeof apiAuth === 'object') {
+        if (apiAuth.bearerToken) headers['Authorization'] = `Bearer ${apiAuth.bearerToken}`;
+        if (apiAuth.apiKey) headers['X-API-KEY'] = apiAuth.apiKey;
+    }
+
     const axiosConfig = {
-        headers: { 
-            'X-API-KEY': apiSecretKey,
-            'Content-Type': 'application/json' 
-        },
+        headers,
         timeout: 8000
     };
 

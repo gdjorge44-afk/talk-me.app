@@ -3,6 +3,7 @@ const { spawn, fork } = require('child_process');
 const path = require('path');
 const net = require('net');
 const fs = require('fs');
+const crypto = require('crypto');
 
 // Habilitar los atajos de teclado estándar de edición (copiar, pegar, etc.) de forma limpia
 const template = [
@@ -35,7 +36,7 @@ let serverProcess = null;
 let mainWindow = null;
 let allocatedPort = 3000; // Se escaneará dinámicamente
 let powerSaveBlockerId = null;
-const electronHostToken = 'talkme_desktop_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+const electronHostToken = 'talkme_desktop_' + crypto.randomBytes(32).toString('hex');
 const portableDir = process.env.PORTABLE_EXECUTABLE_DIR || (process.env.PORTABLE_DIR || '');
 
 app.on('second-instance', (event, commandLine, workingDirectory) => {
@@ -196,6 +197,7 @@ function startLauncher() {
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,
+            TALKME_PACKAGED: app.isPackaged ? '1' : '0',
             PORTABLE_DIR: portableDir,
             PORTABLE_EXECUTABLE_DIR: portableDir
         },
@@ -212,6 +214,21 @@ function startLauncher() {
  
     launcherProcess.on('message', (msg) => {
         if (msg && msg.event === 'license-validated') {
+            // Verificación independiente de sello offline ECDSA-v2 antes de autorizar el arranque del servidor principal
+            try {
+                process.env.USER_DATA_PATH = app.getPath('userData');
+                const { validateOfflineToken } = require('./pre-launch/license-manager');
+                const { generateHardwareFingerprint } = require('./pre-launch/mac-fingerprint');
+                const hwId = generateHardwareFingerprint();
+                const offlineCheck = validateOfflineToken(hwId);
+                if (!offlineCheck || !offlineCheck.success) {
+                    logStream.write(`❌ [SECURITY] Arranque de server.js denegado en main.js: ${(offlineCheck && offlineCheck.error) || 'Licencia no válida'}\n`);
+                    return;
+                }
+            } catch (secErr) {
+                logStream.write(`❌ [SECURITY] Error validando licencia en main.js: ${secErr.message}\n`);
+                return;
+            }
             logStream.write('✅ Licencia validada. Deteniendo Launcher y levantando Chat Server...\n');
             cleanupSubprocesses(); // Saneamiento total antes de levantar el nuevo
             const targetLang = (msg && msg.lang) ? msg.lang : '';
@@ -247,6 +264,7 @@ function startChatServer(targetLang = '') {
     let spawnArgs = [path.join(__dirname, 'server.js')];
     const appNodeModules = path.join(__dirname, 'node_modules');
     const existingNodePath = process.env.NODE_PATH ? (appNodeModules + path.delimiter + process.env.NODE_PATH) : appNodeModules;
+    const launchAuthToken = crypto.randomBytes(32).toString('hex');
 
     serverProcess = spawn(spawnBin, spawnArgs, {
         env: {
@@ -258,11 +276,27 @@ function startChatServer(targetLang = '') {
             USER_DATA_PATH: app.getPath('userData'),
             PORT: allocatedPort,
             ELECTRON_HOST_TOKEN: electronHostToken,
+            TALKME_LAUNCH_TOKEN: launchAuthToken,
+            TALKME_PACKAGED: app.isPackaged ? '1' : '0',
             PORTABLE_DIR: portableDir,
             PORTABLE_EXECUTABLE_DIR: portableDir
         },
         stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
         windowsHide: true
+    });
+
+    const currentServerProc = serverProcess;
+    currentServerProc.on('message', (msg) => {
+        if (msg && msg.event === 'launch-handshake-challenge' && typeof msg.nonce === 'string' && msg.nonce.length >= 16) {
+            try {
+                const proof = crypto.createHmac('sha256', launchAuthToken).update(msg.nonce).digest('hex');
+                if (currentServerProc && currentServerProc.connected) {
+                    currentServerProc.send({ event: 'launch-handshake-response', nonce: msg.nonce, proof });
+                }
+            } catch (hsErr) {
+                logStream.write(`[SECURITY] Error en handshake IPC con server.js: ${hsErr.message}\n`);
+            }
+        }
     });
 
     serverProcess.stdout.on('data', (data) => {
@@ -271,7 +305,6 @@ function startChatServer(targetLang = '') {
     serverProcess.stderr.on('data', (data) => {
         logStream.write(`[SERVER ERR] ${data}`);
     });
-    const currentServerProc = serverProcess;
     currentServerProc.on('exit', (code, signal) => {
         logStream.write(`[SERVER EXITED] code: ${code}, signal: ${signal}\n`);
         console.error(`⚠️ [ELECTRON] El proceso server.js finalizó (code: ${code}, signal: ${signal})`);
@@ -316,6 +349,7 @@ function createWindow() {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
             nodeIntegration: false,
+            sandbox: true,
             autoplayPolicy: 'no-user-gesture-required',
             backgroundThrottling: false
         }
@@ -395,10 +429,12 @@ function createWindow() {
     });
 
     // Registro de listeners de la cabecera personalizada de ventana (IPC)
-    ipcMain.on('window-minimize', () => {
+    ipcMain.on('window-minimize', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) mainWindow.minimize();
     });
-    ipcMain.on('window-maximize-cycle', () => {
+    ipcMain.on('window-maximize-cycle', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) {
             if (isWindowFullScreen(mainWindow)) {
                 setWindowFullScreen(mainWindow, false);
@@ -410,12 +446,14 @@ function createWindow() {
             }
         }
     });
-    ipcMain.on('window-fullscreen', () => {
+    ipcMain.on('window-fullscreen', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) {
             setWindowFullScreen(mainWindow, !isWindowFullScreen(mainWindow));
         }
     });
-    ipcMain.on('window-close', () => {
+    ipcMain.on('window-close', (event) => {
+        if (!isTrustedSender(event)) return;
         if (mainWindow) mainWindow.close();
     });
     ipcMain.on('copy-clipboard', (event, text) => {
@@ -547,6 +585,8 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+    // Fijar USER_DATA_PATH una sola vez antes de cualquier require de license-manager / storage
+    process.env.USER_DATA_PATH = app.getPath('userData');
     // [v60.MAC-APPNAP] Evitar que macOS App Nap congele timers de audio, SMPTE o triggers OSC en segundo plano
     try {
         if (powerSaveBlocker && typeof powerSaveBlocker.start === 'function') {

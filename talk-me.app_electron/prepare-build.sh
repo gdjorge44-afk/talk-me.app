@@ -43,6 +43,35 @@ EXCLUDE_ARGS=(
     --exclude="*.tmp"
     --exclude="*.zip"
     --exclude="*.bak"
+    --exclude="*.bat"
+    --exclude="*.cmd"
+    --exclude="*.ps1"
+    --exclude="*.sh"
+    --exclude="*.command"
+    --exclude=".env"
+    --exclude=".env.*"
+    --exclude="*.key"
+    --exclude="*.pem"
+    --exclude="*.crt"
+    --exclude="*.cert"
+    --exclude="*.tok"
+    --exclude="*.map"
+    --exclude="*.sqlite"
+    --exclude="*.db"
+    --exclude="*.sql"
+    --exclude="*.php"
+    --exclude="wifi-config.json"
+    --exclude="invoice-config.json"
+    --exclude="cert_ips.json"
+    --exclude="models-path.json"
+    --exclude="telemetry-queue.json"
+    --exclude="cache_licenses_master.json"
+    --exclude="api-connector.js"
+    --exclude="stripe-validator.js"
+    --exclude="alerts_*.json"
+    --exclude="config/data/ca"
+    --exclude="config/data/ssl"
+    --exclude="config/backups"
     --exclude=".DS_Store"
     --exclude="._*"
 )
@@ -62,8 +91,6 @@ cp -f ../server.js app_build/
 [ -f ../cert-manager.js ] && cp -f ../cert-manager.js app_build/ || true
 cp -f ../package.json app_build/
 cp -f ../package-lock.json app_build/
-[ -f ../server.key ] && cp -f ../server.key app_build/ || true
-[ -f ../server.cert ] && cp -f ../server.cert app_build/ || true
 
 # Modelos Vosk si están en la raíz
 if [ -d "../vosk-model-small-es-0.42" ]; then
@@ -154,10 +181,13 @@ echo "========================================================"
 echo " [4/6] Aplicando overrides de escritorio y fusionando dependencias..."
 echo "========================================================"
 if [ -d "overrides" ]; then
-    rsync -a overrides/ app_build/
+    rsync -a "${EXCLUDE_ARGS[@]}" overrides/ app_build/
 fi
 cp -f main.js app_build/
 cp -f preload.js app_build/
+
+echo "  -> Purgando scripts dev, claves privadas y archivos prohibidos de app_build..."
+node -e "const fs=require('fs'),path=require('path');const audit=require('./scripts/after-pack-security-audit.js');const base=path.resolve('app_build');const found=audit.scanAppDirectory(base);for(const v of found){try{fs.unlinkSync(path.join(base,v.file));console.log('  [PURGE]',v.file);}catch(_){}}for(const d of ['config/data/ca','config/data/ssl','config/backups']){const p=path.join(base,d);if(fs.existsSync(p))fs.rmSync(p,{recursive:true,force:true});}"
 
 node -e "
 const fs = require('fs');

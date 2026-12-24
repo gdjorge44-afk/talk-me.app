@@ -13,8 +13,23 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { exec } = require('child_process');
-const { randomUUID } = require('crypto');
+const { randomUUID, createHmac, randomBytes, timingSafeEqual } = require('crypto');
 const { Worker } = require('worker_threads'); // [v60.1-BABEL] Módulo de hilos nativos
+
+// [SECURITY FAIL-FAST] Bloquear arranque directo fuera de Electron antes de inicializar puertos, audio o disco
+(() => {
+  const normalizedDir = __dirname.replace(/\\/g, '/').toLowerCase();
+  const isInstalledBundle = normalizedDir.includes('/resources/app') || normalizedDir.includes('/app_build');
+  const isPackagedRuntime = process.env.TALKME_PACKAGED === '1' || isInstalledBundle;
+  const isDevStandalone = (!isPackagedRuntime && process.env.TALKME_DEV_STANDALONE === '1');
+  if (!isDevStandalone) {
+    const launchToken = process.env.TALKME_LAUNCH_TOKEN || '';
+    if (typeof process.send !== 'function' || launchToken.length < 64) {
+      console.error('🚫 [SECURITY] Arranque directo de server.js bloqueado. Debe iniciarse exclusivamente desde la aplicación Talk-me.');
+      process.exit(1);
+    }
+  }
+})();
 
 // Internal modules
 const storage = require(path.join(__dirname, 'storage', 'storage.js'));
@@ -1827,6 +1842,13 @@ triggerManager.on('dispatch-sacn', (data) => {
   sendSacn(data);
 });
 
+triggerManager.on('dispatch-artnet', (data) => {
+  if (global.sessionStats) global.sessionStats.trigger_count++;
+  if (triggerManager.handlers?.artnet) {
+    triggerManager.handlers.artnet.sendArtnet(data);
+  }
+});
+
 // [v60.Elite] Canalizador de avisos selectivos de Trigger desde el motor central de servidor
 triggerManager.on('trigger-notice', (data) => {
   if (!data) return;
@@ -2392,10 +2414,12 @@ class WhisperManager {
     try {
       this.process = spawn(this.exePath, [
         '-m', this.modelPath,
+        '--host', '127.0.0.1',
         '--port', this.port.toString()
       ], {
         cwd: path.dirname(this.exePath),
-        detached: false
+        detached: false,
+        windowsHide: true
       });
 
       const checkReady = (data) => {
@@ -2483,7 +2507,78 @@ whisperMgr = new WhisperManager();
 // Asegurar limpieza al cerrar el servidor Node
 process.on('exit', () => { whisperMgr.stop(); if (global.updateTelemetry) global.updateTelemetry(); });
 
+async function verifyAuthorizedLaunch() {
+  const normalizedDir = __dirname.replace(/\\/g, '/').toLowerCase();
+  const isInstalledBundle = normalizedDir.includes('/resources/app') || normalizedDir.includes('/app_build');
+  const isPackagedRuntime = process.env.TALKME_PACKAGED === '1' || isInstalledBundle;
+  const isDevStandalone = (!isPackagedRuntime && process.env.TALKME_DEV_STANDALONE === '1');
+
+  if (isDevStandalone) {
+    console.warn('⚠️ [DEV] Arranque standalone permitido exclusivamente por TALKME_DEV_STANDALONE=1 fuera de build empaquetado.');
+    return;
+  }
+
+  // 1. Exigir token efímero en memoria + canal IPC activo de Electron
+  const launchToken = process.env.TALKME_LAUNCH_TOKEN || '';
+  if (typeof process.send !== 'function' || launchToken.length < 64) {
+    console.error('🚫 [SECURITY] Arranque directo de server.js bloqueado. Debe iniciarse exclusivamente desde la aplicación Talk-me.');
+    process.exit(1);
+  }
+
+  // 2. Handshake desafío-respuesta HMAC-SHA256 con el proceso principal de Electron
+  const nonce = randomBytes(24).toString('hex');
+  const expectedProof = createHmac('sha256', launchToken).update(nonce).digest('hex');
+
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      process.removeListener('message', onMsg);
+      reject(new Error('Timeout en handshake IPC con Electron.'));
+    }, 5000);
+
+    function onMsg(msg) {
+      if (!msg || msg.event !== 'launch-handshake-response' || msg.nonce !== nonce) return;
+      clearTimeout(timer);
+      process.removeListener('message', onMsg);
+      try {
+        const received = Buffer.from(String(msg.proof || ''), 'hex');
+        const expected = Buffer.from(expectedProof, 'hex');
+        if (received.length === expected.length && timingSafeEqual(received, expected)) {
+          return resolve();
+        }
+      } catch (_) {}
+      reject(new Error('Firma HMAC de handshake IPC inválida.'));
+    }
+
+    process.on('message', onMsg);
+    try {
+      process.send({ event: 'launch-handshake-challenge', nonce });
+    } catch (e) {
+      clearTimeout(timer);
+      process.removeListener('message', onMsg);
+      reject(e);
+    }
+  });
+
+  // Limpiar token efímero del entorno para no propagarlo a procesos hijos (Whisper, MADLAD, Piper)
+  delete process.env.TALKME_LAUNCH_TOKEN;
+
+  // 3. Verificación independiente del sello de licencia offline ECDSA-v2
+  try {
+    const { validateOfflineToken } = require(path.join(__dirname, 'pre-launch', 'license-manager.js'));
+    const offlineCheck = validateOfflineToken(hwId);
+    if (!offlineCheck || !offlineCheck.success) {
+      console.error('🚫 [SECURITY] Licencia offline inválida o ausente:', (offlineCheck && offlineCheck.error) || 'No autorizada');
+      process.exit(1);
+    }
+  } catch (licErr) {
+    console.error('🚫 [SECURITY] Error verificando licencia al iniciar server.js:', licErr.message);
+    process.exit(1);
+  }
+}
+
 async function initServer() {
+  await verifyAuthorizedLaunch();
+
   if (generateNewCert) {
     await certManager.generateServerCert(currentIps, keyPath, certPath, ipCachePath);
   }
@@ -2593,7 +2688,7 @@ async function initServer() {
     }
   }
 
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
   const HOST = '0.0.0.0';
 
   // --- CAPA DE INTELIGENCIA Y CORRECCIÓN (FUZZY MATCHING) ---
@@ -6400,6 +6495,18 @@ async function initServer() {
       }
     });
 
+    // === TRIGGER Art-Net bridge HTTPS → UDP ===
+    socket.on('trigger-artnet', (data) => {
+      try {
+        if (!data || data.universe === undefined) return;
+        if (triggerManager.handlers?.artnet) {
+          triggerManager.handlers.artnet.sendArtnet(data);
+        }
+      } catch (e) {
+        console.error('❌ Error crítico en socket trigger-artnet:', e.message);
+      }
+    });
+
     socket.on('get-triggers', (data, callback) => {
       try {
         try { triggerFileSync.checkSyncIfNeeded(); } catch (_) { }
@@ -6531,18 +6638,18 @@ async function initServer() {
     const voskReady = Object.keys(voskModels).length > 0;
     const modelList = Object.keys(voskModels).join(',').toUpperCase();
     console.log(`🎤 Transcripción: ${voskReady ? `Vosk (${modelList})` : 'Local (offline)'} + Euskera (Whisper-Small)`);
-    console.log('📍 Local: https://localhost:3000');
+    console.log(`📍 Local: https://localhost:${PORT}`);
     console.log('📍 Red (Usa esta en tu iPhone):');
     networkAddresses.forEach(ip => {
-      console.log(`   https://${ip}:3000`);
+      console.log(`   https://${ip}:${PORT}`);
     });
     console.log('\n⚠️  ATENCIÓN iPHONE: Safari pedirá permiso. Si ves "No es seguro",');
     console.log('   pulsa "Opciones Avanzadas" -> "Continuar al sitio (no seguro)".');
     console.log('');
 
     // Abrir navegador automáticamente en localhost (más compatible con certificado autofirmado)
-    const localUrl = `https://localhost:3000`;
-    const networkUrl = networkAddresses.length > 0 ? `https://${networkAddresses[0]}:3000` : localUrl;
+    const localUrl = `https://localhost:${PORT}`;
+    const networkUrl = networkAddresses.length > 0 ? `https://${networkAddresses[0]}:${PORT}` : localUrl;
     const startCommand = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
 
     // Pequeño delay para asegurar que el server esté listo al 100% y dar feedback
@@ -6561,6 +6668,7 @@ async function initServer() {
 // Arrancar el sistema completo
 initServer().catch(err => {
   console.error("❌ Fallo crítico al iniciar el servidor:", err);
+  process.exit(1);
 });
 
 // [Puerta 3] Puente de eventos SMPTE desde el demonio nativo y limpieza en salida
