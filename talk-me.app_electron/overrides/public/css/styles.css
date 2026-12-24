@@ -3,7 +3,7 @@
 */
 :root {
     /* ESTRUCTURA ORIGINAL */
-    --panel-width: 380px;
+    --panel-width: clamp(260px, 20vw, 380px);
     --logo-talk: #FFFFFF;
     --logo-sep-margin: 0.15em;
 

@@ -2289,6 +2289,35 @@ button:active {
     border-radius: 4px;
 }
 
+@media (max-height: 780px) {
+    #prelaunch-tab-license .modal-title-small {
+        margin-bottom: 6px;
+        font-size: 22px;
+    }
+    #prelaunch-tab-license .license-master-card {
+        padding: 8px 14px 4px 14px;
+        margin-bottom: 6px;
+    }
+    #prelaunch-tab-license .license-card-body {
+        gap: 8px;
+    }
+    #prelaunch-tab-license .pricing-grid,
+    #prelaunch-tab-license .license-plans-grid {
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+    #prelaunch-tab-license .plan-option-btn,
+    #prelaunch-tab-license .pricing-option {
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+    #prelaunch-tab-license .update-banner-card,
+    #prelaunch-tab-license .version-channel-card {
+        padding: 8px 14px;
+        margin-top: 4px;
+    }
+}
+
 /* ── License Master Card ── */
 .license-master-card {
     position: relative;

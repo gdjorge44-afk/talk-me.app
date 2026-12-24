@@ -390,6 +390,7 @@ function createWindow() {
 
     // Mostrar ventana de manera fluida y suave una vez que esté lista para presentarse
     mainWindow.once('ready-to-show', () => {
+        mainWindow.maximize();
         mainWindow.show();
         mainWindow.focus();
     });
