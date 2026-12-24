@@ -462,16 +462,25 @@ function getEnabledMap() {
 export function getEnabledTriggerIds() {
     const map = getEnabledMap();
     const enabled = [];
+    const all = getMergedTriggers(true);
+    const byId = new Map(all.map(t => [t.id, t]));
+    const mySocketId = window.socket ? window.socket.id : null;
+    const isClaimedByOtherIn = (id) => {
+        const tr = byId.get(id);
+        if (!tr || (tr.direction || 'OUT') !== 'IN') return false;
+        const claim = window.activeClaims && window.activeClaims[id];
+        return Boolean(claim && (!mySocketId || !Array.isArray(claim.socketIds) || !claim.socketIds.includes(mySocketId)));
+    };
     
-    // 1. Añadir los marcados explícitamente como TRUE en LocalStorage
+    // 1. Añadir los marcados explícitamente como TRUE en LocalStorage (excluyendo Triggers IN reclamados por otro)
     for (const [id, val] of Object.entries(map)) {
-        if (val === true) enabled.push(id);
+        if (val === true && !isClaimedByOtherIn(id)) enabled.push(id);
     }
     
-    // 2. Si no hay datos (undefined), los triggers (tanto IN como OUT) nacen apagados por defecto.
-    // Solo se encenderán si el objeto trigger tiene explícitamente defaultEnabled === true.
-    const all = getMergedTriggers(true);
+    // 2. Fallback defaultEnabled SOLO para Triggers OUT; los Triggers IN siempre nacen apagados
+    // en usuarios nuevos hasta que el técnico decida activarlos explícitamente en su equipo.
     all.forEach(tr => {
+        if ((tr.direction || 'OUT') === 'IN') return;
         if (map[tr.id] === undefined && tr.defaultEnabled === true) {
             enabled.push(tr.id);
         }
@@ -516,12 +525,13 @@ export function isTriggerEnabled(id, triggersRef = null) {
     // 1. Prioridad: Decisión explícita del usuario en LocalStorage
     if (map[id] !== undefined) return map[id] === true;
 
-    // 2. Fallback: Todos los triggers (IN y OUT) nacen apagados por defecto.
+    // 2. Fallback: Los Triggers IN siempre nacen apagados en usuarios nuevos (evita secuestro de claims).
     const list = triggersRef || getMergedTriggers(true); // Evitar recursión infinita
     const tr = list.find(t => t.id === id);
     if (!tr) return false;
+    if ((tr.direction || 'OUT') === 'IN') return false;
 
-    // Solo se encienden si vienen explícitamente con defaultEnabled = true desde el servidor
+    // Para Triggers OUT, solo se encienden si vienen explícitamente con defaultEnabled = true
     return tr.defaultEnabled === true;
 }
 

@@ -262,7 +262,14 @@ global.isTriggerEnabledForUser = (socketId, triggerId) => {
   return false;
 };
 
-// [v60.Elite] Retorna el mapa de reclamaciones activas de triggers de entrada en red
+// [v60.Elite] Comprueba si un triggerId corresponde a un Trigger IN (exclusivo 1-a-1 en red)
+function isInTriggerId(tid) {
+  if (!tid || typeof triggersCache === 'undefined' || !Array.isArray(triggersCache)) return false;
+  const tr = triggersCache.find(t => t && t.id === tid);
+  return Boolean(tr && (tr.direction || 'OUT') === 'IN');
+}
+
+// [v60.Elite] Retorna el mapa de reclamaciones activas de triggers IN en red (solo usuarios conectados, primero en reclamar conserva propiedad)
 function getGlobalActiveClaims() {
   const claims = {};
   for (const [sovereigntyKey, triggerIds] of triggerSovereigntyStates.entries()) {
@@ -285,7 +292,15 @@ function getGlobalActiveClaims() {
       }
     }
 
+    // Ignorar usuarios desconectados para evitar claims fantasma
+    if (socketIds.length === 0) continue;
+
     triggerIds.forEach(tid => {
+      // Solo los Triggers IN son exclusivos en red; los OUT pueden estar activos en múltiples usuarios
+      if (!isInTriggerId(tid)) return;
+      // Primero en reclamar conserva la propiedad: nunca sobrescribir un claim activo de otro usuario
+      if (claims[tid]) return;
+
       let owner = sovereigntyKey;
       if (sovereigntyKey.startsWith('anon_')) {
         owner = `Anon (${sovereigntyKey.replace('anon_', '')})`;
@@ -296,6 +311,23 @@ function getGlobalActiveClaims() {
     });
   }
   return claims;
+}
+
+// [v60.Elite] Filtra IDs de triggers impidiendo que un usuario secuestre Triggers IN ya reclamados por otro usuario conectado
+function filterAllowedTriggersForKey(sovereigntyKey, triggerIds) {
+  const currentClaims = getGlobalActiveClaims();
+  const allowed = [];
+  for (const tid of (Array.isArray(triggerIds) ? triggerIds : [])) {
+    if (isInTriggerId(tid)) {
+      const existing = currentClaims[tid];
+      if (existing && existing.sovereigntyKey !== sovereigntyKey && Array.isArray(existing.socketIds) && existing.socketIds.length > 0) {
+        console.log(`🛡️ [SOBERANÍA] Claim rechazado para ${sovereigntyKey}: Trigger IN ${tid} ya pertenece a ${existing.owner}`);
+        continue;
+      }
+    }
+    allowed.push(tid);
+  }
+  return allowed;
 }
 
 // [v46.4.63] Lista negra temporal de IPs expulsadas (Master Control)
@@ -4072,11 +4104,12 @@ async function initServer() {
 
       console.log(`👤 ${cleanUsername} ${isRejoin ? 'reconectado' : 'se unió al chat'}. Total: ${users.size}`);
 
-      // [v60.Elite] Sincronización Inicial de Soberanía de Triggers
+      // [v60.Elite] Sincronización Inicial de Soberanía de Triggers (sin secuestro de Triggers IN ya reclamados)
       if (data && data.enabledTriggerIds && Array.isArray(data.enabledTriggerIds)) {
         const sovereigntyKey = `${cleanUsername}_${cleanIp}`;
-        triggerSovereigntyStates.set(sovereigntyKey, new Set(data.enabledTriggerIds));
-        console.log(`⚡ [SOBERANÍA] Estado de triggers sincronizado para ${sovereigntyKey} (${data.enabledTriggerIds.length} activos)`);
+        const allowedIds = filterAllowedTriggersForKey(sovereigntyKey, data.enabledTriggerIds);
+        triggerSovereigntyStates.set(sovereigntyKey, new Set(allowedIds));
+        console.log(`⚡ [SOBERANÍA] Estado de triggers sincronizado para ${sovereigntyKey} (${allowedIds.length} activos)`);
       }
 
       // [v60.Elite] Purgado proactivo de claims de sesión anónima previa para esta IP al identificarse formalmente
@@ -4093,19 +4126,20 @@ async function initServer() {
       if (global.updateTelemetry) global.updateTelemetry();
     });
 
-    // [v60.Elite] Evento de sincronización dinámica de triggers (Sincronización Unificada)
+    // [v60.Elite] Evento de sincronización dinámica de triggers (Sincronización Unificada anti-secuestro)
     socket.on('sync-triggers-state', (data) => {
       if (data && Array.isArray(data.enabledTriggerIds)) {
         const user = users.get(socket.id);
         const cleanIp = getCleanIp(socket);
         const sovereigntyKey = user ? `${user.username}_${user.ip}` : `anon_${cleanIp}`;
-        triggerSovereigntyStates.set(sovereigntyKey, new Set(data.enabledTriggerIds));
-        console.log(`⚡ [SOBERANÍA] Estado de triggers guardado para: ${sovereigntyKey} (${data.enabledTriggerIds.length} activos)`);
+        const allowedIds = filterAllowedTriggersForKey(sovereigntyKey, data.enabledTriggerIds);
+        triggerSovereigntyStates.set(sovereigntyKey, new Set(allowedIds));
+        console.log(`⚡ [SOBERANÍA] Estado de triggers guardado para: ${sovereigntyKey} (${allowedIds.length} activos)`);
 
         // Sincronizar también con triggerManager
         if (triggerManager && triggerManager.userTriggerStates) {
           triggerManager.userTriggerStates.set(socket.id, new Map());
-          data.enabledTriggerIds.forEach(tid => {
+          allowedIds.forEach(tid => {
             triggerManager.setUserTriggerState(socket.id, tid, true);
           });
         }
@@ -6467,14 +6501,25 @@ async function initServer() {
       }
     });
 
-    // [v60.Elite] Sincronización de Soberanía para ejecución delegada (Blindaje Murphy #15)
+    // [v60.Elite] Sincronización de Soberanía para ejecución delegada (Blindaje Murphy #15 + anti-secuestro IN)
     socket.on('sync-user-trigger-state', (data) => {
       if (triggerManager && data && data.triggerId) {
-        triggerManager.setUserTriggerState(socket.id, data.triggerId, data.enabled);
         try {
           const user = users.get(socket.id);
           const cleanIp = getCleanIp(socket);
           const sovereigntyKey = user ? `${user.username}_${user.ip}` : `anon_${cleanIp}`;
+          if (data.enabled && isInTriggerId(data.triggerId)) {
+            const currentClaims = getGlobalActiveClaims();
+            const existing = currentClaims[data.triggerId];
+            if (existing && existing.sovereigntyKey !== sovereigntyKey && Array.isArray(existing.socketIds) && existing.socketIds.length > 0) {
+              console.log(`🛡️ [SOBERANÍA] Bloqueado intento de activar Trigger IN ${data.triggerId} por ${sovereigntyKey} (pertenece a ${existing.owner})`);
+              if (typeof io !== 'undefined') {
+                socket.emit('active-claims-updated', currentClaims);
+              }
+              return;
+            }
+          }
+          triggerManager.setUserTriggerState(socket.id, data.triggerId, data.enabled);
           if (!triggerSovereigntyStates.has(sovereigntyKey)) {
             triggerSovereigntyStates.set(sovereigntyKey, new Set());
           }
@@ -6575,6 +6620,7 @@ async function initServer() {
 
         io.emit('update-users', allUsersData);
         io.emit('update-filters', allUsersData);
+        io.emit('active-claims-updated', getGlobalActiveClaims());
         console.log(`👋 ${user.username} desconectado. Total: ${users.size}`);
 
         // [v60.ELITE] Soberanía de Desconexión
