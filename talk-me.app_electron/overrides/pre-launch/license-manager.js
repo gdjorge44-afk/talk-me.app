@@ -34,7 +34,7 @@ function verifySignedEntitlement(payloadB64, signatureB64) {
         if (!payloadB64 || !signatureB64) return null;
         const ok = crypto.verify(
             'sha256',
-            Buffer.from(payloadB64, 'base64'),
+            Buffer.from(payloadB64, 'utf8'),
             LICENSE_PUBLIC_KEY_PEM,
             Buffer.from(signatureB64, 'base64')
         );
