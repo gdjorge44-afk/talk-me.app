@@ -3811,10 +3811,34 @@ if (vibrationToggle) {
     });
 }
 
-// Toggle del panel
+// Toggle del panel (con ancho bloqueado durante la transición para evitar reflow)
+let panelAnimTimer = null;
 function togglePanel() {
+    const controlPanel = container.querySelector('.control-panel');
+    const panelContent = controlPanel ? controlPanel.querySelector('.panel-content') : null;
+    if (panelAnimTimer) {
+        clearTimeout(panelAnimTimer);
+        panelAnimTimer = null;
+    }
+    const isCurrentlyCollapsed = container.classList.contains('panel-collapsed');
+    if (panelContent) {
+        if (!isCurrentlyCollapsed && controlPanel.offsetWidth > 0) {
+            panelContent.style.width = controlPanel.offsetWidth + 'px';
+        }
+        panelContent.inert = false;
+    }
     container.classList.toggle('panel-collapsed');
-    // Mantener la flecha original y voltearla por CSS
+    const isNowCollapsed = container.classList.contains('panel-collapsed');
+    panelAnimTimer = setTimeout(() => {
+        if (panelContent) {
+            if (!isNowCollapsed) {
+                panelContent.style.width = '';
+            } else {
+                panelContent.inert = true;
+            }
+        }
+        panelAnimTimer = null;
+    }, 310);
 }
 panelToggle.addEventListener('click', togglePanel);
 mainLogo.addEventListener('click', togglePanel);

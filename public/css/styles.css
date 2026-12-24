@@ -3085,17 +3085,20 @@ body:not(:has(#userModal.hidden)) .main-logo .logo-talk,
     min-height: 0;
     gap: 0px;
     overflow-y: auto;
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .panel-collapsed .panel-content {
-    display: none;
+    transform: translateX(-100%);
+    pointer-events: none;
 }
 
 /* Botón toggle integrado en la línea continua */
 .panel-toggle {
     position: absolute;
     top: 50%;
-    right: 1px;
+    right: 0;
     transform: translateY(-50%);
     background: transparent;
     border: none;
