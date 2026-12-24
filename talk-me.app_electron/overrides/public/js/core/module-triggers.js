@@ -386,7 +386,10 @@ class TriggersModule {
                 }
             }
             if (!data.active && typeof window.updateChatHeaderTimecode === 'function') {
-                window.updateChatHeaderTimecode({ timecode: '--:--:--:--', active: false });
+                const recentGlobalSmpte = (Date.now() - (window._lastGlobalSmpteTs || 0)) < 750;
+                if (!recentGlobalSmpte) {
+                    window.updateChatHeaderTimecode({ timecode: '--:--:--:--', active: false });
+                }
             }
         });
 
@@ -1660,7 +1663,11 @@ class TriggersModule {
             if (startEl && endEl && this.state.inConfig?.smpte) {
                 this.state.inConfig.smpte.timecodeStart = startEl.value;
                 this.state.inConfig.smpte.timecodeEnd = endEl.value;
-                if (devEl && devEl.value) this.state.inConfig.smpte.audioDeviceId = devEl.value;
+                if (devEl && devEl.value) {
+                    this.state.inConfig.smpte.audioDeviceId = devEl.value;
+                    const optText = devEl.options && devEl.selectedIndex >= 0 ? (devEl.options[devEl.selectedIndex].text || '').trim() : '';
+                    if (optText) this.state.inConfig.smpte.audioDeviceLabel = optText;
+                }
                 if (chanEl && chanEl.value) this.state.inConfig.smpte.audioChannel = parseInt(chanEl.value, 10) || 1;
                 this.state.inConfig.smpte.timecodes = Array.isArray(this.state.inSmpteRanges) ? [...this.state.inSmpteRanges] : [];
             }
@@ -1861,9 +1868,11 @@ class TriggersModule {
                 const savedDevId = localStorage.getItem('talkme_smpte_device');
                 const savedDevLabel = localStorage.getItem('talkme_smpte_label');
                 const matchByCfg = cfg.audioDeviceId && audioInputs.find(d => d.deviceId === cfg.audioDeviceId);
+                const matchByCfgLabel = cfg.audioDeviceLabel && audioInputs.find(d => d.label && d.label === cfg.audioDeviceLabel);
                 const matchById = savedDevId && audioInputs.find(d => d.deviceId === savedDevId);
                 const matchByLabel = savedDevLabel && audioInputs.find(d => d.label === savedDevLabel);
                 const preferredDevId = (matchByCfg?.deviceId)
+                    || (matchByCfgLabel?.deviceId)
                     || (matchByLabel?.deviceId)
                     || (matchById?.deviceId)
                     || audioInputs[0]?.deviceId
@@ -2551,11 +2560,16 @@ class TriggersModule {
             this.state.inSmpteInputsDirty = false;
 
             const primaryRange = finalRanges[0] || { start: '00:00:00:00', end: '00:00:00:00' };
+            const devElSave = document.getElementById('hwSmpteAudioDevIn');
+            const selectedDevLabel = (devElSave && devElSave.options && devElSave.selectedIndex >= 0)
+                ? (devElSave.options[devElSave.selectedIndex].text || '').trim()
+                : (localStorage.getItem('talkme_smpte_label') || '');
             hwConfig.smpte = {
                 timecodes: finalRanges,
                 timecodeStart: primaryRange.start,
                 timecodeEnd: primaryRange.end,
-                audioDeviceId: document.getElementById('hwSmpteAudioDevIn')?.value || 'default',
+                audioDeviceId: devElSave?.value || 'default',
+                ...(selectedDevLabel ? { audioDeviceLabel: selectedDevLabel } : {}),
                 audioChannel: parseInt(document.getElementById('hwSmpteAudioChanIn')?.value, 10) || 1
             };
         }
@@ -3039,8 +3053,17 @@ class TriggersModule {
             const prevSelEnd = hadSearchFocus ? prevSearch.selectionEnd : null;
 
             countSpan.className = 'triggers-header-inline';
-            // [v60.Elite] Calcular estado del Toggle Maestro
-            const anyEnabled = triggers.some(t => isTriggerEnabled(t.id));
+            // [v60.Elite] Calcular estado del Toggle Maestro excluyendo triggers IN reclamados por otros usuarios
+            const isDirectionInTab = (this.state.currentTab === 'IN');
+            const mySocketId = window.socket ? window.socket.id : null;
+            const isClaimedByOtherTrigger = (tr) => {
+                if (!isDirectionInTab) return false;
+                const claim = window.activeClaims && window.activeClaims[tr.id];
+                return Boolean(claim && (!mySocketId || !Array.isArray(claim.socketIds) || !claim.socketIds.includes(mySocketId)));
+            };
+            const actionableTriggers = triggers.filter(t => !isClaimedByOtherTrigger(t));
+            const anyEnabled = actionableTriggers.some(t => isTriggerEnabled(t.id));
+            const isMasterToggleDisabled = actionableTriggers.length === 0;
 
             const currentQuery = (this.state.currentTab === 'IN' ? this.state.searchQueryIn : this.state.searchQueryOut) || '';
 
@@ -3054,7 +3077,7 @@ class TriggersModule {
 
             countSpan.innerHTML = `
                 <div class="bulk-actions-mini-toggles">
-                    <div class="master-toggle-flat ${anyEnabled ? 'is-on' : ''}" title="Alternar todos">
+                    <div class="master-toggle-flat ${anyEnabled ? 'is-on' : ''} ${isMasterToggleDisabled ? 'is-disabled' : ''}" title="${isMasterToggleDisabled ? 'Todos los triggers están reclamados por otros usuarios' : 'Alternar todos'}" ${isMasterToggleDisabled ? 'style="opacity: 0.35; pointer-events: none; cursor: not-allowed;"' : ''}>
                         <div class="toggle-handle"></div>
                         <span class="toggle-label on">ON</span>
                         <span class="toggle-label off">OFF</span>
@@ -3095,13 +3118,16 @@ class TriggersModule {
                 if (folderText) folderText.onclick = handleOpenTriggersFolder;
             }
 
-            // Lógica de Alternancia Masiva
+            // Lógica de Alternancia Masiva (respeta triggers IN reclamados por otros usuarios)
             const masterToggle = countSpan.querySelector('.master-toggle-flat');
-            if (masterToggle) {
+            if (masterToggle && !isMasterToggleDisabled) {
                 masterToggle.onclick = (e) => {
                     e.stopPropagation();
-                    const nextState = !anyEnabled; // Si había alguno activo, apagamos todo. Si no, encendemos todo.
-                    triggers.forEach(t => setTriggerEnabled(t.id, nextState));
+                    const nextState = !anyEnabled; // Si había alguno activo (propio/libre), apagamos; si no, encendemos.
+                    actionableTriggers.forEach(t => {
+                        setTriggerEnabled(t.id, nextState);
+                        this.safeEmit('sync-user-trigger-state', { triggerId: t.id, enabled: nextState });
+                    });
                     this.safeEmit('sync-triggers-state', { enabledTriggerIds: getEnabledTriggerIds() });
                     this.renderTriggersList();
                 };

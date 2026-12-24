@@ -1807,16 +1807,19 @@ triggerManager.on('message', (automatedMsg) => {
     console.log(`🤖 [AUTO-MSG] Inyectado: ${automatedMsg.text.substring(0, 30)}...`);
   }
 
-  // [v60.Elite] Disparar Triggers OUT (Aislamiento de Hardware)
-  // Si viene de un socket específico (Timecode), solo disparamos para ese socket.
+  // [v60.Elite] Disparar Triggers OUT: evaluar sobre los usuarios conectados
+  // (triggerManager.processMessageTriggers filtra estrictamente isTriggerEnabledForUser(u.socketId, tr.id)
+  // para que cada Trigger OUT se ejecute EXCLUSIVAMENTE en los usuarios que lo tengan en ON).
   let targets = [];
   const allTargets = getActiveUsersForTriggers();
 
-  if (automatedMsg.sendToAll) {
-    targets = allTargets;
-  } else if (automatedMsg.originSocketId) {
-    targets = allTargets.filter(u => u.socketId === automatedMsg.originSocketId);
-  } else if (Array.isArray(automatedMsg.filterIds) && automatedMsg.filterIds.length > 0) {
+  const hasSpecificCategoryFilters = !automatedMsg.sendToAll &&
+    Array.isArray(automatedMsg.filterIds) &&
+    automatedMsg.filterIds.length > 0 &&
+    !automatedMsg.filterIds.includes('all') &&
+    !automatedMsg.filterIds.includes('__ALL__');
+
+  if (hasSpecificCategoryFilters) {
     targets = allTargets.filter(u => {
       const uObj = users.get(u.socketId);
       const uCats = Array.isArray(uObj?.categories) ? uObj.categories : [];
@@ -1872,8 +1875,7 @@ triggerManager.on('trigger-notice', (data) => {
     try {
       for (const [sId, sSocket] of io.sockets.sockets.entries()) {
         if (sSocket && sSocket.connected) {
-          const isMaster = (categoriesData && categoriesData.masterId === sId);
-          if (isMaster || global.isTriggerEnabledForUser(sId, data.triggerId)) {
+          if (global.isTriggerEnabledForUser(sId, data.triggerId)) {
             sSocket.emit('system-warning-trigger-out', payload);
           }
         }
@@ -6206,10 +6208,9 @@ async function initServer() {
       try {
         for (const [sId, sSocket] of io.sockets.sockets.entries()) {
           if (sSocket && sSocket.connected) {
-            // SE ENVÍA SI: Es el socket emisor que lo ejecutó OR es el Master de la sala OR tiene el trigger activado en su perfil
+            // SE ENVÍA EXCLUSIVAMENTE al socket que lo ejecutó o a los usuarios que tienen ese Trigger OUT en ON
             const isEmisor = (sId === socket.id);
-            const isMaster = (categoriesData && categoriesData.masterId === sId);
-            if (isEmisor || isMaster || global.isTriggerEnabledForUser(sId, data.triggerId)) {
+            if (isEmisor || global.isTriggerEnabledForUser(sId, data.triggerId)) {
               sSocket.emit('system-warning-trigger-out', payload);
             }
           }

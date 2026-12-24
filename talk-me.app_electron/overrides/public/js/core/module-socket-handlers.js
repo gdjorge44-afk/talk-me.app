@@ -928,13 +928,8 @@ class SocketHandlers {
             }
         }
 
-        // [v60.Elite] Verificación de Activación Local: Respetar estado OFF del usuario
-        if (data.isAutomated && data.triggerId) {
-            if (typeof window.isTriggerEnabled === 'function' && !window.isTriggerEnabled(data.triggerId)) {
-                console.log(`🚫 [TRIGGER-SHIELD] Ignorando trigger desactivado localmente: ${data.triggerId}`);
-                return;
-            }
-        }
+        // [v60.Elite] Los mensajes generados por Triggers IN (ej. TimeCode) son avisos globales de sala
+        // y deben mostrarse a todos los usuarios aunque el Trigger IN esté reclamado por otro equipo.
 
         // [v60.Elite] Determinar Auto-Play ANTES de renderizar para sincronización visual
         const isTrigger = data.isAutomated || data.sendToAll === true || data.user === 'Sistema' || data.user === 'Master';
@@ -1808,17 +1803,23 @@ class SocketHandlers {
         this.socket.on('trigger-fire', (data) => this._onTriggerFire(data));
         this.socket.on('trigger-deleted', (data) => this._onTriggerDeleted(data));
 
-        // [v60.Elite] Sincronización Global de Reloj SMPTE/LTC (Blindaje Murphy #14: Filtrado de canal si captura local, o despliegue global a todos los usuarios)
+        // [v60.Elite] Sincronización Global de Reloj SMPTE/LTC:
+        // El reloj superior (#chatHeaderTimecode) es un aviso global para toda la sala;
+        // el filtro por canal local se aplica únicamente al monitor técnico del modal de configuración.
         this.socket.on('smpte-update', (data) => {
             if (!data) return;
-            const isLocalCapturing = window.smpteCapture && window.smpteCapture.isActive;
-            const currentChan = window.smpteCapture ? window.smpteCapture.currentChannelIndex : 0;
-            if (isLocalCapturing && typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
 
-            // [v60] Actualización instantánea en la cabecera del chat
+            // [v60] Actualización instantánea global en la cabecera del chat
+            if (data.timecode && !String(data.timecode).includes('--') && data.active !== false) {
+                window._lastGlobalSmpteTs = Date.now();
+            }
             if (typeof window.updateChatHeaderTimecode === 'function') {
                 window.updateChatHeaderTimecode(data);
             }
+
+            const isLocalCapturing = window.smpteCapture && window.smpteCapture.isActive;
+            const currentChan = window.smpteCapture ? window.smpteCapture.currentChannelIndex : 0;
+            if (isLocalCapturing && typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
 
             if (!this.triggers) {
                 const clock = document.getElementById('smpteClockDisplay');
@@ -1851,7 +1852,10 @@ class SocketHandlers {
             if (isLocalCapturing && typeof data.channel !== 'undefined' && data.channel !== currentChan) return;
 
             if (!data.active && typeof window.updateChatHeaderTimecode === 'function') {
-                window.updateChatHeaderTimecode({ timecode: '--:--:--:--', active: false });
+                const recentGlobalSmpte = (Date.now() - (window._lastGlobalSmpteTs || 0)) < 750;
+                if (!recentGlobalSmpte) {
+                    window.updateChatHeaderTimecode({ timecode: '--:--:--:--', active: false });
+                }
             }
 
             const dot = document.getElementById('smpteSignalDot');
