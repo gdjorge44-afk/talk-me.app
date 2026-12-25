@@ -151,7 +151,7 @@
     "status_translation_disabled": "Sistemaren itzulpena desgaituta"
   },
   "sidebar": {
-    "users": "KONEKTATUTA",
+    "users": "ERABILTZAILEAK",
     "lbl_entrada": "MIKROFONO SARRERA",
     "lbl_salida": "AUDIO IRTEERA",
     "lbl_modo": "MIKROFONO MODUA",

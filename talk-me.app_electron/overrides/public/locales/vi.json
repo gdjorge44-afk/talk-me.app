@@ -151,7 +151,7 @@
     "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
-    "users": "NGƯỜI DÙNG ĐÃ KẾT NỐI",
+    "users": "NGƯỜI DÙNG",
     "lbl_entrada": "ĐẦU VÀO MICRÔ",
     "lbl_salida": "ĐẦU RA ÂM THANH",
     "lbl_modo": "CHẾ ĐỘ MIC",

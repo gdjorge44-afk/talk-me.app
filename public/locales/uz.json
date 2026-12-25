@@ -151,7 +151,7 @@
     "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
-    "users": "ULANGAN FOYDALANUVCHILAR",
+    "users": "FOYDALANUVCHILAR",
     "lbl_entrada": "MIKROFON KIRISHI",
     "lbl_salida": "AUDIO CHIQISHI",
     "lbl_modo": "MIK REJIMI",

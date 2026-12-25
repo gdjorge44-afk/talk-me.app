@@ -7032,7 +7032,7 @@ function updateUsersList(users) {
     }
     if (usersListTitle && localesData.sidebar) {
         const _titleText = usersListTitle.querySelector && usersListTitle.querySelector('.users-list-text') || usersListTitle;
-        _titleText.textContent = `${localesData.sidebar.users} (${users.length})`;
+        _titleText.textContent = `${localesData.sidebar.users} ${users.length}`;
     }
     while (usersList.firstChild) {
         usersList.removeChild(usersList.firstChild);
@@ -7113,12 +7113,19 @@ function updateUsersList(users) {
         const mainContainer = document.createElement('div');
         mainContainer.style.display = 'flex';
         mainContainer.style.alignItems = 'center';
-        mainContainer.style.flexWrap = 'wrap';
+        mainContainer.style.flexWrap = 'nowrap';
+        mainContainer.style.minWidth = '0';
+        mainContainer.style.flex = '1 1 auto';
+        mainContainer.style.overflow = 'hidden';
 
         const nameSpan = document.createElement('span');
         nameSpan.style.marginRight = '5px';
         nameSpan.style.color = color;
         nameSpan.style.fontWeight = '600';
+        nameSpan.style.minWidth = '0';
+        nameSpan.style.overflow = 'hidden';
+        nameSpan.style.textOverflow = 'ellipsis';
+        nameSpan.style.whiteSpace = 'nowrap';
 
         // [v59.40] Mostrar contador de pestaas/ventanas activas para este usuario
         const socketCount = userData.activeSockets > 1 ? ` [${userData.activeSockets}]` : '';
@@ -7141,6 +7148,8 @@ function updateUsersList(users) {
             tag.style.opacity = '0.9';
             tag.style.verticalAlign = 'middle';
             tag.style.lineHeight = '1.4';
+            tag.style.flexShrink = '0';
+            tag.style.whiteSpace = 'nowrap';
             tag.textContent = catName;
             mainContainer.appendChild(tag);
         }
@@ -7157,6 +7166,8 @@ function updateUsersList(users) {
         langTag.style.opacity = '0.6';
         langTag.style.verticalAlign = 'middle';
         langTag.style.lineHeight = '1.4';
+        langTag.style.flexShrink = '0';
+        langTag.style.whiteSpace = 'nowrap';
         langTag.textContent = langCode;
         mainContainer.appendChild(langTag);
 
@@ -7167,6 +7178,8 @@ function updateUsersList(users) {
         rightTags.style.alignItems = 'center';
         rightTags.style.gap = '5px';
         rightTags.style.marginLeft = 'auto';
+        rightTags.style.flexShrink = '0';
+        rightTags.style.whiteSpace = 'nowrap';
 
         if (isMe) {
             const ownTag = document.createElement('span');

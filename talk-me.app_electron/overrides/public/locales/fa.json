@@ -151,7 +151,7 @@
     "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
-    "users": "کاربران متصل",
+    "users": "کاربران",
     "lbl_entrada": "ورودی میکروفون",
     "lbl_salida": "خروجی صدا",
     "lbl_modo": "حالت میک",

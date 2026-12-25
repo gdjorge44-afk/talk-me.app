@@ -262,7 +262,7 @@ class LocalizationManager {
             const usersList = document.getElementById('usersList');
             const count = usersList ? usersList.children.length : 0;
             const _usersTitleText = usersTitle.querySelector('.users-list-text') || usersTitle;
-            _usersTitleText.textContent = `${locales.sidebar.users} (${count})`;
+            _usersTitleText.textContent = `${locales.sidebar.users} ${count}`;
         }
 
         // --- 8. Terms Modal ---

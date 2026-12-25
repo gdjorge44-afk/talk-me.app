@@ -151,7 +151,7 @@
     "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
-    "users": "VERBONDEN GEBRUIKERS",
+    "users": "GEBRUIKERS",
     "lbl_entrada": "MICROFOONINGANG",
     "lbl_salida": "AUDIO-UITGANG",
     "lbl_modo": "MIC-MODUS",

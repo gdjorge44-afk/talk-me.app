@@ -151,7 +151,7 @@
     "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
-    "users": "ҚОСЫЛҒАН ПАЙДАЛАНУШЫЛАР",
+    "users": "ПАЙДАЛАНУШЫЛАР",
     "lbl_entrada": "МИКРОФОН КІРІСІ",
     "lbl_salida": "АУДИО ШЫҒЫСЫ",
     "lbl_modo": "МИК РЕЖИМІ",

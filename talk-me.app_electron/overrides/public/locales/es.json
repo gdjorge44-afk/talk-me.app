@@ -151,7 +151,7 @@
     "status_translation_disabled": "Traducción desactivada del sistema"
   },
   "sidebar": {
-    "users": "USUARIOS CONECTADOS",
+    "users": "USUARIOS",
     "lbl_entrada": "ENTRADA MICRÓFONO",
     "lbl_salida": "SALIDA DE AUDIO",
     "lbl_modo": "MODO DE MICROFONO",

@@ -151,7 +151,7 @@
     "status_galego_user_warning": "%user% está usando transcripción en Gallego (Beta / Motor Neuronal). La precisión puede ser menor y procesa por bloques."
   },
   "sidebar": {
-    "users": "KONEKTITAJ UZANTOJ",
+    "users": "UZANTOJ",
     "lbl_entrada": "MIKROFONA ENIGO",
     "lbl_salida": "SONA ELIGO",
     "lbl_modo": "MIK REĜIMO",
