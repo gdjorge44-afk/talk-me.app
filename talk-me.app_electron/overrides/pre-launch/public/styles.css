@@ -2346,6 +2346,17 @@ button:active {
     padding-bottom: 10px;
 }
 
+.license-card-left .license-footer-body-text {
+    display: block;
+    margin-top: 6px;
+    line-height: 1.35;
+    max-width: 260px;
+}
+
+#license-master-card:has(#license-active-footer[style*="display: none"]) .license-card-left .license-footer-body-text {
+    display: none;
+}
+
 .license-card-left {
     flex: 1;
     min-width: 0;
