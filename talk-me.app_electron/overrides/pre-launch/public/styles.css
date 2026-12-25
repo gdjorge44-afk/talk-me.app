@@ -2292,7 +2292,6 @@ button:active {
 @media (max-height: 780px) {
     #prelaunch-tab-license .modal-title-small {
         margin-bottom: 6px;
-        font-size: 22px;
     }
     #prelaunch-tab-license .license-master-card {
         padding: 8px 14px 4px 14px;
