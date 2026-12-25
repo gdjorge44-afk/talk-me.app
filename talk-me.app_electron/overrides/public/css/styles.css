@@ -3,7 +3,7 @@
 */
 :root {
     /* ESTRUCTURA ORIGINAL */
-    --panel-width: clamp(260px, 20vw, 380px);
+    --panel-width: clamp(320px, 22vw, 380px);
     --logo-talk: #FFFFFF;
     --logo-sep-margin: 0.15em;
 
@@ -607,6 +607,11 @@ body.canvas-disabled .user-modal:not(.from-settings) {
     background: transparent !important;
     color: var(--accent-orange) !important;
     transform: scale(1.1);
+}
+
+.btn-add-subuser svg {
+    display: block;
+    transform: translateY(2px);
 }
 
 #subuserModal {
@@ -4983,6 +4988,9 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
     /* morado */
     font-size: 16px;
     font-weight: 600;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
 }
 
 .users-list-icon {
@@ -4998,6 +5006,9 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
     display: inline-block;
     line-height: 1;
     color: inherit;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 #usersList {
@@ -5019,6 +5030,10 @@ body:has(#transcriptionBox.show) .text-input::placeholder {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 6px;
+    overflow: hidden;
 }
 
 .user-item:hover {}
